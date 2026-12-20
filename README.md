@@ -43,7 +43,13 @@ For [GitHub Copilot](docs/configuration.md#github-copilot), use the
 [Copilot preset](docs/examples/copilot.yml) or ask `pinitrepo configure this
 project for GitHub Copilot`. Setup generates five role profiles with Claude
 Opus for planning and review and GPT Sol for coordination and implementation.
-Both Copilot and generic installations can omit Codex files. A host may require manually
+Both Copilot and generic installations can omit Codex files.
+
+For VS Code users with [different models on each computer](docs/configuration.md#different-models-on-each-computer),
+use the [Laguna and Gemma](docs/examples/copilot-laguna-gemma.yml) or
+[Opus and Sol](docs/examples/copilot-opus-sol.yml) personal preset. Confirm
+your provider's model IDs and run
+`python .agents/scripts/pinitrepo.py --local-copilot --update` from the project root. A host may require manually
 registering the skill entry points.
 
 For setup, validation and execution tools, use Python 3.11+ and the

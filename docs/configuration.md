@@ -14,6 +14,7 @@ Review inferred frameworks and tool availability with the host.
 | `--update` | Reconcile configuration after changes, including native role settings |
 | `--validate` | Read-only check of configuration, selected runtime and reported capabilities |
 | `--show-config` | Read effective settings. Add `--section roles`, `paths`, `verification` or `settings` for focused output |
+| `--local-copilot` | Preview, generate or validate ignored machine-specific agents with `--dry-run`, `--update` or `--validate` |
 | `--root PATH` | Target another project with this installation's helper |
 | `--patch JSON` | Merge requested shared values with dry run or update. Lists replace. Edit commented YAML directly to preserve comments |
 
@@ -140,6 +141,60 @@ environment:
 Use `--dry-run` before changes. Setup rejects conflicting custom profiles.
 Changing platforms leaves existing agent files in place. Review them
 separately if you retire Copilot support.
+
+### Different models on each computer
+
+Keep the shared project configuration. Use one personal preset per checkout
+when the computers have separate model catalogs. The first computer can
+continue using the shared Copilot defaults if they already match.
+
+| Personal preset | Planner | Plan and batch coordinators | Executor | Judge |
+| --- | --- | --- | --- | --- |
+| [Opus and Sol](examples/copilot-opus-sol.yml) | Opus | Sol | Sol | Opus |
+| [Laguna and Gemma](examples/copilot-laguna-gemma.yml) | Laguna S 2.1 | Laguna S 2.1 | Laguna S 2.1 | Gemma 4 31B |
+
+Both use sequential execution with host-controlled effort and respect project
+review requirements. The Laguna preset also disables parallel execution.
+These are starting assignments. No live model comparison was performed.
+
+1. In a Git checkout with PFlow installed, confirm Git ignores
+   `/pflow.local.yml` and `/.github/agents/pflow-local-*.agent.md`. New
+   installations include both patterns. For older installations, add missing
+   patterns to your local Git exclude file (`git rev-parse --git-path info/exclude`)
+   if you want to avoid a shared change.
+2. Copy the appropriate preset to `pflow.local.yml` in the project root.
+   If you already have personal settings, merge the relevant fields.
+   The Laguna and Gemma identifiers are **examples**. In VS Code, use
+   completion on the `model` field of a scratch agent file to find the
+   [exact runtime IDs](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference#_model-preferences)
+   for your provider. Replace the two example IDs before generating profiles.
+   The YAML aliases reuse the Laguna setting across four roles.
+3. Run these commands from the project root.
+
+```sh
+python -B .agents/scripts/pinitrepo.py --local-copilot --dry-run
+python -B .agents/scripts/pinitrepo.py --local-copilot --update
+python -B .agents/scripts/pinitrepo.py --local-copilot --validate
+```
+
+4. Select `pflow-local-planner`, `pflow-local-plan-orchestrator`,
+   `pflow-local-batch-orchestrator`, `pflow-local-executor` or
+   `pflow-local-judge` in the VS Code Copilot picker. Confirm the model shown
+   for the selected agent. The shared `pflow-*` agents remain available.
+   The local profiles request `model-policy: required`. Clients may enforce
+   this only on the selected chat agent. Verify delegated models separately.
+
+The local command writes only the five ignored agents. It refuses tracked,
+unignored or conflicting files. Plain `--validate` recognizes installed
+personal profiles. Without a supplied inventory, validation checks the files
+and reports unconfirmed model requests when checking a role. It cannot
+establish provider access. Use `--role judge --available-model ID` with the
+actual provider ID to check a specific request.
+
+After changing models, repeat the local commands. To revert, remove only the
+five generated personal profiles after review and restore your previous
+personal settings. Git does not transfer ignored files to new clones or
+worktrees. Do not copy private configuration to reviewers.
 
 ## Capability and fallback matrix
 

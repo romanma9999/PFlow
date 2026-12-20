@@ -1,0 +1,15 @@
+# Copy to pflow.local.yml. Replace both example IDs with your VS Code provider IDs.
+version: 1
+environment:
+  platform: copilot
+models:
+  planner: &laguna {model: poolside/Laguna-S-2.1, effort: inherit}
+  plan_orchestrator: *laguna
+  batch_orchestrator: *laguna
+  executor: *laguna
+  judge: {model: google/gemma-4-31B-it, effort: inherit}
+capabilities:
+  parallel_execution: disabled
+execution:
+  level: standard
+  max_concurrency: 1

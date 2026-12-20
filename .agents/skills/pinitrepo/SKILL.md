@@ -30,6 +30,18 @@ commands. Explain relevant suggestions and ask only about unresolved material ch
   Use the preset defaults unless the user requests overrides. Surface
   existing model or execution overrides. For personal use set the platform
   in pflow.local.yml only. Keep the existing skill tree.
+- For requests like “configure this computer for Copilot with Laguna S 2.1
+  and Gemma 4 31B”, use personal agents. Verify Git ignores pflow.local.yml
+  and .github/agents/pflow-local-*.agent.md before writing. Preserve existing
+  personal settings. Set environment.platform to copilot in pflow.local.yml,
+  use Laguna for planner, plan_orchestrator, batch_orchestrator and executor,
+  and Gemma for judge. Use standard sequential execution, disable parallel
+  execution and inherit effort. For Opus and Sol use the usual Copilot role
+  split. Resolve exact provider IDs from the active inventory, or request
+  missing IDs. Never assume model availability from a display name.
+  Use `--local-copilot` with `--dry-run`, then `--update` and `--validate`.
+  Do not run shared setup or `--patch` for a personal request. Tell the user
+  which pflow-local-* agent to select and flag unverified model selections.
 - `--show-config` displays effective non-secret preferences. `--validate`
   checks them. Both are read-only. Never echo credentials or raw private
   command arguments. Pass only verified host observations as described in portable.md.

@@ -16,7 +16,7 @@ import yaml
 
 SOURCE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOURCE / ".agents/skills/_pflow_shared/scripts"))
-from copilot_profiles import profile_changes
+from copilot_profiles import profile_changes, profile_paths
 from pflow_config import execution_settings, role_settings, contained, merge, negotiate, python_path, read_settings, resolve
 
 
@@ -84,7 +84,8 @@ def setup(root, settings, project, info, patch):
             raise ValueError("Preserve comments: edit the requested YAML keys directly, then run --update")
         update("pflow.yml", yaml.safe_dump(project, sort_keys=False))
     paths = settings["paths"]
-    rules = ["/pflow.local.yml", "/.codex/python-runtime.json", "__pycache__/",
+    rules = ["/pflow.local.yml", "/.github/agents/pflow-local-*.agent.md",
+             "/.codex/python-runtime.json", "__pycache__/",
              f"/{paths['runtime']}/", f"/{paths['prompts']}/.pflow/",
              f"/{paths['prompts']}/**/runs/", f"/{paths['lessons']}/*.md"]
     update(".gitignore", managed(old(".gitignore"), "\n".join(rules), "# {}"))
@@ -135,7 +136,9 @@ def run(args):
     project = read_settings(root / "pflow.yml")
     info = {} if args.show_config else inspect(root)
     preview = not (args.show_config or args.validate)
-    if not project and preview:
+    if args.local_copilot and (args.patch or not (args.dry_run or args.update or args.validate)):
+        raise ValueError("Use --local-copilot with --dry-run, --update or --validate and no shared patch")
+    if not project and preview and not args.local_copilot:
         project = {"version": 1, "features": {"specifications": info["spec_metadata"], "benchmarks": False},
                    "paths": {"lessons": ".runtime/pflow/lessons"}}
         if info["rules"]:
@@ -147,7 +150,8 @@ def run(args):
         if not isinstance(patch, dict):
             raise ValueError("Expected a JSON object")
         project = merge(project, patch)
-    config = resolve(root, project=project)
+    local = read_settings(root / "pflow.local.yml")
+    config = resolve(root, project=project, local=local)
     if args.show_config:
         if args.section == "settings":
             return execution_settings(config)
@@ -167,9 +171,21 @@ def run(args):
     shell = config["environment"]["shell"]
     if shell != "auto" and not shutil.which(shell):
         decision["blockers"].append("Configured shell is unavailable")
+    copilot = config["environment"]["platform"] == "copilot"
+    personal = args.local_copilot or (args.validate and copilot and
+                                      any((root / name).exists() for name in profile_paths(True).values()))
+    if personal:
+        if not copilot or not local:
+            raise ValueError("Personal Copilot agents need pflow.local.yml and the Copilot platform")
+        if not info["git_root"]:
+            raise ValueError("Personal Copilot agents require a Git project root")
+        report["copilot_agents"] = profile_paths(True)
+        changes = profile_changes(root, config, local=True)
     if args.validate:
-        if (config["environment"]["platform"] == "copilot" and
-                project.get("environment", {}).get("platform") == "copilot"):
+        if personal:
+            for name in changes:
+                decision["blockers"].append(f"Missing or stale {name}. Run --local-copilot --update.")
+        elif copilot and project.get("environment", {}).get("platform") == "copilot":
             shared = resolve(root, project=project, local={})
             for name in profile_changes(root, shared):
                 decision["blockers"].append(f"Missing or stale {name}. Run --update.")
@@ -198,8 +214,9 @@ def run(args):
             raise ValueError(f"Missing required capabilities: {decision['blockers']}")
         return report
     # Never write local preferences into tracked native profiles.
-    shared = resolve(root, project=project, local={})
-    changes = setup(root, shared, project, info, args.patch)
+    if not personal:
+        shared = resolve(root, project=project, local={})
+        changes = setup(root, shared, project, info, args.patch)
     report["changes"] = list(changes)
     report["dry_run"] = args.dry_run
     if not args.dry_run:
@@ -223,6 +240,8 @@ if __name__ == "__main__":
     for flag in ("dry-run", "update", "validate", "show-config"):
         mode.add_argument("--" + flag, action="store_true")
     parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--local-copilot", action="store_true",
+                        help="Manage only ignored pflow-local-* agents from pflow.local.yml")
     parser.add_argument("--section")
     parser.add_argument("--role", choices=["planner", "plan_orchestrator", "batch_orchestrator", "executor", "judge"])
     parser.add_argument("--available-model", action="append")

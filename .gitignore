@@ -14,3 +14,4 @@ __pycache__/
 /.pbench/dispatch-*.json
 
 /pflow.local.yml
+/.github/agents/pflow-local-*.agent.md

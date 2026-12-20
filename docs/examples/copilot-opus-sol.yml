@@ -1,0 +1,13 @@
+# Copy to pflow.local.yml if this checkout needs personal Opus and Sol preferences.
+version: 1
+environment:
+  platform: copilot
+models:
+  planner: &opus {model: opus, effort: inherit}
+  plan_orchestrator: &sol {model: sol, effort: inherit}
+  batch_orchestrator: *sol
+  executor: *sol
+  judge: *opus
+execution:
+  level: standard
+  max_concurrency: 1

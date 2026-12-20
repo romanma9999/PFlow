@@ -81,7 +81,9 @@ require a host parameter of that name. Unknown isolation never counts as proof.
 
 For GitHub Copilot, use the matching pflow-planner, pflow-plan-orchestrator,
 pflow-batch-orchestrator, pflow-executor or pflow-judge profile when installed.
-Otherwise load the corresponding skill directly. Confirm the actual model
+When validation reports `copilot_agents`, use those pflow-local-* profiles
+for the personal workflow. Never silently substitute a shared role. Without
+profiles, load the corresponding skill directly. Confirm the actual model
 and granted tools. A model preference is not proof of dispatch. Changing the
 agent in the same chat retains context and cannot establish independence.
 Provide the read-only judge with candidate-bound check evidence. If a required

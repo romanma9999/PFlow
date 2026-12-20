@@ -152,6 +152,67 @@ class PortableTests(unittest.TestCase):
             explicit = resolve(self.repo, project={"version": 1, "environment": {"platform": "generic"}})
             self.assertEqual("generic", explicit["environment"]["platform"])
 
+    def assert_setup_error(self, message, *args):
+        result = subprocess.run([sys.executable, "-B", str(ROOT / ".agents/scripts/pinitrepo.py"), *args],
+                                cwd=self.repo, capture_output=True, text=True)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn(message, result.stderr)
+
+    def test_personal_copilot_switch_and_isolation(self):
+        self.setup_command("--update", "--patch", '{"environment":{"platform":"copilot"},"models":{"judge":{"model":"team"}}}')
+        agents = self.repo / ".github/agents"
+        shared = {path: path.read_bytes() for path in self.repo.rglob("*")
+                  if path.is_file() and ".git" not in path.parts}
+        subprocess.run(["git", "add", "."], cwd=self.repo, check=True)
+        for preset, planner, executor, judge in (
+                ("laguna-gemma", "poolside/Laguna-S-2.1", "poolside/Laguna-S-2.1", "google/gemma-4-31B-it"),
+                ("opus-sol", "claude-opus-5.5", "gpt-6.2-sol", "claude-opus-5.5")):
+            example = ROOT / "docs/examples" / f"copilot-{preset}.yml"
+            self.write("pflow.local.yml", example.read_text(encoding="utf-8"))
+            preview = self.setup_command("--local-copilot", "--dry-run")
+            self.assertEqual(5, len(preview["changes"]))
+            if preset == "laguna-gemma":
+                self.assertFalse(list(agents.glob("pflow-local-*")))
+                self.assertEqual("disabled", resolve(self.repo)["capabilities"]["parallel_execution"])
+            else:
+                self.assert_setup_error("Missing or stale", "--validate")
+            update = self.setup_command("--local-copilot", "--update")
+            self.assertEqual(preview["changes"], update["changes"])
+            self.assertFalse(self.setup_command("--local-copilot", "--dry-run")["changes"])
+            self.assertEqual(1, update["execution"]["concurrency"])
+            for role, name in update["copilot_agents"].items():
+                path = self.repo / name
+                header = yaml.safe_load(path.read_text().split("---", 2)[1])
+                self.assertEqual("pflow-local-" + role.replace("_", "-"), header["name"])
+                self.assertEqual({"judge": judge, "planner": planner}.get(role, executor), header["model"])
+                self.assertEqual("required", header["model-policy"])
+                if role == "judge":
+                    self.assertEqual(["read", "search"], header["tools"])
+            check = self.setup_command("--validate", "--role", "judge", "--available-model", judge)
+            self.assertEqual(judge, check["role"]["requested"]["model"])
+            self.assertNotIn("profile_mismatches", check)
+            self.assert_setup_error("Unavailable model", "--local-copilot", "--validate",
+                                    "--role", "executor", "--available-model", judge)
+            self.assertEqual(shared, {path: path.read_bytes() for path in shared})
+            self.assertEqual(b"", subprocess.check_output(
+                ["git", "ls-files", "--others", "--exclude-standard"], cwd=self.repo))
+
+    def test_personal_copilot_refuses_exposed_or_custom_files(self):
+        self.write("pflow.local.yml", "version: 1\nenvironment: {platform: copilot}")
+        args = ("--local-copilot", "--update")
+        self.assert_setup_error("untracked and ignored", *args)
+        self.assertFalse((self.repo / ".github").exists())
+        self.write(".gitignore", "/pflow.local.yml\n/.github/agents/pflow-local-*.agent.md\n")
+        judge = ".github/agents/pflow-local-judge.agent.md"
+        self.write(judge, "Handwritten")
+        self.assert_setup_error("profile conflict", *args)
+        self.assertFalse((self.repo / ".github/agents/pflow-local-planner.agent.md").exists())
+        subprocess.run(["git", "add", "-f", judge], cwd=self.repo, check=True)
+        self.assert_setup_error("untracked and ignored", *args)
+        self.assertEqual("Handwritten", (self.repo / judge).read_text())
+        self.assert_setup_error("no shared patch", *args, "--patch", '{"version":1}')
+        self.assertFalse((self.repo / "pflow.yml").exists())
+
     def test_configuration_errors(self):
         for body in ["[", "version: 2", "version: 1\nversion: 1", "unknown: 1",
                      "version: 1\ninvalid: true", "version: 1\nmodels: {judge: {effort: extreme}}",
