@@ -73,9 +73,26 @@ configuration files and project commands before trusting them.
 
 The `pinitrepo` skill can guide setup and apply natural-language preferences.
 Run `pinitrepo --dry-run` first. Ordinary setup creates no specification tree.
-For optional OpenSpec and FlowSpec initialization, ask the skill to enable
-specifications and preview its spec bootstrap. The Python helper manages
-settings, ignores and host integration. The skill handles spec authoring.
+
+## Optional Spec Kit workflow
+
+Use [Spec Kit](https://github.com/github/spec-kit) to define the feature,
+constitution and technical design. PFlow reads these files directly. It owns
+execution planning, staging, verification and recovery. Using the integration
+requires no extension or additional CLI. Ordinary tasks can skip this workflow.
+
+For an existing feature in `specs/001-login/`, enable specifications and use
+these prompts one at a time, reviewing each result before continuing.
+
+```text
+pcreatespecs 001-login --dry-run
+pcreatespecs 001-login
+pplanspecs login-v1 001-login --autoplan
+pexecspecs prompts/specexec/login-v1 --dry-run
+```
+
+See the [walkthrough and migration guide](docs/speckit.md) for execution,
+change handling and adoption in existing projects.
 
 ## Maintain the framework
 
@@ -87,6 +104,7 @@ spawns local processes and uses loopback sockets. No live model calls are needed
 ```sh
 python .agents/scripts/refresh_skill_discovery.py refresh
 python .agents/scripts/check_standalone.py
+python -B .agents/skills/_pflow_shared/scripts/validate_flowspec_workflow.py
 python .agents/skills/_pflow_bench/scripts/controller.py validate
 python .agents/skills/_pflow_shared/scripts/run_pflow_tests.py
 ```

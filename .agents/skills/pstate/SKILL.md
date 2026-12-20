@@ -1,12 +1,18 @@
 ---
 name: pstate
-description: Validate and inspect current cohesive or batch run state through bounded read-only projections.
-argument-hint: "validate|summarize|resume-point <run.json>"
+description: Inspect cohesive or batch runs and report Spec Kit feature freshness and planned coverage without writing state.
+argument-hint: "validate|summarize|resume-point <run.json> | specs <feature-id>"
 ---
 
 # Read-Only Execution State
 
 When configured, apply the relevant sections of `_pflow_shared/portable.md`.
+
+For `pstate specs FEATURE` check features.specifications and run
+`python -B .agents/skills/_pflow_shared/scripts/speckit.py status FEATURE`.
+Report freshness, blockers, changed IDs and planned coverage by chunk,
+criterion and check. Missing or stale inputs block staging. Planned coverage
+never establishes execution success. Stop here for this read-only query.
 
 Use `scripts/state_semantics.py` to validate `execution_run` or `batch_run`
 state, summarize it, or identify its exact resume boundary. The projection is

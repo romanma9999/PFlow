@@ -328,6 +328,33 @@
           "type": "boolean"
         }
       }
+    },
+    "specifications": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "const": "speckit"
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "constitution": {
+          "type": "string",
+          "minLength": 1
+        },
+        "task_source": {
+          "enum": [
+            "auto",
+            "required",
+            "derive"
+          ]
+        },
+        "persistence": {
+          "const": "living"
+        }
+      }
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",

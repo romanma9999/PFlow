@@ -13,6 +13,8 @@ ALIASES = {"sol": "gpt-6.2-sol", "terra": "gpt-5.6-terra"}
 COPILOT_ALIASES = {**ALIASES, "opus": "claude-opus-5.5"}
 EFFORTS = {"planner": "high", "plan_orchestrator": "high",
            "batch_orchestrator": "high", "executor": "medium", "judge": "xhigh"}
+SPEC_DEFAULTS = {"provider": "speckit", "constitution": ".specify/memory/constitution.md",
+                 "task_source": "auto", "persistence": "living"}
 CAPS = ("multi_agent", "parallel_execution", "independent_context",
         "persistent_agents", "git_worktrees", "model_selection")
 DEFAULTS = {
@@ -36,7 +38,7 @@ def merge(base, overlay):
     return result
 
 
-def read_settings(path):
+def read_mapping(path):
     if path.is_symlink():
         raise ValueError(f"{path.name}: configuration must be a regular local file")
     if not path.exists():
@@ -54,7 +56,15 @@ def read_settings(path):
         value = yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueLoader)
     except yaml.YAMLError as exc:
         raise ValueError(f"{path.name}: invalid YAML near {getattr(exc, 'problem_mark', None)}") from exc
-    validate(value, path.name)
+    if not isinstance(value, dict):
+        raise ValueError(f"{path.name}: expected a mapping")
+    return value
+
+
+def read_settings(path):
+    value = read_mapping(path)
+    if path.exists():
+        validate(value, path.name)
     return value
 
 
@@ -116,6 +126,10 @@ def enforce(project, effective):
             raise ValueError(f"Cannot raise project limit {key}")
 
 
+def specification_settings(config):
+    return {**SPEC_DEFAULTS, "root": config["paths"]["specs"], **config.get("specifications", {})}
+
+
 def resolve(root=ROOT, *, project=None, local=None, overrides=None):
     root = Path(root).resolve()
     if project is None:
@@ -129,6 +143,19 @@ def resolve(root=ROOT, *, project=None, local=None, overrides=None):
         raise ValueError("Keep shared artifact paths in pflow.yml")
     data = merge(merge(merge(DEFAULTS, project), local), overrides or {})
     enforce(project, data)
+    if "specifications" in local or "specifications" in (overrides or {}):
+        raise ValueError("Keep specification sources in shared pflow.yml")
+    if "specifications" in project:
+        specs = data["specifications"] = specification_settings(data)
+        if "specs" in project.get("paths", {}) and specs["root"] != data["paths"]["specs"]:
+            raise ValueError("Conflicting specifications.root and paths.specs")
+        data["paths"] = {**data["paths"], "specs": specs["root"]}
+        constitution = contained(root, specs["constitution"])
+        if constitution.is_relative_to(contained(root, data["paths"]["prompts"])):
+            raise ValueError("Keep the constitution outside generated prompts")
+        if ("constitution" in project["specifications"] and data["features"]["specifications"]
+                and not constitution.is_file()):
+            raise ValueError("Missing configured Spec Kit constitution")
     check_paths(root, data["paths"])
     for rule in data["rules"]:
         if not contained(root, rule).is_file():

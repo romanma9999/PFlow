@@ -11,6 +11,13 @@ Apply `_pflow_shared/portable.md` before routing or dispatch. Its host and confi
 Apply `../_pflow_shared/testing_design_principles.md`: preserve independent
 semantic review while reusing valid mechanically bound deterministic evidence.
 
+For Spec Kit assignments follow `_pflow_shared/flowspec_contract.md`.
+Check candidate-bound evidence against each assigned requirement, story,
+scenario, success criterion, contract and constitution obligation. Confirm
+the source digest and trace links supplied by the owner. Report missing,
+stale or contradictory evidence using the existing verdict rules. Task
+checkboxes, structural coverage and prior approvals cannot prove acceptance.
+
 Validate the immutable `judge_assignment` and follow
 `judge_runtime_contract.md`. The assignment selects `initial_full`, `delta`,
 `required_full`, or the batch-only `integrated_full` audit.

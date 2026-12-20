@@ -26,6 +26,14 @@ execution structure, and plan-local metadata. If repository evidence exposes
 a semantic conflict or missing acceptance condition, return it to
 `pclarify`/`pfinalize` instead of silently revising the task.
 
+For a Spec Kit handoff from pcreateplan, use the feature constitution,
+relevant spec.md, plan.md and contracts as governing inputs. Preserve task
+IDs and acceptance scenarios. Follow `_pflow_shared/flowspec_contract.md`
+for the exact plan location, Spec Kit Trace and Criteria Ledger source tags.
+For a planned parallel wave include Batch Child Metadata using the chunk
+ID as plan_id. Respect the forced single route. Raise design conflicts to the specification
+owner before writing the execution plan. Treat [P] only as a parallelism hint.
+
 Apply mandatory safety and authorization policy before pflow route selection.
 Refuse or preserve required safeguards when policy requires them, but do not
 translate safety attributes into a `single` route after execution is permitted.

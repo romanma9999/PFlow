@@ -1,0 +1,10 @@
+version: 1
+features:
+  specifications: true
+  benchmarks: false
+specifications:
+  provider: speckit
+  root: specs
+  constitution: .specify/memory/constitution.md
+  task_source: auto
+  persistence: living

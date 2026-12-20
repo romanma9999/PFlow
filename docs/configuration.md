@@ -38,6 +38,7 @@ Copy one of the following to `pflow.yml`, or start with the small generated file
 Each file requires integer `version: 1`. Settings follow the
 [JSON Schema](../.agents/skills/_pflow_shared/config.schema.json).
 
+- [Spec Kit](examples/speckit.yml) enables feature import with a required project constitution.
 - [Minimal](examples/minimal.yml) uses compatibility defaults.
 - [GitHub Copilot](examples/copilot.yml) uses Opus for planning and review and Sol for execution.
 - [Codex](examples/codex.yml) limits execution to standard.
@@ -63,6 +64,7 @@ assignments or publish private settings to isolated reviewers.
 | paths | Prompts include plans, batches, run evidence and .pflow/wt. Runtime holds scratch, sockets' endpoint metadata and benchmark runs. Reports and lessons are distinct. Use relative paths without traversal or symlinks. Prompt and lesson roots must be space-free. |
 | rules | Relative files containing relevant project conventions. Existing higher-priority host instructions still apply. |
 | verification | Proportional or full check selection. Commands are named argument lists. Review and authorize each applicable command before execution. Required independent review blocks a self-review fallback. |
+| specifications | Shared Spec Kit source selection, constitution and task policy. See the [migration guide](speckit.md). |
 | features | Specifications, benchmarks and lessons_learned. Disable activation without deleting existing records. |
 
 ## Models and integrations
@@ -237,9 +239,11 @@ The legacy PowerShell client remains for existing default layouts. Use Python
 for customized paths. An unavailable socket transport blocks resident writes.
 
 Unconfigured repositories retain legacy paths and optional feature access.
-New setup disables benchmarks and enables specifications only for an existing
-pflow-specs.yml or an explicit request. The spec skill preserves that file's
-specialized roots. Existing locations stay authoritative during upgrades.
+New setup disables benchmarks and detects .specify or numbered feature
+folders under specs. Set features.specifications explicitly to override the
+initial choice. Existing config stays authoritative. Old specification
+settings are left untouched. Follow the [migration steps](speckit.md)
+before switching an existing project.
 New installations keep lessons below ignored runtime storage. Only promote a
 reviewed, sanitized lesson by explicit request into a project rule. Moving
 roots does not move existing files. Finish active runs first, preserve old

@@ -36,6 +36,7 @@ TEST_PATHS = {
     "bench_controller": ".agents/skills/_pflow_bench/tests/test_controller_machinery.py",
     "bench_routing": ".agents/skills/_pflow_bench/tests/test_routing_cases.py",
     "bench_static": ".agents/skills/_pflow_bench/tests/test_suite_static.py",
+    "speckit": ".agents/skills/_pflow_shared/tests/test_speckit.py",
     "shared_flowspec": ".agents/skills/_pflow_shared/tests/test_flowspec_wave_architecture.py",
     "shared_pain": ".agents/skills/_pflow_shared/tests/test_pain_store_system.py",
     "shared_infrastructure": ".agents/skills/_pflow_shared/tests/test_pflow_test_infrastructure.py",
@@ -98,6 +99,7 @@ SKILL_DOCUMENT_IMPACTS = {
     },
     "pexecbatch": {
         TEST_PATHS["shared_flowspec"],
+        TEST_PATHS["speckit"],
         TEST_PATHS["pexecbatch"],
         TEST_PATHS["pexecplan"],
     },
@@ -131,6 +133,7 @@ SKILL_SCRIPT_IMPACTS = {
     },
     "pexecbatch": {
         TEST_PATHS["shared_flowspec"],
+        TEST_PATHS["speckit"],
         TEST_PATHS["pexecbatch"],
         TEST_PATHS["pplan_independence"],
     },
@@ -145,6 +148,7 @@ SKILL_SCRIPT_IMPACTS = {
         TEST_PATHS["bench_routing"],
         TEST_PATHS["bench_static"],
         TEST_PATHS["shared_flowspec"],
+        TEST_PATHS["speckit"],
         TEST_PATHS["shared_phase_selection"],
         TEST_PATHS["shared_phase_semantics"],
         TEST_PATHS["pexecbatch"],
@@ -156,6 +160,7 @@ SKILL_SCRIPT_IMPACTS = {
 }
 
 SHARED_SCRIPT_IMPACTS = {
+    "speckit.py": {TEST_PATHS["speckit"], TEST_PATHS["shared_flowspec"]},
     "execution_runtime.py": {
         TEST_PATHS["bench_controller"],
         TEST_PATHS["shared_pain"],
@@ -193,6 +198,7 @@ SHARED_SCRIPT_IMPACTS = {
     },
     "pflow_yaml.py": {
         TEST_PATHS["shared_flowspec"],
+        TEST_PATHS["speckit"],
         TEST_PATHS["shared_phase_selection"],
         TEST_PATHS["shared_phase_semantics"],
         TEST_PATHS["pexecbatch"],
@@ -202,11 +208,13 @@ SHARED_SCRIPT_IMPACTS = {
     },
     "validate_flowspec_workflow.py": {
         TEST_PATHS["shared_flowspec"],
+        TEST_PATHS["speckit"],
         TEST_PATHS["pexecbatch"],
         TEST_PATHS["pplan_independence"],
     },
     "validate_phase_gates.py": {
         TEST_PATHS["shared_flowspec"],
+        TEST_PATHS["speckit"],
         TEST_PATHS["shared_phase_selection"],
         TEST_PATHS["shared_phase_semantics"],
         TEST_PATHS["pplan_direct"],
@@ -520,6 +528,9 @@ def _impact_for_change(path: str, discovered_relative: set[str]) -> tuple[set[st
 
     impacts = set(GENERIC_SKILL_DOCUMENT_TESTS)
     impacts.update(SKILL_DOCUMENT_IMPACTS.get(skill, set()))
+    if skill in {"pinitrepo", "pcreatespecs", "pupdatespecs", "pcreateplan", "pplanspecs", "pexecspecs",
+                 "pstate", "pplan", "pverify"}:
+        impacts.add(TEST_PATHS["speckit"])
     return impacts, f"known declarative skill surface changed for {skill}: {path}"
 
 

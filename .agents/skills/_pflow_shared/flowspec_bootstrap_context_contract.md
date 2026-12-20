@@ -1,127 +1,63 @@
 ---
 canonical_path: .agents/skills/_pflow_shared/flowspec_bootstrap_context_contract.md
+domain: flowspec_bootstrap_context
+load_tier: workflow_on_demand
 ---
 
-# FlowSpec Bootstrap And Context Contract
+# Spec Kit sources and FlowSpec context
 
-This file owns repository bootstrap schemas, scale/app metadata, prompt-budget mapping, and `context-index.yml` loading behavior for OpenSpec-to-pflow roles. Load it when bootstrapping a pflow/OpenSpec repository, interpreting bootstrap config, selecting context profile from FlowSpec metadata, or using `context-index.yml` for metadata-first loading.
+## Ownership and discovery
 
-`_pflow_shared/flowspec_contract.md` remains the core FlowSpec lifecycle, adapter, update-impact, and FlowSpec definition contract. This companion file is a focused loading target for bootstrap and context-index details.
+Use the resolved pflow.yml. Respect features.specifications. Shared
+specifications.provider is speckit. The root defaults to paths.specs (specs).
+Select an explicit feature directory directly under that root. Use the
+directory name as a stable feature ID. Never infer it from the current
+branch or import every sibling. Check the selected directory against the
+user's intent. Feature, chunk and stage IDs use letters, digits, hyphens and
+underscores starting with a letter or digit.
 
-## Repository Bootstrap Schemas
+The Spec Kit constitution defaults to .specify/memory/constitution.md.
+An explicitly configured constitution is required. Report a missing default.
+Read it and reconcile governing rules before import, planning or verification.
+A contradictory instruction, unresolved constitution exception, unclear
+acceptance condition, duplicate identity or ambiguous ownership blocks the
+affected work. Explain conflicts with source locations. Never edit the source
+or infer approval. Return specification questions to the Spec Kit owner.
 
-### `pflow-specs.yml`
+- spec.md owns feature behavior. Index numbered FR, NFR and SC entries,
+  numbered user stories and their numbered or bulleted Given scenarios.
+  Use feature-scoped IDs. US1.S2 means scenario two under User Story 1.
+  Check the index against the actual document, including edge cases and
+  nonstandard headings. Stop if meaningful requirements are unrepresented.
+- plan.md owns technical decisions. Read relevant research.md, quickstart.md,
+  data-model.md and contracts/ on demand. Missing design is allowed for a
+  simple spec-only feature. Escalate unresolved design decisions to Spec Kit.
+- task_source auto reuses tasks.md if present. required blocks if absent.
+  derive explicitly ignores tasks.md and derives work from the specification.
+  Preserve IDs such as T001, dependencies and story references. A checked
+  box is not evidence of acceptance. A [P] flag alone never proves independence.
+- Living persistence keeps the feature specification authoritative. Retain
+  history in Git and run evidence. When a story moves, compare meaning before
+  reusing an ordinal or accepting a remapped requirement.
 
-Repository-level OpenSpec-to-pflow settings. Required fields:
+## Derived context
 
-- `repo_id`
-- `scale_profile`: one of `minimal`, `standard`, or `complex`
-- `app_type`: one of `cli_util`, `library`, `script`, `web_app`, `website`, `mobile_app`, `desktop_app`, `data_pipeline`, `service_api`, or `multi_service_product`
-- `openspec_root`
-- `flowspec_root`
-- `specexec_root`
-- `context_index_policy`
-- `tracking_profile`
-- `created_at`
-- `updated_at`
+Read prompts/flowspecs/<feature>/index.yml first. It records file hashes,
+item line references, chunk ownership, dependencies and spec_sha256. Expand
+only the selected feature, affected contracts and relevant dependencies.
+Use the normal context profile policy. Escalate for cross-domain risks.
+Keep product-specific verification hooks in the plan's checks.
 
-`scale_profile` controls workflow weight:
+The default is one cohesive chunk named after the feature. When decomposition
+is justified, the creation or update skill may supply chunks.yml beside the
+index before deriving it. Use a mapping from globally unique chunk IDs to
+covers (all owned IDs exactly once), optional depends_on (other chunk IDs,
+including other features) and resources (exclusive names). Treat setup,
+foundation, user stories and final checks as ordered unless evidence proves
+otherwise. Do not infer relationships solely from proximity. Review proposed
+mappings before writing. Preview proposed mappings in memory during dry runs.
 
-- `minimal`: few chunks, conservative single-domain structure, single-wave staging when possible, and no mandatory batch overhead for one valid chunk.
-- `standard`: normal domain/chunk grouping, plan registry, coverage, dependency metadata, and dependency-aware waves.
-- `complex`: full context index, cross-domain dependency mapping, resource/conflict checks, scenario scoring, staged waves, archive readiness, and richer reports.
-
-`app_type` controls templates, acceptance criteria, and verification hooks:
-
-- `cli_util` and `script`: commands, inputs, outputs, errors, exit behavior, and filesystem side effects.
-- `library`: public API, compatibility, tests, and docs examples.
-- `service_api`: endpoints, schemas, auth, persistence, migrations, and integration tests.
-- `web_app` and `website`: routes, components, UX states, accessibility, responsive behavior, assets, navigation, browser checks, and visual verification.
-- `mobile_app` and `desktop_app`: install/runtime surfaces, platform UX, persistence, offline state, and platform verification.
-- `data_pipeline`: sources, transformations, reproducibility, materialized artifacts, validation, and rerun behavior.
-- `multi_service_product`: service boundaries, contracts, deployments, cross-service dependencies, and integration checks.
-
-`prompt_budget_profile` values map into pflow `context_profile` without weakening pflow guarantees:
-
-- `lean` -> `lean`
-- `normal` -> `auto`
-- `full` -> `full`
-- `complex` scale or cross-domain staged execution escalates to `full` when required.
-
-Single-chunk planning roles record the stamped pflow `context_profile` selector
-in the saved plan and keep selection/escalation explanations in current gate
-evidence. Execution materializes the detailed resolved loading record once in
-protected state. `prompt_budget_profile` selects the initial profile, while
-`scale_profile: complex`, cross-domain dependency evidence, or any full-context
-trigger from `_pflow_shared/context_profile_contract.md` escalates the resolved
-loading level to `full`. This mapping never skips artifact, spec,
-execution-evidence, shape-validation, or workflow-state obligations.
-
-### `specs/openspec/pflow-openspec.yml`
-
-OpenSpec adapter configuration. Required fields:
-
-- `openspec_docs`
-- `openspec_cli`
-- `parser_strategy`
-- `source_modes`
-- `pflow_compatibility`
-- `updated_at`
-
-`openspec_docs` records official documentation URLs and `last_checked`. The default documentation keys are:
-
-- `workflow_url`: `https://openspec.pro/workflow/`
-- `best_practices_url`: `https://openspec.pro/best-practices/`
-- `spec_format_url`: `https://thedocs.io/openspec/concepts/spec-format/`
-- `cli_reference_url`: `https://github.com/Fission-AI/OpenSpec/blob/main/docs/cli.md`
-- `conventions_url`: `https://github.com/Fission-AI/OpenSpec/blob/main/openspec/specs/openspec-conventions/spec.md`
-
-`openspec_cli` records `available`, `version`, `package_name`, `package_version_checked`, `detected_commands`, `detected_capabilities`, `detection_command`, `validation_command`, `validation_command_json`, `strict_validation_required`, `last_checked`, and optional `detection_error`. CLI absence is not a bootstrap or adapter failure. A strict validation failure is blocking when the CLI is available, the selected source mode has validation coverage, and `parser_strategy.require_validate_strict_when_available` is true.
-
-`parser_strategy` must include `prefer_openspec_cli`, `require_validate_strict_when_available`, `fallback_markdown_parse`, and `conflict_policy`. Fallback Markdown parsing is allowed only against documented OpenSpec structures. If docs, CLI output, local structure, or fallback parser expectations conflict, mark affected items `needs_review`.
-
-`source_modes` must declare support for:
-
-- `current`: read consolidated/current OpenSpec specs only.
-- `change`: read one active OpenSpec change folder, including proposal, delta specs, design, and advisory tasks.
-- `combined`: read current specs plus one change folder, treating change deltas as proposed overlays without rewriting the current source.
-
-OpenSpec `tasks.md` is advisory only. Pflow saved plans remain executable plan truth.
-
-### `specs/openspec/pflow-policy.md`
-
-Human-readable pflow/OpenSpec policy. It must cover stable requirement IDs, no ID reuse after removal, deprecated/removed markers, split/merge metadata, change event documentation, acceptance criteria, verification hints, domain or capability ownership, cross-domain dependencies, and scenario trace IDs.
-
-## Context Index Contract
-
-`context-index.yml` is authoritative for FlowSpec context loading. Roles must load bootstrap/index files first, metadata-validate broad candidate sets, and full-load only selected, affected, stale, conflicting, or dependency-relevant chunks.
-
-Required fields:
-
-- `flowspec_id`
-- `load_tiers`
-- `source_mode`
-- `scale_profile`
-- `app_type`
-- `chunk_metadata`
-- `dependency_edges`
-- `exclusive_resources`
-- `generated_at`
-- `updated_at`
-
-`load_tiers.bootstrap` should include repository and FlowSpec indexes such as:
-
-- `pflow-specs.yml`
-- `specs/openspec/pflow-policy.md`
-- `specs/openspec/pflow-openspec.yml`
-- `specs/flowspecs/<slug>/flowspec-index.yml`
-- `specs/flowspecs/<slug>/source-map.yml`
-- `specs/flowspecs/<slug>/plan-registry.yml`
-
-`load_tiers.metadata` should include domain summaries, `pflow-handoff.yml`, and `plan-status.yml`.
-
-`load_tiers.on_demand` should include chunk bodies, pcreate inputs, detailed reports, and generated execution evidence.
-
-Folder traversal is validation only. Discovery and loading decisions come from indexes, manifests, source maps, and selected IDs.
-
-`chunk_metadata` entries should mirror `flowspec-index.yml` enough for metadata-first decisions: `chunk_id`, `domain_id`, `lifecycle_state`, `requirement_ids`, `scenario_ids`, `source_hashes`, `dependencies`, `risk_level`, `prompt_budget_profile`, `app_type_verification_hooks`, and paths to the chunk body and handoff files. `dependency_edges` and `exclusive_resources` support conservative loading, planning, staging, and later conflict checks without full-loading every chunk.
+Derived indexes and plans live under the configured prompts root. Never
+duplicate requirement text into a second maintained specification. Protect
+private runtime data and track reviewed stable inputs and plans. Never
+publish local settings, credentials or raw internal context.

@@ -6,7 +6,7 @@ load_tier: workflow_on_demand
 
 # FlowSpec Contract
 
-FlowSpec turns OpenSpec source requirements into domain/chunk context for pflow.
+FlowSpec turns Spec Kit features into indexed execution context for pflow.
 Pflow invocations are prompt/skill routing, not shell commands.
 
 Load `_pflow_shared/flowspec_role_prelude.md`,
@@ -27,9 +27,22 @@ Load `_pflow_shared/flowspec_role_prelude.md`,
 
 ## Chunk plan state
 
-Every planned chunk records one `plan_path`, hashes, context profile,
-shape-validation evidence, owner status, lifecycle state, blockers, and
-timestamps.
+Run the shared scripts/speckit.py helper from the project root with Python
+and -B. It reads feature documents only. Commands create, update and stage
+preview by default. Append --apply only under the owning role. Status,
+verify and resume are read-only checks. Never treat structural validation
+as a semantic review or authorization to run.
+
+Each chunk has one prompts/flowspecs/<feature>/plan-<chunk>.md owned by
+pplan. Include a level-two Spec Kit Trace heading followed by exactly one
+bullet `- spec_sha256: DIGEST` using the current index digest. In each
+Criteria Ledger criterion's source string cite the corresponding item IDs
+as `[spec:FR-001]`, `[spec:US1.S1]`, `[spec:T001]` and so on. Cover every
+owned ID and no foreign IDs. Preserve original acceptance criteria and
+link each to checks. The digest binds all feature inputs and the mapping.
+Status computes coverage from the current plans and ledger without a second
+registry. A changed input invalidates every plan for that feature. Preserve
+old plan bytes in existing stages and never restamp without revalidation.
 
 ## Staging
 

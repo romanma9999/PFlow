@@ -73,7 +73,7 @@ def repository_relative_path_error(raw: str) -> str | None:
     return None
 
 
-def semantic_errors(document: dict[str, Any]) -> list[str]:
+def semantic_errors(document: dict[str, Any], *, repo_root=REPO_ROOT) -> list[str]:
     errors: list[str] = []
     children = document.get("children")
     pairs = document.get("pairwise")
@@ -138,7 +138,7 @@ def semantic_errors(document: dict[str, Any]) -> list[str]:
                 )
     for evidence_ref in sorted(set(evidence_refs)):
         try:
-            resolve_inside_repo(evidence_ref)
+            resolve_inside_repo(evidence_ref, repo_root=repo_root)
         except IndependenceError as exc:
             errors.append(f"direct repository evidence is invalid: {exc}")
 
@@ -178,10 +178,10 @@ def semantic_errors(document: dict[str, Any]) -> list[str]:
     return errors
 
 
-def validate_assessment(document: dict[str, Any]) -> list[str]:
+def validate_assessment(document: dict[str, Any], *, repo_root=REPO_ROOT) -> list[str]:
     errors = schema_errors(document)
     if not errors:
-        errors.extend(semantic_errors(document))
+        errors.extend(semantic_errors(document, repo_root=repo_root))
     return errors
 
 
@@ -204,11 +204,11 @@ def decide_mode(
     return "independent_batch", []
 
 
-def resolve_inside_repo(raw: str) -> Path:
+def resolve_inside_repo(raw: str, *, repo_root=REPO_ROOT) -> Path:
     path = Path(raw)
-    resolved = path.resolve() if path.is_absolute() else (REPO_ROOT / path).resolve()
+    resolved = path.resolve() if path.is_absolute() else (repo_root / path).resolve()
     try:
-        resolved.relative_to(REPO_ROOT)
+        resolved.relative_to(repo_root)
     except ValueError as exc:
         raise IndependenceError(f"path escapes repository: {raw}") from exc
     if not resolved.is_file():

@@ -17,7 +17,8 @@ import yaml
 SOURCE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOURCE / ".agents/skills/_pflow_shared/scripts"))
 from copilot_profiles import profile_changes, profile_paths
-from pflow_config import execution_settings, role_settings, contained, merge, negotiate, python_path, read_settings, resolve
+from pflow_config import (contained, execution_settings, merge, negotiate, python_path,
+                          read_settings, resolve, role_settings, specification_settings)
 
 
 def inspect(root):
@@ -49,12 +50,17 @@ def inspect(root):
     git = shutil.which("git")
     repo = git and subprocess.run([git, "rev-parse", "--show-toplevel"], cwd=root,
                                   capture_output=True, text=True).stdout.strip()
+    spec_root = root / "specs"
+    detected = (root / ".specify").is_dir() or (
+        spec_root.is_dir() and not spec_root.is_symlink() and any(
+            not child.is_symlink() and (child / "spec.md").is_file()
+            for child in spec_root.iterdir() if re.match(r"^\d{3,}-", child.name)))
     return {"rules": [p for p in ("AGENTS.md", "agents.md", "CLAUDE.md") if p in files],
             "languages": sorted(languages), "tool_hints": sorted(indicators),
             "suggested_commands": suggestions, "os": sys.platform,
             "shell": os.getenv("SHELL") or os.getenv("COMSPEC"),
             "git_root": bool(repo and Path(repo).resolve() == root),
-            "spec_metadata": "pflow-specs.yml" in files,
+            "spec_metadata": detected, "legacy_spec_config": "pflow-specs.yml" in files,
             "existing_configuration": "pflow.yml" in files}
 
 
@@ -92,6 +98,8 @@ def setup(root, settings, project, info, patch):
     instruction = next(iter(info["rules"]), "AGENTS.md")
     guide = ("Read the invoked .agents/skills/<name>/SKILL.md and its applicable contracts. "
              "Use .agents/skills/_pflow_shared/portable.md for settings and capability checks.")
+    if settings["features"]["specifications"]:
+        guide += "\nUse Spec Kit feature documents as read-only sources. Follow the FlowSpec contract for staging."
     update(instruction, managed(old(instruction), guide, "<!-- {} -->"))
     if settings["environment"]["platform"] == "codex":
         for filename in ("README.md", "pflow-executor.toml", "pflow-judge.toml",
@@ -153,6 +161,8 @@ def run(args):
     local = read_settings(root / "pflow.local.yml")
     config = resolve(root, project=project, local=local)
     if args.show_config:
+        if args.section == "specifications":
+            return specification_settings(config)
         if args.section == "settings":
             return execution_settings(config)
         return config[args.section] if args.section else config
@@ -165,6 +175,9 @@ def run(args):
     decision = negotiate(config, capabilities)
     report = {"environment": config["environment"]["platform"], "python": python_path(root, config=config),
               "discovery": info, "execution": decision, "features": config["features"]}
+    if config["features"]["specifications"]:
+        specs = specification_settings(config)
+        report["specifications"] = {**specs, "constitution_present": contained(root, specs["constitution"]).is_file()}
     if args.role:
         report["role"] = role_settings(config, args.role, capabilities, args.available_model, args.available_effort)
         decision["blockers"].extend(report["role"]["blockers"])

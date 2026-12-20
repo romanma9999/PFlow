@@ -262,6 +262,8 @@ class PortableTests(unittest.TestCase):
 
     def test_feature_and_check_settings(self):
         self.write("pflow-specs.yml", "existing: keep")
+        self.assertFalse(self.setup_command("--dry-run")["features"]["specifications"])
+        self.write("specs/001-login/spec.md", "# Account login")
         self.setup_command("--update", "--patch", '{"verification":{"commands":{"unit":["test","--fast"]}}}')
         config = resolve(self.repo)
         self.assertTrue(config["features"]["specifications"])

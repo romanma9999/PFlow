@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Validate OpenSpec-to-pflow role compatibility and smoke fixtures.
+"""Validate Spec Kit-to-pflow role compatibility and smoke fixtures.
 
 The validator is intentionally side-effect free. It checks repository role
-files, fixture OpenSpec inputs, fixture FlowSpec/SpecExec metadata, and owner
+files, fixture Spec Kit inputs, fixture FlowSpec/SpecExec metadata, and owner
 handoff boundaries while leaving pplan and pexecbatch shape authority with
 their existing validators.
 """
@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -26,7 +25,7 @@ if str(PPLAN_SCRIPTS) not in sys.path:
 from independence_gate import validate_assessment  # noqa: E402
 
 DEFAULT_FIXTURE_ROOT = (
-    REPO_ROOT / ".agents/skills/_pflow_shared/tests/fixtures/openspec-to-pflow"
+    REPO_ROOT / ".agents/skills/_pflow_shared/tests/fixtures/speckit-to-pflow"
 )
 
 REQUIRED_ROLE_FILES = [
@@ -75,38 +74,6 @@ SKIP_DIRS = {
     "external",
 }
 
-ALLOWED_LIFECYCLE_STATES = {
-    "draft",
-    "ready_for_plan",
-    "planned",
-    "stale",
-    "needs_review",
-    "blocked",
-    "staged",
-    "executing",
-    "passed",
-    "failed",
-    "superseded",
-    "pending",
-    "dry_run",
-    "would_run",
-    "pass",
-    "completed",
-    "handoff_written",
-    "skipped",
-    "valid",
-    "added",
-    "changed",
-    "removed",
-    "combined",
-    "apply",
-    "normal",
-    "resume",
-    "wave",
-    "chunk",
-}
-
-
 class CheckFailure(Exception):
     """Raised when a validation check fails."""
 
@@ -150,28 +117,6 @@ def require_absent(text: str, forbidden: list[str], label: str) -> None:
         fail(f"{label} contains forbidden stale text: {', '.join(present)}")
 
 
-def require_regex(text: str, patterns: list[str], label: str) -> None:
-    missing = [pattern for pattern in patterns if not re.search(pattern, text, re.MULTILINE)]
-    if missing:
-        fail(f"{label} missing required pattern(s): {', '.join(missing)}")
-
-
-def has_yaml_field(text: str, field: str) -> bool:
-    return re.search(rf"(?m)^\s*{re.escape(field)}\s*:", text) is not None
-
-
-def require_yaml_fields(path: Path, fields: list[str]) -> str:
-    text = require_file(path)
-    missing = [field for field in fields if not has_yaml_field(text, field)]
-    if missing:
-        fail(f"{rel(path)} missing YAML field(s): {', '.join(missing)}")
-    return text
-
-
-def checkbox_count(path: Path) -> int:
-    return len(re.findall(r"(?m)^\s*-\s+\[\s\]", require_file(path)))
-
-
 def assert_no_forbidden_shims(repo_root: Path) -> int:
     matches: list[str] = []
     for root, dirs, files in os.walk(repo_root):
@@ -181,6 +126,8 @@ def assert_no_forbidden_shims(repo_root: Path) -> int:
             path = root_path / file_name
             if path.suffix.lower() not in FORBIDDEN_SHIM_SUFFIXES:
                 continue
+            if path == repo_root / ".agents/scripts/pinitrepo.py":
+                continue  # The repository setup helper cannot dispatch skills.
             if path.stem.lower() in PFLOW_SKILL_NAMES:
                 matches.append(rel(path))
     if matches:
@@ -276,11 +223,7 @@ def validate_role_artifacts() -> list[str]:
     require_contains(
         bootstrap_context,
         [
-            "pflow-specs.yml",
-            "pflow-openspec.yml",
-            "scale_profile",
-            "app_type",
-            "context-index.yml",
+            "spec.md", "spec_sha256", "tasks.md", "constitution", "chunks.yml"
         ],
         "flowspec_bootstrap_context_contract.md",
     )
@@ -337,9 +280,7 @@ def validate_role_artifacts() -> list[str]:
     require_contains(
         pinitrepo,
         [
-            "pflow-specs.yml",
-            "BEGIN PFLOW-OPENSPEC MANAGED SECTION",
-            "END PFLOW-OPENSPEC MANAGED SECTION",
+            "Spec Kit",
             "dry-run",
         ],
         "pinitrepo/SKILL.md",
@@ -348,7 +289,7 @@ def validate_role_artifacts() -> list[str]:
     pcreatespecs = read_text(REPO_ROOT / ".agents/skills/pcreatespecs/SKILL.md")
     require_contains(
         pcreatespecs,
-        ["--mode current|change|combined", "source_hashes", "scale_profile", "app_type"],
+        ["speckit.py", "spec.md", "--dry-run"],
         "pcreatespecs/SKILL.md",
     )
 
@@ -356,11 +297,7 @@ def validate_role_artifacts() -> list[str]:
     require_contains(
         pupdatespecs,
         [
-            "changed_requirement_ids",
-            "affected_chunk_ids",
-            "stale_plan_ids",
-            "needs_review",
-            "--force-all",
+            "speckit.py", "--apply", "stale", "needs_review"
         ],
         "pupdatespecs/SKILL.md",
     )
@@ -409,278 +346,25 @@ def validate_role_artifacts() -> list[str]:
     return evidence
 
 
-def managed_section_apply(source: str, managed_block: str) -> str:
-    begin = "BEGIN PFLOW-OPENSPEC MANAGED SECTION"
-    end = "END PFLOW-OPENSPEC MANAGED SECTION"
-    if begin in source or end in source:
-        if source.count(begin) != 1 or source.count(end) != 1:
-            fail("managed-section fixture has duplicate or unbalanced markers")
-        start = source.find(begin)
-        line_start = source.rfind("\n", 0, start) + 1
-        end_index = source.find(end, start) + len(end)
-        line_end = source.find("\n", end_index)
-        if line_end == -1:
-            line_end = len(source)
-        prefix = source[:line_start]
-        suffix = source[line_end:].lstrip("\n")
-        return (prefix + managed_block.rstrip() + "\n" + suffix).rstrip() + "\n"
-    return source.rstrip() + "\n\n" + managed_block.rstrip() + "\n"
-
-
-def validate_pinitrepo_fixture(fixture_root: Path) -> None:
-    fixture_dir = fixture_root / "pinitrepo"
-    before = require_file(fixture_dir / "agents.before.md")
-    managed = require_file(fixture_dir / "managed-section.md")
-    after = require_file(fixture_dir / "agents.after.md")
-    require_contains(
-        managed,
-        [
-            "BEGIN PFLOW-OPENSPEC MANAGED SECTION",
-            "END PFLOW-OPENSPEC MANAGED SECTION",
-            "pflow-specs.yml",
-        ],
-        "pinitrepo managed-section fixture",
-    )
-    if managed_section_apply(before, managed) != after:
-        fail("pinitrepo managed-section fixture is not reproducible from before -> after")
-    if managed_section_apply(after, managed) != after:
-        fail("pinitrepo managed-section fixture is not idempotent")
-
-
-def validate_openspec_fixture(fixture_root: Path) -> None:
-    current_spec = fixture_root / "openspec/current/specs/accounts/spec.md"
-    change_spec = fixture_root / "openspec/changes/add-account-login/specs/accounts/spec.md"
-    proposal = fixture_root / "openspec/changes/add-account-login/proposal.md"
-    design = fixture_root / "openspec/changes/add-account-login/design.md"
-    tasks = fixture_root / "openspec/changes/add-account-login/tasks.md"
-
-    current_text = require_file(current_spec)
-    change_text = require_file(change_spec)
-    require_contains(current_text, ["## Requirements", "REQ-ACCT-001", "#### Scenario:"], rel(current_spec))
-    require_contains(
-        change_text,
-        [
-            "## ADDED Requirements",
-            "## MODIFIED Requirements",
-            "## REMOVED Requirements",
-            "REQ-ACCT-002",
-            "REQ-ACCT-001",
-            "REQ-ACCT-000",
-            "#### Scenario:",
-        ],
-        rel(change_spec),
-    )
-    require_contains(require_file(proposal), ["## Summary", "## Impact"], rel(proposal))
-    require_contains(require_file(design), ["## Design", "## Risks"], rel(design))
-    require_contains(require_file(tasks), ["- [ ]", "validate"], rel(tasks))
-
-
-def validate_lifecycle_values(path: Path, text: str) -> None:
-    for field in ("lifecycle_state", "status", "mode"):
-        for value in re.findall(rf"(?m)^\s*{field}\s*:\s*([A-Za-z0-9_-]+)", text):
-            if value.lower() not in ALLOWED_LIFECYCLE_STATES:
-                fail(f"{rel(path)} has unsupported {field}: {value}")
-
-
-def validate_flowspec_fixture(fixture_root: Path) -> list[str]:
-    files_and_fields = {
-        "pflow-specs.yml": [
-            "repo_id",
-            "scale_profile",
-            "app_type",
-            "openspec_root",
-            "flowspec_root",
-            "specexec_root",
-            "context_index_policy",
-            "tracking_profile",
-        ],
-        "specs/openspec/pflow-openspec.yml": [
-            "openspec_docs",
-            "openspec_cli",
-            "parser_strategy",
-            "source_modes",
-            "pflow_compatibility",
-        ],
-        "specs/flowspecs/account-login/flowspec-index.yml": [
-            "flowspec_id",
-            "source_mode",
-            "scale_profile",
-            "app_type",
-            "domains",
-            "chunks",
-            "coverage_summary",
-        ],
-        "specs/flowspecs/account-login/context-index.yml": [
-            "flowspec_id",
-            "load_tiers",
-            "chunk_metadata",
-            "dependency_edges",
-            "exclusive_resources",
-        ],
-        "specs/flowspecs/account-login/source-map.yml": [
-            "flowspec_id",
-            "openspec_root",
-            "sources",
-            "requirement_map",
-            "scenario_map",
-            "requirement_events",
-        ],
-        "specs/flowspecs/account-login/plan-registry.yml": [
-            "flowspec_id",
-            "plans",
-            "updated_at",
-        ],
-        "specs/flowspecs/account-login/chunks/accounts-login/pflow-handoff.yml": [
-            "chunk_id",
-            "source_openspec_paths",
-            "source_hashes",
-            "requirement_ids",
-            "scenario_ids",
-            "acceptance_criteria",
-            "verification_hooks",
-            "prompt_budget_profile",
-        ],
-        "specs/flowspecs/account-login/chunks/accounts-login/plan-status.yml": [
-            "flowspec_id",
-            "chunk_id",
-            "plan_path",
-            "pflow_owner_status",
-            "shape_validation",
-            "blockers",
-        ],
-        "specs/flowspecs/account-login/updates/20260607T170000/impact.yml": [
-            "flowspec_id",
-            "mode",
-            "source_impact",
-            "chunk_impact",
-            "plan_impact",
-            "proposed_writes",
-            "lifecycle_transitions",
-        ],
-        "prompts/specexec/account-login/spec-execution-plan.yml": [
-            "specexec_id",
-            "waves",
-            "validation_summary",
-            "status",
-            "blockers",
-        ],
-        "prompts/specexec/account-login/waves/wave-001/plans/accounts-login/plan-copy.yml": [
-            "specexec_id",
-            "wave_id",
-            "chunk_id",
-            "plan_kind",
-            "source_plan_path",
-            "copied_plan_path",
-            "shape_validation",
-            "blockers",
-        ],
-        "prompts/specexec/account-login/runs/dry-run/run-manifest.yml": [
-            "specexec_id",
-            "run_id",
-            "mode",
-            "selected_wave_ids",
-            "waves",
-            "status",
-            "blockers",
-        ],
-    }
-
-    checked: list[str] = []
-    for raw_path, fields in files_and_fields.items():
-        path = fixture_root / raw_path
-        text = require_yaml_fields(path, fields)
-        validate_lifecycle_values(path, text)
-        checked.append(raw_path)
-
-    source_map = read_text(fixture_root / "specs/flowspecs/account-login/source-map.yml")
-    require_contains(
-        source_map,
-        ["event_type: added", "event_type: changed", "event_type: removed"],
-        "source-map.yml",
-    )
-
-    impact = read_text(fixture_root / "specs/flowspecs/account-login/updates/20260607T170000/impact.yml")
-    require_contains(
-        impact,
-        [
-            "added_requirement_ids",
-            "changed_requirement_ids",
-            "removed_requirement_ids",
-            "affected_chunk_ids",
-            "stale_plan_ids",
-            "needs_review_chunk_ids",
-        ],
-        "impact.yml",
-    )
-
-    spec_exec = read_text(fixture_root / "prompts/specexec/account-login/spec-execution-plan.yml")
-    require_contains(
-        spec_exec,
-        [
-            "batch_source_order_path",
-            "independence_assessment_path",
-            "plan_copy_metadata_paths",
-            "batch_index_path",
-        ],
-        "spec-execution-plan.yml",
-    )
-    try:
-        spec_exec_data = safe_load(spec_exec)
-    except YamlSubsetError as exc:
-        fail(f"invalid spec-execution-plan.yml: {exc}")
-    if not isinstance(spec_exec_data, dict):
-        fail("spec-execution-plan.yml must be a mapping")
-    validate_wave_architecture(
-        spec_exec_data,
-        fixture_root / "prompts/specexec/account-login",
-    )
-
-    dry_run = read_text(fixture_root / "prompts/specexec/account-login/runs/dry-run/run-manifest.yml")
-    require_contains(
-        dry_run,
-        [
-            "would_run: \"!! pexecplan <copied-plan-path>\"",
-        ],
-        "dry-run run-manifest.yml",
-    )
-
-    for plan_path in [
-        fixture_root / "prompts/plans/account-login/plan-account-login.md",
-        fixture_root
-        / "prompts/specexec/account-login/waves/wave-001/plans/accounts-login/plan-account-login.md",
-    ]:
-        if checkbox_count(plan_path) == 0:
-            fail(f"fixture plan has zero checkbox steps: {rel(plan_path)}")
-        checked.append(rel(plan_path))
-
-    return checked
-
-
-def validate_wave_architecture(document: dict[str, object], specexec_root: Path) -> None:
+def validate_wave_architecture(document, specexec_root, *, repo_root=REPO_ROOT):
     """Require sequential cross-wave dependencies and dependency-free batches."""
+    from pflow_config import contained
 
-    def resolve_reference(raw: object) -> Path:
-        path = Path(str(raw))
-        if path.is_absolute():
-            resolved = path.resolve()
-        else:
-            fixture_candidate = specexec_root.parent.parent.parent / path
-            resolved = (
-                fixture_candidate.resolve()
-                if fixture_candidate.is_file()
-                else (specexec_root / path).resolve()
-            )
+    def resolve_reference(raw):
         try:
-            resolved.relative_to(REPO_ROOT)
-        except ValueError:
-            fail(f"SpecExec reference escapes repository: {raw}")
-        return resolved
+            path = contained(repo_root, str(raw))
+            if path.is_file():
+                return path
+            return contained(repo_root, (specexec_root.relative_to(repo_root) / str(raw)).as_posix())
+        except ValueError as exc:
+            fail(f"Invalid SpecExec reference {raw}: {exc}")
 
     waves = document.get("waves")
     if not isinstance(waves, list) or not waves:
         fail("SpecExec waves must be a non-empty list")
     seen: set[str] = set()
     seen_chunks: set[str] = set()
+    proofs = {}
     for position, raw_wave in enumerate(waves, start=1):
         if not isinstance(raw_wave, dict):
             fail(f"SpecExec wave {position} must be a mapping")
@@ -759,7 +443,7 @@ def validate_wave_architecture(document: dict[str, object], specexec_root: Path)
             fail(f"{rel(assessment_path)} is invalid YAML: {exc}")
         if not isinstance(assessment, dict):
             fail(f"{rel(assessment_path)} must contain an independence mapping")
-        assessment_errors = validate_assessment(assessment)
+        assessment_errors = validate_assessment(assessment, repo_root=repo_root)
         if assessment_errors:
             fail(
                 f"{wave_id}: independence assessment failed: "
@@ -774,14 +458,19 @@ def validate_wave_architecture(document: dict[str, object], specexec_root: Path)
             fail(f"{wave_id}: independence assessment must exactly match chunk_ids")
         if assessment.get("safe_max_concurrency") != safe_max:
             fail(f"{wave_id}: wave safe maximum differs from independence assessment")
+        proofs[wave_id] = assessment
+    return proofs
 
 
-def validate_fixture(fixture_root: Path) -> list[str]:
-    if not fixture_root.is_dir():
-        fail(f"fixture root is missing: {rel(fixture_root)}")
-    validate_openspec_fixture(fixture_root)
-    validate_pinitrepo_fixture(fixture_root)
-    return validate_flowspec_fixture(fixture_root)
+def validate_fixture(fixture_root):
+    # The full import-to-resume path is exercised in test_speckit.py.
+    from speckit import Project
+    project = Project(fixture_root)
+    snapshot = project.snapshot("001-login")
+    require_contains(" ".join(snapshot["items"]), ["US1", "US1.S1", "FR-001", "SC-001", "T001"], "login")
+    if snapshot["blockers"]:
+        fail(str(snapshot["blockers"]))
+    return list(snapshot["source_hashes"])
 
 
 def main() -> int:
@@ -789,7 +478,7 @@ def main() -> int:
     parser.add_argument(
         "--fixture-root",
         default=str(DEFAULT_FIXTURE_ROOT),
-        help="Fixture root to validate. Defaults to the owner-local OpenSpec-to-pflow fixture.",
+        help="Fixture root to validate. Defaults to the owner-local Spec Kit-to-pflow fixture.",
     )
     args = parser.parse_args()
 
@@ -800,11 +489,11 @@ def main() -> int:
     try:
         role_evidence = validate_role_artifacts()
         fixture_evidence = validate_fixture(fixture_root)
-    except CheckFailure as exc:
+    except (CheckFailure, ValueError, OSError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
-    print("OK: OpenSpec-to-pflow workflow validation passed")
+    print("OK: Spec Kit-to-pflow workflow validation passed")
     print(f"- role artifacts checked: {len(role_evidence)}")
     print(f"- fixture files checked: {len(fixture_evidence)}")
     print("- forbidden pflow CLI shims: absent")

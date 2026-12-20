@@ -21,7 +21,12 @@ Load `_pflow_shared/flowspec_role_prelude.md`,
 
 ## Procedure
 
-1. Validate the staged SpecExec plan, source hashes, ordered wave dependencies,
+1. Run `python -B .agents/skills/_pflow_shared/scripts/speckit.py verify STAGE`
+   using the staged directory name. Bind stage_sha256 to the run manifest.
+   Before each wave, resume and final publication, run the same helper with
+   `resume STAGE --expected-sha256 DIGEST` using the original run digest.
+   Stop on missing evidence, changed sources, plans or proof. Never substitute
+   a newly computed digest. Validate the staged SpecExec plan, source hashes, ordered wave dependencies,
    copied cohesive plans, source order, and independence evidence.
 2. Execute waves sequentially. A wave starts only after every predecessor wave
    passes.
