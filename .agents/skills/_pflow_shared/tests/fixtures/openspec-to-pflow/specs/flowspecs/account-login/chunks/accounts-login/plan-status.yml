@@ -1,0 +1,42 @@
+flowspec_id: account-login
+chunk_id: accounts-login
+domain_id: accounts
+lifecycle_state: planned
+task_source_paths:
+  - specs/flowspecs/account-login/chunks/accounts-login/pcreate-input.md
+  - specs/flowspecs/account-login/chunks/accounts-login/pflow-handoff.yml
+plan_path: prompts/plans/account-login/plan-account-login.md
+plan_hash: "sha256:fixture-plan"
+prompt_hash: "sha256:fixture-prompt"
+pcreate_input_hash: "sha256:fixture-pcreate-input"
+pflow_handoff_hash: "sha256:fixture-handoff"
+source_hashes:
+  openspec/current/specs/accounts/spec.md: "sha256:fixture-current"
+  openspec/changes/add-account-login/specs/accounts/spec.md: "sha256:fixture-change"
+context_profile:
+  stamped: auto
+  resolved: auto
+  reason: normal prompt budget profile
+pflow_owner_status:
+  pcreate:
+    status: completed
+    evidence: fixture pcreate output accepted
+  pfinalize:
+    status: completed
+    evidence: fixture final prompt accepted
+  pplan:
+    status: completed
+    output_path: prompts/plans/account-login/plan-account-login.md
+    evidence: fixture pplan output validated
+shape_validation:
+  owner: pplan
+  command: "python .agents/skills/pplan/scripts/validate_plan_shape.py prompts/plans/account-login/plan-account-login.md"
+  verdict: pass
+  checked_at: "2026-06-07T17:00:00+03:00"
+applied_defaults: []
+blockers: []
+staleness_reason: ""
+last_update_event_ids: [EVT-ADD-REQ-ACCT-002, EVT-CHG-REQ-ACCT-001]
+last_impact_path: specs/flowspecs/account-login/updates/20260607T170000/impact.yml
+created_at: "2026-06-07T17:00:00+03:00"
+updated_at: "2026-06-07T17:00:00+03:00"

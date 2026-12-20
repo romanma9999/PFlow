@@ -1,0 +1,43 @@
+{
+  "kind": "pplan_routing_assessment",
+  "context_continuity": {
+    "risk": "high",
+    "confidence": "high",
+    "rationale": "Three exporter implementations and their separate verification surfaces create a broad working set and high continuity risk.",
+    "repository_and_specification_surface": ["CSV exporter", "JSONL exporter", "Markdown exporter"],
+    "expected_exploration_and_implementation_breadth": "broad",
+    "expected_verification_and_debugging_load": "heavy",
+    "context_loss_likelihood": "high",
+    "repository_evidence": [
+      ".agents/skills/_pflow_bench/cases/extra-hard/prompt.md"
+    ]
+  },
+  "formal_acceptance_requested": true,
+  "explicit_override": "none",
+  "base_route": "single",
+  "batch_plausibility": {
+    "multiple_cohesive_outcomes": true,
+    "apparently_disjoint_ownership": true,
+    "no_visible_correctness_coupling": true,
+    "material_parallel_benefit": true,
+    "repository_evidence": [
+      ".agents/skills/_pflow_bench/cases/extra-hard/seed/csv_exporter/exporter.py",
+      ".agents/skills/_pflow_bench/cases/extra-hard/seed/jsonl_exporter/exporter.py",
+      ".agents/skills/_pflow_bench/cases/extra-hard/seed/markdown_exporter/exporter.py"
+    ]
+  },
+  "independence_assessment_path": ".agents/skills/_pflow_bench/cases/extra-hard/independence-assessment.yml",
+  "selected_route": "independent_batch",
+  "recommendation": {
+    "execution": "pexecbatch --max-concurrency 3 prompts/pbench-independent-exporters/batch-index.md",
+    "model": "gpt-5.6-sol",
+    "reasoning_effort": "xhigh",
+    "task_complexity": "extra hard",
+    "context_continuity_risk": "high",
+    "assessment_confidence": "high",
+    "assurance_level": "judge-backed acceptance",
+    "reason": "Complete repository-backed proof establishes three independent exporter outcomes despite high base continuity risk.",
+    "decomposition": "independent_batch",
+    "acceptance_advisory": null
+  }
+}

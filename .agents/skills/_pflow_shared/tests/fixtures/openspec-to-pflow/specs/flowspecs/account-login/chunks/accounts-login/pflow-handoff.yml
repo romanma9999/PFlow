@@ -1,0 +1,27 @@
+chunk_id: accounts-login
+domain_id: accounts
+lifecycle_state: ready_for_plan
+source_openspec_paths:
+  - openspec/current/specs/accounts/spec.md
+  - openspec/changes/add-account-login/specs/accounts/spec.md
+source_hashes:
+  openspec/current/specs/accounts/spec.md: "sha256:fixture-current"
+  openspec/changes/add-account-login/specs/accounts/spec.md: "sha256:fixture-change"
+requirement_ids: [REQ-ACCT-001, REQ-ACCT-002]
+scenario_ids: [SCN-ACCT-LOGIN-SUCCESS, SCN-ACCT-LOGIN-INVALID, SCN-ACCT-PROFILE]
+acceptance_criteria:
+  - Valid credentials create a session.
+  - Invalid credentials keep the user unauthenticated.
+  - Profile access shows login state.
+dependencies: []
+produced_artifacts: [app/accounts/login]
+consumed_artifacts: []
+exclusive_paths: [app/accounts]
+exclusive_resources: [account-session]
+verification_hooks: [browser_login_smoke, profile_state_smoke]
+scenario_coverage_score: 1.0
+risk_level: medium
+primary_regression_risk: profile access regression
+prompt_budget_profile: normal
+suggested_pcreate_input: specs/flowspecs/account-login/chunks/accounts-login/pcreate-input.md
+updated_at: "2026-06-07T17:00:00+03:00"

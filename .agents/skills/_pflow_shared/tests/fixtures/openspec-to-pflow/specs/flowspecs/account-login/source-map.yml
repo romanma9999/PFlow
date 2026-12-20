@@ -1,0 +1,77 @@
+flowspec_id: account-login
+openspec_root: openspec
+source_mode: combined
+sources:
+  - source_path: openspec/current/specs/accounts/spec.md
+    source_kind: current_spec
+    content_hash: "sha256:fixture-current"
+    last_seen_at: "2026-06-07T17:00:00+03:00"
+    parser: fallback_markdown
+  - source_path: openspec/changes/add-account-login/specs/accounts/spec.md
+    source_kind: change_spec
+    content_hash: "sha256:fixture-change"
+    last_seen_at: "2026-06-07T17:00:00+03:00"
+    parser: fallback_markdown
+requirement_map:
+  - requirement_id: REQ-ACCT-001
+    source_path: openspec/current/specs/accounts/spec.md
+    source_hash: "sha256:fixture-current"
+    chunk_ids: [accounts-login]
+    status: changed
+  - requirement_id: REQ-ACCT-002
+    source_path: openspec/changes/add-account-login/specs/accounts/spec.md
+    source_hash: "sha256:fixture-change"
+    chunk_ids: [accounts-login]
+    status: added
+  - requirement_id: REQ-ACCT-000
+    source_path: openspec/changes/add-account-login/specs/accounts/spec.md
+    source_hash: "sha256:fixture-change"
+    chunk_ids: []
+    status: removed
+scenario_map:
+  - scenario_id: SCN-ACCT-LOGIN-SUCCESS
+    requirement_id: REQ-ACCT-002
+    source_path: openspec/changes/add-account-login/specs/accounts/spec.md
+    source_hash: "sha256:fixture-change"
+    chunk_ids: [accounts-login]
+    verification_hooks: [browser_login_smoke]
+    coverage_status: covered
+  - scenario_id: SCN-ACCT-PROFILE
+    requirement_id: REQ-ACCT-001
+    source_path: openspec/current/specs/accounts/spec.md
+    source_hash: "sha256:fixture-current"
+    chunk_ids: [accounts-login]
+    verification_hooks: [profile_state_smoke]
+    coverage_status: covered
+requirement_events:
+  - event_id: EVT-ADD-REQ-ACCT-002
+    event_type: added
+    observed_at: "2026-06-07T17:00:00+03:00"
+    requirement_ids: [REQ-ACCT-002]
+    source_paths: [openspec/changes/add-account-login/specs/accounts/spec.md]
+    previous_hashes: []
+    current_hashes: ["sha256:fixture-change"]
+    affected_chunk_ids: [accounts-login]
+    impact_level: chunk
+    evidence: ADDED Requirements heading
+  - event_id: EVT-CHG-REQ-ACCT-001
+    event_type: changed
+    observed_at: "2026-06-07T17:00:00+03:00"
+    requirement_ids: [REQ-ACCT-001]
+    source_paths: [openspec/current/specs/accounts/spec.md, openspec/changes/add-account-login/specs/accounts/spec.md]
+    previous_hashes: ["sha256:fixture-current"]
+    current_hashes: ["sha256:fixture-change"]
+    affected_chunk_ids: [accounts-login]
+    impact_level: plan
+    evidence: MODIFIED Requirements heading
+  - event_id: EVT-REM-REQ-ACCT-000
+    event_type: removed
+    observed_at: "2026-06-07T17:00:00+03:00"
+    requirement_ids: [REQ-ACCT-000]
+    source_paths: [openspec/changes/add-account-login/specs/accounts/spec.md]
+    previous_hashes: ["sha256:fixture-legacy"]
+    current_hashes: []
+    affected_chunk_ids: []
+    impact_level: history
+    evidence: REMOVED Requirements heading
+updated_at: "2026-06-07T17:00:00+03:00"

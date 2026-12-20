@@ -1,0 +1,30 @@
+{
+  "skill": "fixture",
+  "semantics": {
+    "lifecycle": "Fixture gates use lifecycle semantics from the shared contract.",
+    "staged_loading": "Fixture validation loads local source refs.",
+    "minimum_blocking_checklist": "Fixture checks are blocking.",
+    "evidence_reuse": "Fixture evidence must be current and traceable.",
+    "outcome_recording": "Fixture outcomes are command output lines.",
+    "failure_behavior": "Rejected fixtures fail before phase trust.",
+    "pverify_audit": "Verifier audits rely on validator rejection."
+  },
+  "phase_gates": [
+    {
+      "id": "fixture-missing-source",
+      "phase": "fixture",
+      "lifecycle": "entry",
+      "checks": [
+        {
+          "id": "fixture-source-missing",
+          "source": ".agents/skills/_pflow_shared/missing_phase_gate_source.md",
+          "check": "The fixture should fail because its source ref is absent.",
+          "evidence": [
+            ".agents/skills/_pflow_shared/phase_gate_contract.md"
+          ],
+          "on_fail": "Reject the fixture manifest."
+        }
+      ]
+    }
+  ]
+}

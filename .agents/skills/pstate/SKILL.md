@@ -1,0 +1,24 @@
+---
+name: pstate
+description: Validate and inspect current cohesive or batch run state through bounded read-only projections.
+argument-hint: "validate|summarize|resume-point <run.json>"
+---
+
+# Read-Only Execution State
+
+Use `scripts/state_semantics.py` to validate `execution_run` or `batch_run`
+state, summarize it, or identify its exact resume boundary. The projection is
+bound to source path and SHA-256 and exposes only stable lifecycle, candidate,
+active-role, resident-role identity/state, effective `strict_judge`, audit,
+effective cohesive worker runtime, timing, cleanup, concurrency, compact child,
+and blocker fields. Missing legacy `strict_judge`, `worker_model`, and
+`worker_effort` fields project as `false`, `sol`, and `medium`.
+
+Resume points distinguish already-published `ACCEPT`, `REPAIR_REQUIRED`,
+`FULL_AUDIT_REQUIRED`, and `TERMINAL_FAIL` verdicts. A required full audit
+reactivates the resident judge by default and selects a fresh replacement only
+when effective `strict_judge=true`; an expired deadline selects terminal
+publication instead of further dispatch.
+
+Never write run state, continue execution, choose a transition, infer a verdict,
+or turn cleanup evidence into acceptance.

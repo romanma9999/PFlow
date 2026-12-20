@@ -1,0 +1,16 @@
+{
+  "kind": "pbench_search_space",
+  "search_id": "default-bounded-search",
+  "strategy": "successive_halving",
+  "seed": 8675309,
+  "levels": ["simple", "hard", "extra-hard"],
+  "max_configurations": 12,
+  "quick_repetitions": 1,
+  "confirmation_repetitions": 3,
+  "max_wall_seconds": 21600,
+  "parameters": {
+    "roles.planner_controller.effort": ["high", "xhigh"],
+    "roles.implementation_worker.effort": ["medium", "high"],
+    "max_concurrency": [2, 3]
+  }
+}

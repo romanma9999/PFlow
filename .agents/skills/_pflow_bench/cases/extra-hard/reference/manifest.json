@@ -1,0 +1,9 @@
+{
+  "case_id": "independent-exporters",
+  "csv": "name,note\nAda,\"comma,quote\"\"\"\nLinus,\"line\nbreak\"\n",
+  "jsonl": [
+    "{\"a\":[2,3],\"z\":1}\n",
+    "{\"amount\":\"1.230\",\"when\":\"2026-08-02\"}\n"
+  ],
+  "markdown": "| Name | Note          |\n| ---- | ------------- |\n| A    | x\\|y          |\n| Long | line<br>break |\n"
+}

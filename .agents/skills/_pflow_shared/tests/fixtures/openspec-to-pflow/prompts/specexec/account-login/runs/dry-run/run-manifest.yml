@@ -1,0 +1,33 @@
+specexec_id: account-login-specexec
+run_id: dry-run
+run_folder: prompts/specexec/account-login/runs/dry-run
+spec_execution_plan_path: prompts/specexec/account-login/spec-execution-plan.yml
+spec_execution_plan_hash: "sha256:fixture-specexec-plan"
+mode: dry_run
+selected_wave_ids: [wave-001]
+selected_chunk_ids: [accounts-login]
+started_at: "2026-06-07T17:20:00+03:00"
+updated_at: "2026-06-07T17:20:00+03:00"
+status: dry_run
+current_wave_id: wave-001
+waves:
+  - wave_id: wave-001
+    order: 1
+    chunk_ids: [accounts-login]
+    wave_folder: prompts/specexec/account-login/waves/wave-001
+    batch_source_order_path: null
+    would_run: "!! pexecplan <copied-plan-path>"
+    status: would_run
+    blockers: []
+blockers: []
+resume:
+  safe: true
+  reason: dry-run fixture only
+final_coverage:
+  selected_chunk_ids: [accounts-login]
+  executed_chunk_ids: []
+  passed_waves: []
+  blocked_waves: []
+reports:
+  archive_readiness_path: prompts/specexec/account-login/archive-readiness.md
+archive_readiness_path: prompts/specexec/account-login/archive-readiness.md

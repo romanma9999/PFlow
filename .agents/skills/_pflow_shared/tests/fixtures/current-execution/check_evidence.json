@@ -1,0 +1,37 @@
+{
+  "kind": "check_evidence",
+  "run_id": "fixture-run",
+  "check_id": "check-1",
+  "candidate_identity": {
+    "kind": "candidate_identity",
+    "repository_id": "example-repository",
+    "base_commit": "1111111111111111111111111111111111111111",
+    "parent_commit": "2222222222222222222222222222222222222222",
+    "candidate_commit": "3333333333333333333333333333333333333333",
+    "candidate_tree": "4444444444444444444444444444444444444444"
+  },
+  "procedure_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "executed_command_digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "executed_argv": ["python", "-c", "print('fixture')"],
+  "environment_fingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "stage": "candidate",
+  "lifecycle": "retained",
+  "started_at": "2026-08-01T00:00:00.000Z",
+  "ended_at": "2026-08-01T00:00:01.000Z",
+  "duration_ms": 1000.0,
+  "exit_status": 0,
+  "status": "passed",
+  "stdout": {
+    "path": "prompts/fixtures/runs/fixture-run/evidence/check-1.stdout.txt",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "size_bytes": 12
+  },
+  "stderr": {
+    "path": "prompts/fixtures/runs/fixture-run/evidence/check-1.stderr.txt",
+    "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "size_bytes": 0
+  },
+  "produced_artifacts": [],
+  "deterministic": true,
+  "reuse_eligible": true
+}

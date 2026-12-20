@@ -1,0 +1,34 @@
+flowspec_id: account-login
+source_mode: combined
+scale_profile: standard
+app_type: web_app
+domains:
+  - domain_id: accounts
+    path: specs/flowspecs/account-login/domains/accounts/domain.md
+chunks:
+  - chunk_id: accounts-login
+    domain_id: accounts
+    path: specs/flowspecs/account-login/chunks/accounts-login/chunk.md
+    lifecycle_state: ready_for_plan
+    requirement_ids: [REQ-ACCT-001, REQ-ACCT-002]
+    scenario_ids: [SCN-ACCT-LOGIN-SUCCESS, SCN-ACCT-LOGIN-INVALID, SCN-ACCT-PROFILE]
+    source_hashes:
+      openspec/current/specs/accounts/spec.md: "sha256:fixture-current"
+      openspec/changes/add-account-login/specs/accounts/spec.md: "sha256:fixture-change"
+    dependencies: []
+    produced_artifacts: [app/accounts/login]
+    consumed_artifacts: []
+    exclusive_paths: [app/accounts]
+    exclusive_resources: [account-session]
+    risk_level: medium
+    primary_regression_risk: profile access regression
+    prompt_budget_profile: normal
+    app_type_verification_hooks: [browser_login_smoke, profile_state_smoke]
+    plan_status_path: specs/flowspecs/account-login/chunks/accounts-login/plan-status.yml
+    handoff_path: specs/flowspecs/account-login/chunks/accounts-login/pflow-handoff.yml
+coverage_summary:
+  requirement_ids: [REQ-ACCT-001, REQ-ACCT-002]
+  removed_requirement_ids: [REQ-ACCT-000]
+  scenario_ids: [SCN-ACCT-LOGIN-SUCCESS, SCN-ACCT-LOGIN-INVALID, SCN-ACCT-PROFILE]
+  missing_verification_hooks: []
+updated_at: "2026-06-07T17:00:00+03:00"

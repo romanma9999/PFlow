@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "judge_result.schema.json",
+  "title": "Authenticated judge result envelope containing the canonical verdict",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "dispatch_id", "assignment_digest", "run_id", "judge_id", "role_instance_id", "audit_type", "candidate_identity", "status", "verdict_payload", "infrastructure_error"],
+  "properties": {
+    "kind": { "const": "judge_result" },
+    "dispatch_id": { "$ref": "#/$defs/id" },
+    "assignment_digest": { "$ref": "#/$defs/digest" },
+    "run_id": { "$ref": "#/$defs/id" },
+    "judge_id": { "$ref": "#/$defs/id" },
+    "role_instance_id": { "$ref": "#/$defs/id" },
+    "audit_type": { "$ref": "#/$defs/audit_type" },
+    "candidate_identity": { "$ref": "candidate_identity.schema.json" },
+    "status": {
+      "enum": ["PASS", "FAIL", "FULL_AUDIT_REQUIRED", "BLOCKED", "INFRA_FAILURE"]
+    },
+    "verdict_payload": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "judge_verdict.schema.json" }
+      ]
+    },
+    "infrastructure_error": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "string", "minLength": 1 }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "PASS" } } },
+      "then": {
+        "properties": {
+          "verdict_payload": {
+            "allOf": [
+              { "$ref": "judge_verdict.schema.json" },
+              { "properties": { "decision": { "const": "ACCEPT" } } }
+            ]
+          },
+          "infrastructure_error": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "FAIL" } } },
+      "then": {
+        "properties": {
+          "verdict_payload": {
+            "allOf": [
+              { "$ref": "judge_verdict.schema.json" },
+              { "properties": { "decision": { "const": "REPAIR_REQUIRED" } } }
+            ]
+          },
+          "infrastructure_error": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "status": { "const": "FULL_AUDIT_REQUIRED" } }
+      },
+      "then": {
+        "properties": {
+          "verdict_payload": {
+            "allOf": [
+              { "$ref": "judge_verdict.schema.json" },
+              {
+                "properties": {
+                  "audit_type": { "const": "delta" },
+                  "decision": { "const": "FULL_AUDIT_REQUIRED" }
+                }
+              }
+            ]
+          },
+          "infrastructure_error": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "BLOCKED" } } },
+      "then": {
+        "properties": {
+          "verdict_payload": {
+            "allOf": [
+              { "$ref": "judge_verdict.schema.json" },
+              { "properties": { "decision": { "const": "TERMINAL_FAIL" } } }
+            ]
+          },
+          "infrastructure_error": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "INFRA_FAILURE" } } },
+      "then": {
+        "properties": {
+          "verdict_payload": { "type": "null" },
+          "infrastructure_error": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "audit_type": {
+      "enum": ["initial_full", "delta", "required_full", "integrated_full"]
+    }
+  }
+}

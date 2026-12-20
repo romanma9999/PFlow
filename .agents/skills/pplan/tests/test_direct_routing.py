@@ -1,0 +1,286 @@
+from __future__ import annotations
+
+import copy
+import hashlib
+import importlib.util
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[4]
+ROUTER_PATH = ROOT / ".agents/skills/pplan/scripts/routing_validator.py"
+HANDOFF_PATH = ROOT / ".agents/skills/pplan/scripts/validate_direct_handoff.py"
+FIXTURE_PROMPT_PATH = ".agents/skills/pplan/tests/fixtures/direct/finalized-prompt.md"
+
+
+def load_module(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+router = load_module("routing_validator", ROUTER_PATH)
+handoff = load_module("validate_direct_handoff", HANDOFF_PATH)
+
+
+def routing_assessment() -> dict[str, object]:
+    return {
+        "kind": "pplan_routing_assessment",
+        "context_continuity": {
+            "risk": "low",
+            "confidence": "high",
+            "rationale": "The bounded implementation and verification surface can remain active without material context loss.",
+            "repository_and_specification_surface": ["one implementation module", "one focused test module"],
+            "expected_exploration_and_implementation_breadth": "narrow",
+            "expected_verification_and_debugging_load": "light",
+            "context_loss_likelihood": "low",
+            "repository_evidence": [FIXTURE_PROMPT_PATH],
+        },
+        "formal_acceptance_requested": False,
+        "explicit_override": "none",
+        "base_route": "direct",
+        "batch_plausibility": {
+            "multiple_cohesive_outcomes": False,
+            "apparently_disjoint_ownership": False,
+            "no_visible_correctness_coupling": True,
+            "material_parallel_benefit": False,
+            "repository_evidence": [FIXTURE_PROMPT_PATH],
+        },
+        "independence_assessment_path": None,
+        "selected_route": "direct",
+        "recommendation": {
+            "execution": "pexec prompts/test-direct-handoff.json",
+            "model": "gpt-5.6-sol",
+            "reasoning_effort": "medium",
+            "task_complexity": "medium",
+            "context_continuity_risk": "low",
+            "assessment_confidence": "high",
+            "assurance_level": "direct development evidence",
+            "reason": "Low context-continuity risk is supported by the focused repository surface.",
+            "decomposition": "none",
+            "acceptance_advisory": None,
+        },
+    }
+
+
+def select_single(
+    assessment: dict[str, object],
+    *,
+    risk: str = "moderate",
+    confidence: str = "high",
+) -> None:
+    assessment["context_continuity"]["risk"] = risk
+    assessment["context_continuity"]["confidence"] = confidence
+    assessment["context_continuity"]["context_loss_likelihood"] = risk if risk != "low" else "moderate"
+    assessment["base_route"] = "single"
+    assessment["selected_route"] = "single"
+    recommendation = assessment["recommendation"]
+    recommendation["execution"] = "pexecplan prompts/test-plan.md"
+    recommendation["context_continuity_risk"] = risk
+    recommendation["assessment_confidence"] = confidence
+    recommendation["assurance_level"] = "judge-backed acceptance"
+
+
+class ContextFirstRoutingTests(unittest.TestCase):
+    def test_materialized_direct_handoff_fixture_validates(self) -> None:
+        fixture = ROOT / ".agents/skills/pplan/tests/fixtures/direct/direct-handoff.json"
+        self.assertEqual([], handoff.validate_handoff(fixture, ROOT))
+
+    def test_low_context_risk_selects_direct(self) -> None:
+        route, _ = router.decide_route(routing_assessment())
+        self.assertEqual("direct", route)
+
+    def test_moderate_and_high_context_risk_select_one_cohesive_plan(self) -> None:
+        for risk in ("moderate", "high"):
+            assessment = routing_assessment()
+            select_single(assessment, risk=risk)
+            route, reasons = router.decide_route(assessment)
+            self.assertEqual("single", route)
+            self.assertTrue(any(risk in reason for reason in reasons))
+            self.assertEqual("none", assessment["recommendation"]["decomposition"])
+
+    def test_valid_conservative_uncertainty_selects_single(self) -> None:
+        assessment = routing_assessment()
+        select_single(assessment, risk="low", confidence="low")
+        route, reasons = router.decide_route(assessment)
+        self.assertEqual("single", route)
+        self.assertTrue(any("conservatively uncertain" in reason for reason in reasons))
+
+    def test_malformed_or_incomplete_context_evidence_fails(self) -> None:
+        assessment = routing_assessment()
+        del assessment["context_continuity"]["rationale"]
+        with self.assertRaises(router.RoutingError):
+            router.decide_route(assessment)
+
+    def test_single_override_forces_one_cohesive_plan(self) -> None:
+        assessment = routing_assessment()
+        assessment["explicit_override"] = "single"
+        assessment["selected_route"] = "single"
+        assessment["recommendation"]["execution"] = "pexecplan prompts/test-plan.md"
+        assessment["recommendation"]["assurance_level"] = "judge-backed acceptance"
+        route, reasons = router.decide_route(assessment, force_single=True)
+        self.assertEqual("single", route)
+        self.assertTrue(any("explicitly required" in reason for reason in reasons))
+
+    def test_cross_component_scope_does_not_independently_veto_direct(self) -> None:
+        assessment = routing_assessment()
+        assessment["context_continuity"]["repository_and_specification_surface"] = [
+            "service and CLI components with a shared invariant"
+        ]
+        assessment["context_continuity"]["expected_exploration_and_implementation_breadth"] = "broad"
+        route, _ = router.decide_route(assessment)
+        self.assertEqual("direct", route)
+
+    def test_formal_acceptance_need_preserves_direct_and_requires_advisory(self) -> None:
+        assessment = routing_assessment()
+        assessment["formal_acceptance_requested"] = True
+        assessment["recommendation"]["acceptance_advisory"] = (
+            "Plain pexec returns direct evidence without a judge; select pexec --verify for one terminal "
+            "pverify verdict, or pexecplan/--single for durable acceptance."
+        )
+        route, _ = router.decide_route(assessment)
+        self.assertEqual("direct", route)
+        assessment["recommendation"]["acceptance_advisory"] = None
+        with self.assertRaisesRegex(router.RoutingError, "advisory"):
+            router.decide_route(assessment)
+
+    def test_safety_attributes_are_not_post_authorization_route_fields(self) -> None:
+        assessment = routing_assessment()
+        assessment["context_continuity"]["rationale"] = (
+            "Authorization permitted safeguarded external state; the active working set remains bounded."
+        )
+        self.assertEqual("direct", router.decide_route(assessment)[0])
+        assessment["no_external_or_destructive_state"] = True
+        with self.assertRaises(router.RoutingError):
+            router.decide_route(assessment)
+
+    def test_complexity_changes_effort_without_changing_route(self) -> None:
+        assessment = routing_assessment()
+        assessment["recommendation"]["task_complexity"] = "extra hard"
+        assessment["recommendation"]["reasoning_effort"] = "xhigh"
+        self.assertEqual("direct", router.decide_route(assessment)[0])
+
+    def test_failed_batch_plausibility_returns_to_direct_base(self) -> None:
+        assessment = routing_assessment()
+        assessment["batch_plausibility"]["multiple_cohesive_outcomes"] = True
+        route, reasons = router.decide_route(assessment)
+        self.assertEqual("direct", route)
+        self.assertTrue(any("retained context-selected base route: direct" in item for item in reasons))
+
+    def test_missing_complete_batch_proof_returns_to_direct_base(self) -> None:
+        assessment = routing_assessment()
+        for field in router.BATCH_FIELDS:
+            assessment["batch_plausibility"][field] = True
+        route, reasons = router.decide_route(assessment)
+        self.assertEqual("direct", route)
+        self.assertTrue(any("independence evidence is absent" in item for item in reasons))
+
+    def test_failed_complete_batch_proof_returns_to_direct_base(self) -> None:
+        assessment = routing_assessment()
+        for field in router.BATCH_FIELDS:
+            assessment["batch_plausibility"][field] = True
+        assessment["independence_assessment_path"] = FIXTURE_PROMPT_PATH
+        route, reasons = router.decide_route(assessment)
+        self.assertEqual("direct", route)
+        self.assertTrue(any("retained context-selected base route: direct" in item for item in reasons))
+
+    def test_proven_independence_selects_batch_from_single_base(self) -> None:
+        fixture = ROOT / ".agents/skills/_pflow_bench/cases/extra-hard/routing-assessment.json"
+        assessment = json.loads(fixture.read_text(encoding="utf-8"))
+        self.assertEqual("independent_batch", router.decide_route(assessment)[0])
+
+    def test_proven_independence_selects_batch_from_direct_base(self) -> None:
+        fixture = ROOT / ".agents/skills/_pflow_bench/cases/extra-hard/routing-assessment.json"
+        assessment = json.loads(fixture.read_text(encoding="utf-8"))
+        assessment["context_continuity"]["risk"] = "low"
+        assessment["context_continuity"]["context_loss_likelihood"] = "low"
+        assessment["base_route"] = "direct"
+        assessment["recommendation"]["context_continuity_risk"] = "low"
+        self.assertEqual("independent_batch", router.decide_route(assessment)[0])
+
+    def test_recommendation_is_identical_for_normal_dry_run_and_exec(self) -> None:
+        assessment = routing_assessment()
+        projections = [
+            router.recommendation_projection(assessment, mode)
+            for mode in ("normal", "dry-run", "exec")
+        ]
+        self.assertEqual(projections[0], projections[1])
+        self.assertEqual(projections[1], projections[2])
+
+    def test_inconsistent_retained_route_fails_validation(self) -> None:
+        assessment = routing_assessment()
+        assessment["selected_route"] = "single"
+        with self.assertRaisesRegex(router.RoutingError, "selected_route"):
+            router.decide_route(assessment)
+
+    def test_direct_handoff_detects_tampering(self) -> None:
+        prompt_path = FIXTURE_PROMPT_PATH
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=ROOT, text=True).strip()
+        runtime_root = ROOT / ".runtime"
+        runtime_root.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=runtime_root) as tmp:
+            path = Path(tmp) / "handoff.json"
+            handoff_path = path.relative_to(ROOT).as_posix()
+            assessment_path = (Path(tmp) / "routing-assessment.json").relative_to(ROOT).as_posix()
+            assessment = routing_assessment()
+            assessment["recommendation"]["execution"] = f"pexec {handoff_path}"
+            (ROOT / assessment_path).write_text(json.dumps(assessment), encoding="utf-8")
+            document = {
+                "kind": "direct_execution_handoff",
+                "created_at_utc": "2026-08-02T00:00:00.000Z",
+                "finalized_prompt": {
+                    "path": prompt_path,
+                    "sha256": hashlib.sha256((ROOT / prompt_path).read_bytes()).hexdigest(),
+                },
+                "repository": {"identity": "fixture", "base_commit": commit, "base_tree": tree},
+                "scope": {
+                    "semantic_write_scopes": ["src/canonical_slug.py"],
+                    "required_present": ["src/canonical_slug.py"],
+                    "required_absent": [],
+                },
+                "criteria_projection": {
+                    "criteria_ledger_sha256": "1" * 64,
+                    "acceptance_criteria": [{
+                        "id": "slug-behavior",
+                        "source": "Definition of Done",
+                        "text": "Slug behavior is correct.",
+                        "verification_horizon": "regression",
+                        "check_ids": ["slug-tests"],
+                        "failure_action": "Reject incorrect behavior.",
+                    }],
+                    "required_checks": [{
+                        "id": "slug-tests",
+                        "kind": "command",
+                        "procedure": "Run slug tests.",
+                        "expected_observation": "Tests pass.",
+                        "evidence_class": "direct",
+                        "stage": "candidate",
+                        "lifecycle": "retained",
+                        "failure_action": "Reject a failing candidate.",
+                    }],
+                    "run_scoped_check_ids": [],
+                },
+                "routing": {
+                    "selected_route": "direct",
+                    "assessment_path": assessment_path,
+                    "assessment_sha256": hashlib.sha256((ROOT / assessment_path).read_bytes()).hexdigest(),
+                },
+                "handoff_sha256": "0" * 64,
+            }
+            document["handoff_sha256"] = handoff.canonical_digest(document)
+            path.write_text(json.dumps(document), encoding="utf-8")
+            self.assertEqual([], handoff.validate_handoff(path, ROOT))
+            tampered = copy.deepcopy(document)
+            tampered["scope"]["semantic_write_scopes"] = ["src/other.py"]
+            path.write_text(json.dumps(tampered), encoding="utf-8")
+            self.assertTrue(any("handoff_sha256" in item for item in handoff.validate_handoff(path, ROOT)))
+
+
+if __name__ == "__main__":
+    unittest.main()

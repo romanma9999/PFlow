@@ -1,0 +1,19 @@
+{
+  "kind": "worker_result",
+  "dispatch_id": "worker-1",
+  "assignment_digest": "bf4bcfe5d8ab2f964bcae7f02f8d986aeed07a3cf306de1c1f5f8d14be8fe315",
+  "run_id": "fixture-run",
+  "repository_id": "example-repository",
+  "worker_id": "worker",
+  "role_instance_id": "worker-1",
+  "worktree_path": "prompts/.pflow/wt/a91b3eafa2b703d4/impl",
+  "mode": "initial",
+  "status": "blocked",
+  "expected_parent": "2222222222222222222222222222222222222222",
+  "candidate": null,
+  "repair": null,
+  "checks": [],
+  "evidence": [],
+  "material_events": [],
+  "blocker": "Fixture blocker."
+}

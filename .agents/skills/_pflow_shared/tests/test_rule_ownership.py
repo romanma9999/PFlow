@@ -1,0 +1,122 @@
+from __future__ import annotations
+
+import json
+import re
+import sys
+import tomllib
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[4]
+SHARED = ROOT / ".agents/skills/_pflow_shared"
+SCHEMAS = SHARED / "schemas"
+CODEX_AGENTS = ROOT / ".codex/agents"
+SHARED_SCRIPTS = SHARED / "scripts"
+if str(SHARED_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SHARED_SCRIPTS))
+
+from execution_runtime import (  # noqa: E402
+    DEFAULT_SCHEMA_STORE,
+    EXECUTION_SCHEMAS,
+    read_json,
+    validate_judge_assignment,
+    validate_worker_assignment,
+)
+
+
+class RuleOwnershipTests(unittest.TestCase):
+    def test_current_format_policy_and_execution_owners_are_canonical(self) -> None:
+        ownership = (SHARED / "role_ownership_contract.md").read_text(encoding="utf-8")
+        architecture = (SHARED / "execution_architecture_contract.md").read_text(encoding="utf-8")
+        self.assertIn("## Current-format-only maintenance policy", ownership)
+        self.assertIn("| `pbench`", ownership)
+        self.assertIn("direct handoff", ownership)
+        self.assertIn("sole team manager", architecture)
+        self.assertIn("peditjson", architecture)
+        self.assertIn("never authorize acceptance", architecture)
+
+    def test_dispatch_carrier_has_immutable_coordinates_and_worker_only_pain_context(self) -> None:
+        carrier = (ROOT / ".agents/skills/pexecplan/role_dispatch_prompt_template.md").read_text(encoding="utf-8")
+        self.assertEqual(
+            {"workspace_path", "assignment_path", "assignment_sha256", "pain_store_path"},
+            set(re.findall(r"\{([^}]+)\}", carrier)),
+        )
+        worker, judge = re.split(r"(?m)^## Judge assignment carrier$", carrier)
+        self.assertIn("zero inherited history", worker)
+        self.assertIn("Use Workspace path as workdir", worker)
+        self.assertIn("pain_store_path", worker)
+        self.assertNotIn("pain_store_path", judge)
+        self.assertNotIn("owner token", carrier.lower())
+
+    def test_assignment_transport_is_non_authoritative_and_shared_by_batch_judge(self) -> None:
+        architecture = (SHARED / "execution_architecture_contract.md").read_text(encoding="utf-8")
+        evidence = (SHARED / "execution_evidence_contract.md").read_text(encoding="utf-8")
+        isolation = (SHARED / "agent_isolation_contract.md").read_text(encoding="utf-8")
+        batch = (ROOT / ".agents/skills/pexecbatch/verification_merge_details.md").read_text(encoding="utf-8")
+        self.assertIn("inbox/<dispatch-id>/assignment.json", architecture)
+        self.assertIn("never an `artifact_ref`", architecture)
+        self.assertIn("does not rehash the staged", architecture)
+        self.assertIn("sole assignment authority", evidence)
+        self.assertIn("normalized relative", isolation)
+        self.assertIn("Workspace path, relative staged Assignment path", isolation)
+        self.assertIn("shared", batch)
+        self.assertIn("stage-assignment", batch)
+
+    def test_custom_agent_profiles_have_current_unique_boundaries(self) -> None:
+        expected = {
+            "pflow-plan-orchestrator.toml": ("pflow_plan_orchestrator", True, "pexecplan/SKILL.md"),
+            "pflow-batch-orchestrator.toml": ("pflow_batch_orchestrator", True, "pexecbatch/SKILL.md"),
+            "pflow-executor.toml": ("pflow_executor", False, "executor_runtime_contract.md"),
+            "pflow-judge.toml": ("pflow_judge", False, "judge_runtime_contract.md"),
+        }
+        self.assertEqual(set(expected), {path.name for path in CODEX_AGENTS.glob("*.toml")})
+        for filename, (name, multi_agent, entrypoint) in expected.items():
+            text = (CODEX_AGENTS / filename).read_text(encoding="utf-8")
+            self.assertIn(f'name = "{name}"', text)
+            self.assertIn(entrypoint, text)
+            self.assertIn(f"multi_agent = {str(multi_agent).lower()}", text)
+            if filename in {"pflow-executor.toml", "pflow-judge.toml"}:
+                self.assertIn("resident", text.lower())
+                self.assertIn("zero", text.lower())
+
+        executor = tomllib.loads((CODEX_AGENTS / "pflow-executor.toml").read_text(encoding="utf-8"))
+        judge = tomllib.loads((CODEX_AGENTS / "pflow-judge.toml").read_text(encoding="utf-8"))
+        self.assertNotIn("model", executor)
+        self.assertNotIn("model_reasoning_effort", executor)
+        self.assertEqual("gpt-5.6-sol", judge["model"])
+        self.assertEqual("xhigh", judge["model_reasoning_effort"])
+        runtime_docs = (CODEX_AGENTS / "README.md").read_text(encoding="utf-8")
+        self.assertIn("does not pin `model`", runtime_docs)
+        self.assertIn("worker-only `--model`", runtime_docs)
+
+    def test_exact_execution_schema_set_and_all_offline_refs_resolve(self) -> None:
+        expected_files = {f"{name}.schema.json" for name in EXECUTION_SCHEMAS}
+        self.assertTrue(expected_files <= {path.name for path in SCHEMAS.glob("*.schema.json")})
+        for name in EXECUTION_SCHEMAS:
+            DEFAULT_SCHEMA_STORE.validator(name)
+
+    def test_materialized_current_fixtures_validate(self) -> None:
+        fixture_root = SHARED / "tests/fixtures/current-execution"
+        self.assertEqual(
+            {f"{name}.json" for name in EXECUTION_SCHEMAS},
+            {path.name for path in fixture_root.glob("*.json")},
+        )
+        for name in EXECUTION_SCHEMAS:
+            document = read_json(fixture_root / f"{name}.json")
+            DEFAULT_SCHEMA_STORE.validate(document, name)
+        validate_worker_assignment(read_json(fixture_root / "worker_assignment.json"))
+        validate_judge_assignment(read_json(fixture_root / "judge_assignment.json"))
+
+    def test_pfinalize_rules_remain_single_owned(self) -> None:
+        skill = (ROOT / ".agents/skills/pfinalize/SKILL.md").read_text(encoding="utf-8")
+        details = (ROOT / ".agents/skills/pfinalize/delegation_mode_details.md").read_text(encoding="utf-8")
+        joined = skill + "\n" + details
+        self.assertEqual(1, joined.count("review the implementation, fix"))
+        self.assertNotIn("| `--save` |", skill)
+        self.assertNotIn("pplan --exec", joined)
+        self.assertEqual(1, joined.count("Invoke plain `pexec <saved-prompt-path>`"))
+
+
+if __name__ == "__main__":
+    unittest.main()

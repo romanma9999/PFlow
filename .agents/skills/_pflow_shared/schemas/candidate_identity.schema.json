@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "candidate_identity.schema.json",
+  "title": "Exact Git candidate identity",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "repository_id",
+    "base_commit",
+    "parent_commit",
+    "candidate_commit",
+    "candidate_tree"
+  ],
+  "properties": {
+    "kind": { "const": "candidate_identity" },
+    "repository_id": { "type": "string", "minLength": 1 },
+    "base_commit": { "$ref": "#/$defs/object_id" },
+    "parent_commit": {
+      "description": "Immediate first parent of candidate_commit; for a multi-commit repair this may be an intermediate repair commit.",
+      "$ref": "#/$defs/object_id"
+    },
+    "candidate_commit": { "$ref": "#/$defs/object_id" },
+    "candidate_tree": { "$ref": "#/$defs/object_id" }
+  },
+  "$defs": {
+    "object_id": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    }
+  }
+}

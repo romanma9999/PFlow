@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "worker_assignment.schema.json",
+  "title": "Resident implementation worker assignment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "dispatch_id",
+    "assignment_digest",
+    "run_id",
+    "repository_id",
+    "run_folder",
+    "worker_id",
+    "role_instance_id",
+    "role_session",
+    "strict_judge",
+    "history_inherited",
+    "fork_turns",
+    "mode",
+    "task",
+    "acceptance_criteria",
+    "instructions",
+    "required_checks",
+    "worktree",
+    "expected_parent",
+    "current_candidate",
+    "authoritative_verdict"
+  ],
+  "properties": {
+    "kind": { "const": "worker_assignment" },
+    "dispatch_id": { "$ref": "#/$defs/id" },
+    "assignment_digest": { "$ref": "#/$defs/digest" },
+    "run_id": { "$ref": "#/$defs/id" },
+    "repository_id": { "type": "string", "minLength": 1 },
+    "run_folder": {
+      "type": "string",
+      "pattern": "^prompts/[A-Za-z0-9][A-Za-z0-9._-]{0,127}/runs/[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "worker_id": { "$ref": "#/$defs/id" },
+    "role_instance_id": { "$ref": "#/$defs/id" },
+    "role_session": {
+      "enum": ["initial_spawn", "resident_reactivation", "reconstructed"]
+    },
+    "strict_judge": { "type": "boolean" },
+    "history_inherited": { "type": "boolean" },
+    "fork_turns": { "enum": ["none", "resident"] },
+    "mode": { "enum": ["initial", "repair"] },
+    "task": { "type": "string", "minLength": 1 },
+    "acceptance_criteria": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/criterion" }
+    },
+    "instructions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "required_checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/check" }
+    },
+    "worktree": { "$ref": "#/$defs/worktree" },
+    "expected_parent": {
+      "description": "Initial mode: required immediate parent. Repair mode: rejected candidate that anchors the permitted linear repair range.",
+      "$ref": "#/$defs/object_id"
+    },
+    "current_candidate": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "candidate_identity.schema.json" }
+      ]
+    },
+    "authoritative_verdict": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/verdict_ref" }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "role_session": { "const": "resident_reactivation" } } },
+      "then": {
+        "properties": {
+          "history_inherited": { "const": true },
+          "fork_turns": { "const": "resident" }
+        }
+      },
+      "else": {
+        "properties": {
+          "history_inherited": { "const": false },
+          "fork_turns": { "const": "none" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "initial" } } },
+      "then": {
+        "properties": {
+          "current_candidate": { "type": "null" },
+          "authoritative_verdict": { "type": "null" },
+          "role_session": { "enum": ["initial_spawn", "reconstructed"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "repair" } } },
+      "then": {
+        "properties": {
+          "current_candidate": { "$ref": "candidate_identity.schema.json" },
+          "authoritative_verdict": { "$ref": "#/$defs/verdict_ref" },
+          "role_session": {
+            "enum": ["resident_reactivation", "reconstructed"]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "object_id": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+    "criterion": {
+      "$ref": "urn:pflow:schema:common#/$defs/criterion_projection"
+    },
+    "check": {
+      "$ref": "urn:pflow:schema:common#/$defs/check_projection"
+    },
+    "worktree": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "expected_head"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^prompts/\\.pflow/wt/[0-9a-f]{16}/impl$" },
+        "expected_head": { "$ref": "#/$defs/object_id" }
+      }
+    },
+    "verdict_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifact_ref", "sha256"],
+      "properties": {
+        "artifact_ref": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/digest" }
+      }
+    }
+  }
+}

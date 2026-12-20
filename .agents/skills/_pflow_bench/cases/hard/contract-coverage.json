@@ -1,0 +1,38 @@
+{
+  "kind": "pbench_contract_coverage",
+  "case_id": "atomic-quota",
+  "behaviors": [
+    {
+      "behavior_id": "quota-aggregation-atomicity",
+      "public_prompt_anchor": "aggregate duplicate resource requests",
+      "public_test": {"path": "cases/hard/seed/tests/test_quota.py", "test_id": "test_duplicate_aggregation_atomic_success_and_canonical_receipt"},
+      "rubric_criterion_id": "quota-oracle",
+      "judge_criterion_id": "judge-quota-atomicity",
+      "judge_check": {"check_id": "check-public-quota-atomicity", "procedure": "Run the public duplicate aggregation and atomic success test.", "expected_observation": "The batch commits all aggregated resource updates atomically."}
+    },
+    {
+      "behavior_id": "quota-deficits-validation-rollback",
+      "public_prompt_anchor": "validate every resource name and positive integer amount before mutation",
+      "public_test": {"path": "cases/hard/seed/tests/test_quota.py", "test_id": "test_deficits_validation_and_failures_do_not_mutate"},
+      "rubric_criterion_id": "quota-oracle",
+      "judge_criterion_id": "judge-quota-rollback",
+      "judge_check": {"check_id": "check-public-quota-rollback", "procedure": "Run the public deficits, validation, and rollback test.", "expected_observation": "Deficits are sorted and no failed request mutates the ledger."}
+    },
+    {
+      "behavior_id": "quota-canonical-receipt",
+      "public_prompt_anchor": "deterministic receipt ID derived from canonical JSON content",
+      "public_test": {"path": "cases/hard/seed/tests/test_quota.py", "test_id": "test_duplicate_aggregation_atomic_success_and_canonical_receipt"},
+      "rubric_criterion_id": "quota-oracle",
+      "judge_criterion_id": "judge-quota-receipt",
+      "judge_check": {"check_id": "check-public-quota-receipt", "procedure": "Run the public canonical receipt test.", "expected_observation": "The receipt maps are sorted and the receipt ID matches canonical SHA-256."}
+    },
+    {
+      "behavior_id": "quota-stable-cli",
+      "public_prompt_anchor": "one stable-key-order JSON object to stdout",
+      "public_test": {"path": "cases/hard/seed/tests/test_quota.py", "test_id": "test_cli_emits_one_canonical_json_document"},
+      "rubric_criterion_id": "quota-oracle",
+      "judge_criterion_id": "judge-quota-cli",
+      "judge_check": {"check_id": "check-public-quota-cli", "procedure": "Run the public CLI canonical JSON test.", "expected_observation": "The CLI emits one canonical JSON object without stderr."}
+    }
+  ]
+}

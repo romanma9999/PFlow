@@ -1,0 +1,183 @@
+{
+  "skill": "pplan",
+  "semantics": {
+    "lifecycle": "Planning gates cover context-first tri-state route composition and saved-artifact handoff.",
+    "staged_loading": "Parse flags, validate context-continuity evidence and retain its base route, then load independence proof material only for a plausible batch and selected-batch contracts only after gate PASS.",
+    "minimum_blocking_checklist": "Block a missing successful pfinalize projection, malformed routing assessments, inconsistent recommendation projections, invalid direct handoffs or plan shapes, and mismatched batch ownership.",
+    "evidence_reuse": "Reuse evidence only while repository paths and observed content remain unchanged.",
+    "outcome_recording": "Record selected route, artifact paths, validator commands, and concrete outcomes.",
+    "failure_behavior": "Fail malformed context evidence; when batch proof fails, return to the retained context-selected base route.",
+    "pverify_audit": "Verification audits criteria and evidence coverage without changing decomposition."
+  },
+  "phase_gates": [
+    {
+      "id": "pplan-context-selection",
+      "phase": "context-selection",
+      "lifecycle": "entry",
+      "checks": [
+        {
+          "id": "pplan-finalized-task-projection-present",
+          "source": ".agents/skills/_pflow_shared/task_definition_handoff_contract.md",
+          "check": "Consume one successful pfinalize task-definition projection as the sole semantic task input; preserve its objective, scope, stable criterion IDs and conditions, and verification expectations without reconstruction or semantic revalidation.",
+          "evidence": [
+            ".agents/skills/pfinalize/SKILL.md",
+            ".agents/skills/pplan/SKILL.md"
+          ],
+          "on_fail": "Stop and request pfinalize; do not create or repair task-definition semantics inside pplan."
+        },
+        {
+          "id": "pplan-context-profile-selected",
+          "source": ".agents/skills/_pflow_shared/context_profile_contract.md",
+          "check": "Select a carried FlowSpec profile or default auto before nonessential loading, and keep selection plus trigger evidence in the current planning gate rather than the saved plan.",
+          "evidence": [
+            ".agents/skills/pplan/SKILL.md"
+          ],
+          "on_fail": "Stop before decomposition or plan generation."
+        }
+      ]
+    },
+    {
+      "id": "pplan-context-route-selection",
+      "phase": "mode-selection",
+      "lifecycle": "entry",
+      "applies_when": "Every permitted pplan invocation, including an explicit --single override.",
+      "checks": [
+        {
+          "id": "pplan-context-assessment-complete",
+          "source": ".agents/skills/_pflow_shared/direct_route_contract.md",
+          "check": "The structured assessment contains complete repository-backed context-continuity evidence; low supported risk selects base direct, while moderate, high, or conservatively uncertain risk selects base single.",
+          "evidence": [
+            ".agents/skills/pplan/scripts/routing_validator.py",
+            ".agents/skills/_pflow_shared/schemas/direct_route_assessment.schema.json"
+          ],
+          "on_fail": "Fail validation; malformed or incomplete context evidence must not masquerade as a single-route decision."
+        },
+        {
+          "id": "pplan-recommendation-projection-consistent",
+          "source": ".agents/skills/_pflow_shared/direct_route_contract.md",
+          "check": "The retained recommendation matches selected route, model, reasoning-by-complexity mapping, risk, confidence, assurance, decomposition, and any required direct acceptance advisory.",
+          "evidence": [
+            ".agents/skills/pplan/scripts/routing_validator.py",
+            ".agents/skills/_pflow_shared/schemas/pplan_routing_assessment.schema.json"
+          ],
+          "on_fail": "Fail validation before artifact generation or dispatch."
+        }
+      ]
+    },
+    {
+      "id": "pplan-batch-plausibility",
+      "phase": "mode-selection",
+      "lifecycle": "entry",
+      "applies_when": "Normal routing has retained a context-selected base route, --single is absent, and repository evidence is screened for batch plausibility.",
+      "checks": [
+        {
+          "id": "pplan-batch-plausibility-supported",
+          "source": ".agents/skills/pplan/SKILL.md",
+          "check": "Before loading the independence contract, direct repository evidence supports at least two apparently cohesive outcomes, apparently disjoint ownership, no visible correctness coupling, and material parallel benefit; this screen may only veto batch loading.",
+          "evidence": [
+            ".agents/skills/pplan/SKILL.md"
+          ],
+          "on_fail": "Return to the retained context-selected base route without loading the independence bundle."
+        }
+      ]
+    },
+    {
+      "id": "pplan-batch-mode-selection",
+      "phase": "mode-selection",
+      "lifecycle": "entry",
+      "applies_when": "The conservative plausibility screen remains fully supported and complete independence proof begins.",
+      "checks": [
+        {
+          "id": "pplan-direct-repository-evidence-inspected",
+          "source": ".agents/skills/_pflow_shared/independence_contract.md",
+          "check": "Mode selection uses direct repository evidence and ignores complexity as decomposition authority.",
+          "evidence": [
+            ".agents/skills/pplan/scripts/independence_gate.py"
+          ],
+          "on_fail": "Return to the retained context-selected base route."
+        },
+        {
+          "id": "pplan-independence-gate-complete",
+          "source": ".agents/skills/_pflow_shared/independence_contract.md",
+          "check": "Every child, pair, and whole-set condition is structured and proven before batch selection.",
+          "evidence": [
+            ".agents/skills/_pflow_shared/schemas/independence_assessment.schema.json"
+          ],
+          "on_fail": "Return to the retained context-selected base route."
+        }
+      ]
+    },
+    {
+      "id": "pplan-direct-artifact-handoff",
+      "phase": "artifact-handoff",
+      "lifecycle": "exit",
+      "applies_when": "The conservative routing validator selected direct.",
+      "checks": [
+        {
+          "id": "pplan-direct-handoff-valid",
+          "source": ".agents/skills/_pflow_shared/direct_route_contract.md",
+          "check": "The non-plan handoff binds the finalized prompt, repository base, scope, criteria/check projection, routing assessment, and canonical digest; its criterion IDs and conditions are copied unchanged from pfinalize while pplan adds only check design and repository bindings.",
+          "evidence": [
+            ".agents/skills/pplan/scripts/seal_direct_handoff.py",
+            ".agents/skills/pplan/scripts/validate_direct_handoff.py",
+            ".agents/skills/_pflow_shared/schemas/direct_execution_handoff.schema.json"
+          ],
+          "on_fail": "Repair the handoff or fail the direct artifact handoff before reporting or dispatch."
+        }
+      ]
+    },
+    {
+      "id": "pplan-batch-artifact-handoff",
+      "phase": "artifact-handoff",
+      "lifecycle": "exit",
+      "applies_when": "The complete independence gate passed and an independent batch was selected.",
+      "checks": [
+        {
+          "id": "pplan-batch-shape-valid",
+          "source": ".agents/skills/pplan/batch_plan_details.md",
+          "check": "A selected independent batch has matching child ownership and passes the batch validator.",
+          "evidence": [
+            ".agents/skills/pexecbatch/scripts/validate_batch_shape.py"
+          ],
+          "on_fail": "Repair the batch or replace it with one cohesive plan."
+        }
+      ]
+    },
+    {
+      "id": "pplan-artifact-handoff",
+      "phase": "artifact-handoff",
+      "lifecycle": "exit",
+      "applies_when": "One or more cohesive plans were selected.",
+      "checks": [
+        {
+          "id": "pplan-cohesive-plan-shape-valid",
+          "source": ".agents/skills/pplan/generation_details.md",
+          "check": "Every saved cohesive plan contains exactly one finalized task-definition projection or lossless reference, reuses its stable criterion IDs and conditions without redundant task prose, and passes plan-shape, canonical criteria-ledger, and triggered lifecycle validation.",
+          "evidence": [
+            ".agents/skills/pplan/scripts/validate_plan_shape.py",
+            ".agents/skills/_pflow_shared/schemas/criteria_ledger.schema.json"
+          ],
+          "on_fail": "Repair the saved plan before reporting it."
+        },
+        {
+          "id": "pplan-assignment-ids-derived",
+          "source": ".agents/skills/_pflow_shared/criteria_terms.md",
+          "check": "Executor and judge acceptance_criteria and required_checks arrays are emitted directly from the validated plan ledger without prose reconstruction.",
+          "evidence": [
+            ".agents/skills/pplan/scripts/validate_plan_shape.py"
+          ],
+          "on_fail": "Do not report or dispatch the plan."
+        },
+        {
+          "id": "pplan-context-profile-persisted",
+          "source": ".agents/skills/_pflow_shared/context_profile_contract.md",
+          "check": "Every saved plan contains only a valid context_profile selector; detailed loading explanations are not duplicated into the plan.",
+          "evidence": [
+            ".agents/skills/pplan/scripts/validate_plan_shape.py"
+          ],
+          "on_fail": "Repair and revalidate the saved plan before reporting or dispatch."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "case_id": "atomic-quota",
+  "receipt_contract": {
+    "requested": {"cpu": 3, "gpu": 1},
+    "remaining": {"cpu": 2, "gpu": 1},
+    "receipt_id_source": "canonical JSON of requested and remaining"
+  },
+  "deficit_contract": {"cpu": 1, "gpu": 2},
+  "cli": {"success_code": 0, "error_code": 2, "sort_keys": true}
+}

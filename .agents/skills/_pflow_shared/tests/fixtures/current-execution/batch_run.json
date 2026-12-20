@@ -1,0 +1,51 @@
+{
+  "kind": "batch_run",
+  "state_version": 2,
+  "strict_judge": false,
+  "worker_model": "sol",
+  "worker_effort": "medium",
+  "batch_run_id": "fixture-batch",
+  "repository_id": "example-repository",
+  "run_folder": "prompts/fixtures/runs/fixture-batch",
+  "worktree_root": "prompts/.pflow/wt/ab217931637d867a",
+  "phase": "working",
+  "outcome": "running",
+  "cleanup": "pending",
+  "concurrency": {
+    "user_cap": 4,
+    "independence_safe_cap": 2,
+    "platform_capacity": 3,
+    "effective": 2,
+    "planned": 2,
+    "achieved": 0,
+    "available_slots": 3,
+    "slot_wait_ms": 0,
+    "degraded": true,
+    "reason": "capacity_degraded",
+    "reap_supported": false,
+    "completed_nodes_reaped": 0,
+    "wave_count": 1,
+    "serialized": false,
+    "capacity_affected_wall_time": false,
+    "capacity_affected_eligibility": false
+  },
+  "retry_accounting": {"infrastructure_retries": 0, "infrastructure_retry_limit": 1, "semantic_repairs": 0, "semantic_repair_limit": 0},
+  "source_order": ["child-a"],
+  "children": [
+    {
+      "child_id": "child-a",
+      "run_ref": "prompts/fixtures/runs/child-a/run.json",
+      "outcome": "running",
+      "cleanup": "pending",
+      "candidate_identity": null,
+      "strict_judge": false
+    }
+  ],
+  "active_dispatch": null,
+  "role_history": [],
+  "artifact_refs": [],
+  "integration": null,
+  "acceptance": null,
+  "blocker": null,
+  "updated_at": "2026-08-01T00:00:00.000Z"
+}

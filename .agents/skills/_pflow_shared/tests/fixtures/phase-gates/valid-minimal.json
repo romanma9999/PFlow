@@ -1,0 +1,35 @@
+{
+  "skill": "fixture",
+  "semantics": {
+    "lifecycle": "Fixture gates use entry, during, and exit lifecycle semantics from the shared phase-gate contract.",
+    "staged_loading": "Fixture validation loads the role-local source and then the manifest under test.",
+    "minimum_blocking_checklist": "Every fixture check is blocking unless a fixture explicitly expects rejection.",
+    "evidence_reuse": "Fixture evidence refs must remain traceable to repository-local files.",
+    "outcome_recording": "Fixture outcomes are command output lines from the side-effect-free validator.",
+    "failure_behavior": "Rejected fixtures must fail before a phase boundary can be trusted.",
+    "pverify_audit": "Verifier audits can rely on the validator to reject malformed or vague fixture gates."
+  },
+  "phase_gates": [
+    {
+      "id": "fixture-entry",
+      "phase": "fixture",
+      "lifecycle": "entry",
+      "entry_load_refs": [
+        ".agents/skills/_pflow_shared/phase_gate_contract.md"
+      ],
+      "checks": [
+        {
+          "id": "fixture-source-traceable",
+          "source": ".agents/skills/_pflow_shared/phase_gate_contract.md",
+          "check": "The fixture check cites a concrete source and traceable evidence ref.",
+          "evidence": [
+            ".agents/skills/_pflow_shared/phase_gate_contract.md"
+          ],
+          "on_fail": "Reject the fixture manifest.",
+          "record_outcome": "fixture validator command output",
+          "rule_ref": ".agents/skills/_pflow_shared/phase_gate_contract.md"
+        }
+      ]
+    }
+  ]
+}

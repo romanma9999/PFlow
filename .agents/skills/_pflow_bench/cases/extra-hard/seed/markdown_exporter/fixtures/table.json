@@ -1,0 +1,4 @@
+{
+  "headers": ["Name", "Note"],
+  "rows": [["A", "x|y"], ["Long", "line\nbreak"]]
+}

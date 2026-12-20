@@ -1,0 +1,23 @@
+openspec_docs:
+  workflow_url: "https://openspec.pro/workflow/"
+  spec_format_url: "https://thedocs.io/openspec/concepts/spec-format/"
+  last_checked: "2026-06-07T17:00:00+03:00"
+openspec_cli:
+  available: false
+  package_name: "@fission-ai/openspec"
+  detection_command: "Get-Command openspec -ErrorAction SilentlyContinue"
+  strict_validation_required: true
+  last_checked: "2026-06-07T17:00:00+03:00"
+parser_strategy:
+  prefer_openspec_cli: true
+  require_validate_strict_when_available: true
+  fallback_markdown_parse: documented_structures_only
+  conflict_policy: mark_needs_review
+source_modes:
+  current: true
+  change: true
+  combined: true
+pflow_compatibility:
+  tasks_md_is_advisory: true
+  pflow_plans_remain_execution_truth: true
+updated_at: "2026-06-07T17:00:00+03:00"

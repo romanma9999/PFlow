@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pplan_routing_assessment.schema.json",
+  "title": "Pflow context-first tri-state routing assessment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "context_continuity",
+    "formal_acceptance_requested",
+    "explicit_override",
+    "base_route",
+    "batch_plausibility",
+    "independence_assessment_path",
+    "selected_route",
+    "recommendation"
+  ],
+  "properties": {
+    "kind": {"const": "pplan_routing_assessment"},
+    "context_continuity": {"$ref": "direct_route_assessment.schema.json"},
+    "formal_acceptance_requested": {"type": "boolean"},
+    "explicit_override": {"enum": ["none", "single"]},
+    "base_route": {"enum": ["direct", "single"]},
+    "batch_plausibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "multiple_cohesive_outcomes",
+        "apparently_disjoint_ownership",
+        "no_visible_correctness_coupling",
+        "material_parallel_benefit",
+        "repository_evidence"
+      ],
+      "properties": {
+        "multiple_cohesive_outcomes": {"type": "boolean"},
+        "apparently_disjoint_ownership": {"type": "boolean"},
+        "no_visible_correctness_coupling": {"type": "boolean"},
+        "material_parallel_benefit": {"type": "boolean"},
+        "repository_evidence": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "independence_assessment_path": {
+      "type": ["string", "null"],
+      "pattern": "^(?![A-Za-z]:[\\\\/])(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+"
+    },
+    "selected_route": {"enum": ["direct", "single", "independent_batch"]},
+    "recommendation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "execution",
+        "model",
+        "reasoning_effort",
+        "task_complexity",
+        "context_continuity_risk",
+        "assessment_confidence",
+        "assurance_level",
+        "reason",
+        "decomposition",
+        "acceptance_advisory"
+      ],
+      "properties": {
+        "execution": {"type": "string", "minLength": 1, "pattern": "^[^\\r\\n]+$"},
+        "model": {"const": "gpt-5.6-sol"},
+        "reasoning_effort": {"enum": ["medium", "high", "xhigh"]},
+        "task_complexity": {"enum": ["medium", "hard", "extra hard"]},
+        "context_continuity_risk": {"enum": ["low", "moderate", "high"]},
+        "assessment_confidence": {"enum": ["low", "medium", "high"]},
+        "assurance_level": {"enum": ["direct development evidence", "judge-backed acceptance"]},
+        "reason": {"type": "string", "minLength": 1},
+        "decomposition": {"enum": ["none", "independent_batch"]},
+        "acceptance_advisory": {"type": ["string", "null"], "minLength": 1}
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "source_order": ["alpha", "beta"],
+  "children": [
+    {
+      "child_id": "alpha",
+      "writes": ["src/alpha"],
+      "depends_on": []
+    },
+    {
+      "child_id": "beta",
+      "writes": ["src/beta"],
+      "depends_on": []
+    }
+  ]
+}
