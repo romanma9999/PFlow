@@ -22,7 +22,7 @@ for path in (SCRIPTS, SHARED_TESTS):
 import controller  # noqa: E402
 import controller_bootstrap  # noqa: E402
 from benchlib import capacity_snapshot, deterministic_matrix, expand_search_space, init_snapshot, load_json, runtime_preflight, successive_halving_order  # noqa: E402
-from execution_test_helpers import remove_test_path  # noqa: E402
+from execution_test_helpers import materialize_direct_handoff, remove_test_path  # noqa: E402
 
 
 TEMPLATE_ROOT = REPO_ROOT / ".runtime/tmp/pbench-controller-templates"
@@ -405,7 +405,7 @@ class ControllerMachineryTests(unittest.TestCase):
         with patch.dict("os.environ", {"CODEX_WORKSPACE_PYTHON": sys.executable}, clear=False):
             preflight = runtime_preflight()
         self.assertTrue(preflight["ok"], preflight)
-        self.assertEqual(str(Path(sys.executable).resolve()), preflight["executable"])
+        self.assertEqual(str(Path(sys.executable).absolute()), preflight["executable"])
         self.assertEqual([], preflight["missing_modules"])
         self.assertTrue(preflight["version_supported"])
         with patch.dict(
@@ -455,7 +455,7 @@ class ControllerMachineryTests(unittest.TestCase):
         self.assertTrue(result["ok"], result)
         worker = result["worker_result"]
         self.assertEqual("peditjson_runtime_preflight", worker["kind"])
-        self.assertEqual(str(Path(sys.executable).resolve()), worker["python_executable"])
+        self.assertEqual(str(Path(sys.executable).absolute()), worker["python_executable"])
         full_run_id = f"pbench-preflight-{controller.hashlib.sha256(task_key.encode('utf-8')).hexdigest()[:24]}"
         endpoint = controller.REPO_ROOT / ".runtime/tmp/peditjson/workers" / controller.hashlib.sha256(full_run_id.encode("utf-8")).hexdigest()[:16] / "endpoint.json"
         self.assertFalse(endpoint.exists())
@@ -554,7 +554,9 @@ class ControllerMachineryTests(unittest.TestCase):
             remove_test_path(run)
 
     def test_planning_output_validation_binds_recommendation_to_direct_handoff(self) -> None:
-        handoff = ".agents/skills/pplan/tests/fixtures/direct/direct-handoff.json"
+        repo = self.template_root / uuid.uuid4().hex
+        self.addCleanup(remove_test_path, repo)
+        handoff = materialize_direct_handoff(repo).relative_to(repo).as_posix()
         recommendation = {
             "execution": f"pexec {handoff}",
             "model": "gpt-5.6-sol",
@@ -567,11 +569,11 @@ class ControllerMachineryTests(unittest.TestCase):
             "decomposition": "none",
             "acceptance_advisory": None,
         }
-        controller._validate_planning_outputs(controller.REPO_ROOT, "direct", [handoff], recommendation)
+        controller._validate_planning_outputs(repo, "direct", [handoff], recommendation)
         invalid = dict(recommendation)
         invalid["execution"] = "pexec prompts/other-handoff.json"
         with self.assertRaisesRegex(controller.BenchError, "exact executable artifact"):
-            controller._validate_planning_outputs(controller.REPO_ROOT, "direct", [handoff], invalid)
+            controller._validate_planning_outputs(repo, "direct", [handoff], invalid)
 
     def test_official_status_requires_confirmation_and_isolation(self) -> None:
         result = {
@@ -818,7 +820,7 @@ class ControllerMachineryTests(unittest.TestCase):
         try:
             action = controller._grade_action(spaced, state, task)
             argv = action["command_argv"]
-            self.assertEqual(str(Path(sys.executable).resolve()), argv[0])
+            self.assertEqual(str(Path(sys.executable).absolute()), argv[0])
             self.assertEqual("grade", argv[2])
             self.assertEqual("--task-key", argv[4])
             self.assertEqual(task["task_key"], argv[5])

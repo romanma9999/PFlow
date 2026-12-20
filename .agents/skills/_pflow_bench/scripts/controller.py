@@ -1001,7 +1001,7 @@ def _publication_owner_id(state: dict[str, Any], task: dict[str, Any], phase: st
 
 def _grade_action(run_root: Path, state: dict[str, Any], task: dict[str, Any]) -> dict[str, Any]:
     argv = [
-        str(Path(state["runtime_preflight"]["executable"]).resolve()),
+        str(Path(state["runtime_preflight"]["executable"]).absolute()),
         str(Path(__file__).resolve()),
         "grade",
         str(run_root.resolve()),

@@ -92,7 +92,7 @@ Spec gaps or conflicts:
 
 Contract rules:
 - Treat the declared spec index path as a discovery map only; each referenced spec remains authoritative for its own domain.
-- Preserve precedence from `agents.md` and any repository governing files.
+- Preserve precedence from the applicable repository instructions.
 - Include only materially affected specs and short obligations; do not paste long spec excerpts into prompts or plans.
 - Use `candidate_specs_considered` when indexed specs were reviewed for relevance but no spec obligation needs to govern execution.
 - Use `affected_specs_required` when one or more specs govern implementation, execution evidence, or verification.
@@ -124,11 +124,11 @@ Keep this policy repository-generic. Do not hardcode spec paths, manifest filena
 
 Before a pflow role reports or dispatches a saved plan for execution, apply this handoff when the current planning operation changed or generated repository spec discovery state, or depends on repository spec discovery state such as specs, the spec index, spec routing metadata, or a declared spec discovery manifest.
 
-Use the repository-declared manifest validation command when available. In repositories that provide `scripts/validate_specs_manifest.py`, the default freshness sequence is:
+Use the repository's declared validation procedure when available. If no manifest or validator is declared, check any affected discovery references directly against the files in the workspace.
 
-1. Run `python scripts/validate_specs_manifest.py --check`.
-2. If the check reports stale discovery state, or the current planning operation just changed spec-discovery inputs, run `python scripts/validate_specs_manifest.py --write`.
-3. Run `python scripts/validate_specs_manifest.py --check` again.
+1. Run the declared freshness check.
+2. If discovery inputs changed or the check reports stale data, use the repository's documented refresh procedure within the authorized scope.
+3. After a refresh, repeat the check and retain the result.
 
 If the freshness handoff fails, do not dispatch execution. Reuse successful
 same-path evidence and do not repeat the same check/write/check sequence for

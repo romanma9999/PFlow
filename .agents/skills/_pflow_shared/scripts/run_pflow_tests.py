@@ -222,11 +222,14 @@ FULL_SUITE_PATHS = {
     ".agents/skill_discovery_manifest.json",
     ".gitignore",
     "agents.md",
+    "AGENTS.md",
+    ".codex/config.toml",
+    "requirements.txt",
 }
 
 FULL_SUITE_PREFIXES = (
     ".agents/scripts/",
-    "specs/governance/",
+    "specs/",
 )
 
 

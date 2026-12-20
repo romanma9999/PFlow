@@ -83,7 +83,7 @@ def _atomic_write_json(path: Path, value: dict[str, Any]) -> None:
 
 
 def validate_python_runtime(configured: str) -> Path:
-    path = Path(configured).resolve()
+    path = Path(configured).absolute()
     if not path.is_file():
         raise PeditjsonError("Configured Python executable does not exist", code="python_runtime")
     try:

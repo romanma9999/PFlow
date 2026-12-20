@@ -19,7 +19,7 @@ for path in (PSTATE_SCRIPTS, SHARED_SCRIPTS, SHARED_TESTS):
         sys.path.insert(0, str(path))
 
 from execution_runtime import repository_identity  # noqa: E402
-from execution_test_helpers import remove_test_path  # noqa: E402
+from execution_test_helpers import git, initialize_git_repo, remove_test_path  # noqa: E402
 from state_semantics import resume_point_state, summarize_state, validate_state_document  # noqa: E402
 
 
@@ -130,32 +130,29 @@ class StateSemanticsTests(unittest.TestCase):
         self.assertIsNone(resume["owner"])
 
     def test_judging_resume_can_dispatch_when_no_judge_is_active(self) -> None:
-        base = subprocess.check_output(
-            ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD^"],
-            text=True,
-        ).strip()
+        repo = self.test_dir / "repo"
+        base, head = initialize_git_repo(repo)
         candidate = {
             "kind": "candidate_identity",
-            "repository_id": repository_identity(REPO_ROOT),
+            "repository_id": repository_identity(repo),
             "base_commit": base,
             "parent_commit": base,
-            "candidate_commit": self.head,
-            "candidate_tree": self.tree,
+            "candidate_commit": head,
+            "candidate_tree": git(repo, "rev-parse", "HEAD^{tree}"),
         }
         state = self.execution_state()
+        state["repository_id"] = candidate["repository_id"]
         state["base_commit"] = base
-        state["base_tree"] = subprocess.check_output(
-            ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD^^{tree}"],
-            text=True,
-        ).strip()
+        state["base_tree"] = git(repo, "rev-parse", f"{base}^{{tree}}")
         state["phase"] = "judging"
         state["candidate_attempt"] = 1
         state["candidate"] = candidate
-        state["implementation"]["expected_head"] = self.head
+        state["implementation"]["expected_head"] = head
         validate_state_document(state)
         self.assertEqual("reactivate_resident_judge", resume_point_state(state)["action"])
 
         batch = self.batch_state()
+        batch["repository_id"] = candidate["repository_id"]
         batch["phase"] = "judging"
         batch["integration"] = {
             "source_order": ["child-a"],

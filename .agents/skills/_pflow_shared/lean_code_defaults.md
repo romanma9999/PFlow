@@ -18,7 +18,7 @@ or task-definition-only work merely because it discusses code.
 - Prefer clarity over brevity or minimizing line count. Keep explicit structure when a shorter form is harder to understand.
 - Prefer established repository patterns and conventions when they remain consistent with the task and authoritative rules.
 - Keep lean-code work inside the explicit target or requested outcome. Do not turn it into unrelated cleanup.
-- Keep a complete, simple expression or function call on one line when readable. Use continuation syntax such as MATLAB `...` only when the unbroken line is genuinely difficult to scan or violates an enforced limit; do not wrap mechanically.
+- Keep a complete, simple expression or function call on one line when readable. Wrap lines only when the unbroken line is genuinely difficult to scan or violates an enforced limit; do not wrap mechanically.
 - Keep verification proportional to the implementation contract. Test supported behavior and meaningful boundary failures, not speculative corruption states already owned by upstream contracts.
 
 These are defaults, not absolute rules. Explicit user requirements and

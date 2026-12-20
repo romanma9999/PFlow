@@ -5,12 +5,16 @@ import hashlib
 import importlib.util
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(ROOT / ".agents/skills/_pflow_shared/tests"))
+from execution_test_helpers import materialize_direct_handoff  # noqa: E402
+
 ROUTER_PATH = ROOT / ".agents/skills/pplan/scripts/routing_validator.py"
 HANDOFF_PATH = ROOT / ".agents/skills/pplan/scripts/validate_direct_handoff.py"
 FIXTURE_PROMPT_PATH = ".agents/skills/pplan/tests/fixtures/direct/finalized-prompt.md"
@@ -88,8 +92,12 @@ def select_single(
 
 class ContextFirstRoutingTests(unittest.TestCase):
     def test_materialized_direct_handoff_fixture_validates(self) -> None:
-        fixture = ROOT / ".agents/skills/pplan/tests/fixtures/direct/direct-handoff.json"
-        self.assertEqual([], handoff.validate_handoff(fixture, ROOT))
+        scratch = ROOT / ".runtime/tmp"
+        scratch.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as folder:
+            repo = Path(folder)
+            fixture = materialize_direct_handoff(repo)
+            self.assertEqual([], handoff.validate_handoff(fixture, repo))
 
     def test_low_context_risk_selects_direct(self) -> None:
         route, _ = router.decide_route(routing_assessment())

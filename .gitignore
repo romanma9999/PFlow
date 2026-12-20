@@ -1,0 +1,14 @@
+# Local configuration and Python caches
+/.venv/
+/.env
+/.codex/python-runtime.json
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local execution state, worktrees, diaries and benchmark data
+/.runtime/
+/prompts/.pflow/
+/prompts/**/runs/
+/.agents/skills/_pflow_env/*.md
+/.pbench/dispatch-*.json

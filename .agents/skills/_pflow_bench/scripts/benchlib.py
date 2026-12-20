@@ -369,7 +369,7 @@ def runtime_preflight() -> dict[str, Any]:
     if not configured:
         configured = sys.executable
         source = "controller_invocation"
-    executable = Path(configured).resolve()
+    executable = Path(configured).absolute()
     required = ["jsonschema", "referencing", "filelock"]
     if not executable.is_file():
         payload = {

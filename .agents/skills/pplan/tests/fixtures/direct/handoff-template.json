@@ -49,19 +49,11 @@
     "run_scoped_check_ids": []
   },
   "finalized_prompt": {
-    "path": ".agents/skills/pplan/tests/fixtures/direct/finalized-prompt.md",
-    "sha256": "0b3ff435779d9478c0adb73ad406f87394eca74dee65a97128daa9dc459e4100"
+    "path": ".agents/skills/pplan/tests/fixtures/direct/finalized-prompt.md"
   },
-  "handoff_sha256": "469da9ebf423a255653505da7518b59805ade5173318e67c1ce2623a899f55b7",
   "kind": "direct_execution_handoff",
-  "repository": {
-    "base_commit": "0123456789abcdef0123456789abcdef01234567",
-    "base_tree": "a40b0fad02e28d2c0db397436a6b0de5e24a3903",
-    "identity": "example-sidecar@0123456789abcdef0123456789abcdef01234567"
-  },
   "routing": {
     "assessment_path": ".agents/skills/pplan/tests/fixtures/direct/routing-assessment.json",
-    "assessment_sha256": "9ee4c879166a177de44f3a7edfb4110ee21e23c1d1f9bacc3e41733897277a52",
     "selected_route": "direct"
   },
   "scope": {

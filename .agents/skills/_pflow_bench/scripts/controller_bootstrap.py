@@ -41,7 +41,7 @@ def probe_runtime(
     source: str,
     required_modules: Sequence[str] = REQUIRED_MODULES,
 ) -> dict[str, Any]:
-    resolved = Path(executable).resolve()
+    resolved = Path(executable).absolute()
     required = list(required_modules)
     if not resolved.is_file():
         payload: dict[str, Any] = {
@@ -149,8 +149,8 @@ def ensure_controller_runtime(repo_root: Path, script_path: Path, argv: Sequence
     if not result["ok"]:
         print(json.dumps(result, sort_keys=True), file=sys.stderr)
         raise SystemExit(2)
-    configured_path = Path(result["executable"]).resolve()
-    current_path = Path(sys.executable).resolve()
+    configured_path = Path(result["executable"]).absolute()
+    current_path = Path(sys.executable).absolute()
     if os.path.normcase(str(configured_path)) != os.path.normcase(str(current_path)):
         os.execve(
             str(configured_path),

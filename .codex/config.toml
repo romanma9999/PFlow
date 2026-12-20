@@ -1,0 +1,6 @@
+[features]
+multi_agent = true
+
+[agents]
+max_depth = 4
+max_threads = 8

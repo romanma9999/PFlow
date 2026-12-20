@@ -111,7 +111,7 @@ It must not:
 - modify OpenSpec user-authored requirement, design, change, scenario, or task outputs beyond creating missing bootstrap folders and templates
 - modify repository specs or governance discovery artifacts for routine bootstrap
 
-If a later bootstrap task requires spec or governance discovery edits, follow `agents.md`, treat `specs/governance/specs_index.md` as discovery only, and run `python scripts/validate_specs_manifest.py --check` after any governed spec/manifest change.
+If later work changes spec discovery, follow the host repository’s declared spec index and validation command when present. Apply `_pflow_shared/spec_contract.md` for indexed repositories. Routine bootstrap requires no external governance files.
 
 ## Conflict Handling
 

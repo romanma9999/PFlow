@@ -213,7 +213,7 @@ class ResidentWorkerTests(unittest.TestCase):
             run_root=run_root,
             worktree_root=worktree_root,
             owner_token=token,
-            python_executable=Path(sys.executable).resolve(),
+            python_executable=Path(sys.executable).absolute(),
         )
         endpoint = worker.metadata(0)
         endpoint["_handler"] = worker
@@ -884,7 +884,7 @@ class ResidentWorkerTests(unittest.TestCase):
         result = json.loads(completed.stdout)
         self.assertTrue(result["ok"])
         self.assertEqual("peditjson_runtime_preflight", result["kind"])
-        self.assertEqual(str(Path(sys.executable).resolve()), result["python_executable"])
+        self.assertEqual(str(Path(sys.executable).absolute()), result["python_executable"])
         self.assertEqual("pbench_dispatch_evidence", result["registry_type_id"])
         self.assertTrue(result["registry_protected"])
         self.assertFalse(worker_dir.exists())

@@ -629,3 +629,34 @@ def accepted_run(repo: Path, candidate: dict[str, Any], run_id: str, *, group: s
     }
     write_document(run_path, run)
     return run, run_path
+
+
+def materialize_direct_handoff(root: Path) -> Path:
+    """Bind the example handoff to a private Git history and real file digests."""
+    _, head = initialize_git_repo(root)
+    skills = Path(".agents/skills")
+    for directory in ("pplan/scripts", "_pflow_shared/scripts", "_pflow_shared/schemas"):
+        shutil.copytree(REPO_ROOT / skills / directory, root / skills / directory,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copyfile(REPO_ROOT / skills / "pplan/SKILL.md", root / skills / "pplan/SKILL.md")
+    fixtures = skills / "pplan/tests/fixtures/direct"
+    (root / fixtures).mkdir(parents=True)
+    document = json.loads((REPO_ROOT / fixtures / "handoff-template.json").read_text(encoding="utf-8"))
+    document["repository"] = {
+        "base_commit": head,
+        "base_tree": git(root, "rev-parse", "HEAD^{tree}"),
+        "identity": f"example@{head}",
+    }
+    for section, field, digest in (
+        ("finalized_prompt", "path", "sha256"),
+        ("routing", "assessment_path", "assessment_sha256"),
+    ):
+        relative = document[section][field]
+        data = (REPO_ROOT / relative).read_bytes()
+        (root / relative).write_bytes(data)
+        document[section][digest] = hashlib.sha256(data).hexdigest()
+    payload = json.dumps(document, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    document["handoff_sha256"] = hashlib.sha256(payload.encode()).hexdigest()
+    result = root / fixtures / "direct-handoff.json"
+    result.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+    return result
