@@ -16,6 +16,7 @@ import yaml
 
 SOURCE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOURCE / ".agents/skills/_pflow_shared/scripts"))
+from copilot_profiles import profile_changes
 from pflow_config import execution_settings, role_settings, contained, merge, negotiate, python_path, read_settings, resolve
 
 
@@ -124,6 +125,8 @@ def setup(root, settings, project, info, patch):
             update(name, text)
         if not contained(root, ".codex/config.toml").exists():
             update(".codex/config.toml", (SOURCE / ".codex/config.toml").read_text(encoding="utf-8"))
+    if project.get("environment", {}).get("platform") == "copilot":
+        changes.update(profile_changes(root, settings))
     return changes
 
 
@@ -165,6 +168,16 @@ def run(args):
     if shell != "auto" and not shutil.which(shell):
         decision["blockers"].append("Configured shell is unavailable")
     if args.validate:
+        if (config["environment"]["platform"] == "copilot" and
+                project.get("environment", {}).get("platform") == "copilot"):
+            shared = resolve(root, project=project, local={})
+            for name in profile_changes(root, shared):
+                decision["blockers"].append(f"Missing or stale {name}. Run --update.")
+            for role, setting in config["roles"].items():
+                if setting["model"] != shared["roles"][role]["model"]:
+                    report.setdefault("profile_mismatches", []).append(role)
+                    if args.role == role and not decision["available"]["model_selection"]:
+                        decision["blockers"].append("Profile mismatch. Verify Copilot model selection.")
         if config["environment"]["platform"] == "codex":
             for role in ("plan_orchestrator", "batch_orchestrator", "judge", "executor"):
                 profile = contained(root, ".codex/agents/pflow-" + role.replace("_", "-") + ".toml")

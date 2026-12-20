@@ -39,7 +39,11 @@ collisions, preserve unrelated files and merge the applicable guidance from
 [AGENTS.md](AGENTS.md). Keep LF line endings for fixtures. Exclude caches, local
 settings and runtime data from the copy. For Codex, include the [profiles](.codex/agents)
 and merge [.codex/config.toml](.codex/config.toml) with your host settings.
-The generic integration needs no Codex files. A host may require manually
+For [GitHub Copilot](docs/configuration.md#github-copilot), use the
+[Copilot preset](docs/examples/copilot.yml) or ask `pinitrepo configure this
+project for GitHub Copilot`. Setup generates five role profiles with Claude
+Opus for planning and review and GPT Sol for coordination and implementation.
+Both Copilot and generic installations can omit Codex files. A host may require manually
 registering the skill entry points.
 
 For setup, validation and execution tools, use Python 3.11+ and the

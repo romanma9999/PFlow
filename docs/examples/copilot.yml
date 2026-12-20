@@ -1,0 +1,8 @@
+version: 1
+environment:
+  platform: copilot
+features:
+  benchmarks: false
+  specifications: false
+paths:
+  lessons: .runtime/pflow/lessons

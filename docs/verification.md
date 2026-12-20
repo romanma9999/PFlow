@@ -7,6 +7,20 @@ The full suite ran without PowerShell on PATH in a depth-one clone whose path
 contained spaces. A separate legacy client preflight passed with PowerShell 7.
 No model or external agent service was called.
 
+## GitHub Copilot preset
+
+The subsequent [Copilot preset](configuration.md#github-copilot) adds four
+portability tests for a total of 290 passing tests in 27 files. They cover
+role defaults, negotiated limits, personal overrides, repeat setup and file
+conflicts. The original five examples and results below describe the first
+portability release.
+
+A separate temporary Git project with no Codex files passed setup, repeat
+preview, standalone checks and benchmark validation using the
+[Copilot example](examples/copilot.yml). The routing validator accepted the
+Opus planner recommendation and the executor resolved to Sol with inherited
+effort. Role availability was simulated. Live Copilot dispatch remains unverified.
+
 ## Reproduce
 
 From a fresh checkout with the [development dependencies](../requirements.txt)

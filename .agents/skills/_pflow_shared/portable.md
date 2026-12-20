@@ -79,6 +79,14 @@ authorized carrier to a fresh isolated context. Translate neutral operations
 `fork_turns` wire values describe context independence and reuse. They do not
 require a host parameter of that name. Unknown isolation never counts as proof.
 
+For GitHub Copilot, use the matching pflow-planner, pflow-plan-orchestrator,
+pflow-batch-orchestrator, pflow-executor or pflow-judge profile when installed.
+Otherwise load the corresponding skill directly. Confirm the actual model
+and granted tools. A model preference is not proof of dispatch. Changing the
+agent in the same chat retains context and cannot establish independence.
+Provide the read-only judge with candidate-bound check evidence. If a required
+check cannot be verified, report the blocker.
+
 Project profiles use shared settings. Personal overrides require a matching
 per-dispatch host control. If the host cannot override a pinned role, report the
 mismatch before launch. Use the authorized effective role model and effort,

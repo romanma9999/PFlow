@@ -38,6 +38,7 @@ Each file requires integer `version: 1`. Settings follow the
 [JSON Schema](../.agents/skills/_pflow_shared/config.schema.json).
 
 - [Minimal](examples/minimal.yml) uses compatibility defaults.
+- [GitHub Copilot](examples/copilot.yml) uses Opus for planning and review and Sol for execution.
 - [Codex](examples/codex.yml) limits execution to standard.
 - [Generic single agent](examples/generic.yml) leaves model choice to the host.
 - [Advanced](examples/advanced.yml) blocks without verified independent and parallel capacity.
@@ -54,7 +55,7 @@ assignments or publish private settings to isolated reviewers.
 
 | Section | Meaning |
 | --- | --- |
-| environment | `platform` is auto, generic or codex. Auto consults PFLOW_PLATFORM and otherwise detects installed Codex profiles. This is a layout hint. Set generic explicitly when using another host in a checkout containing profiles. |
+| environment | `platform` is auto, generic, copilot or codex. Auto consults PFLOW_PLATFORM and otherwise detects installed Codex profiles. This is a layout hint. Set generic explicitly when using another host in a checkout containing profiles. |
 | models | Use a default ID, an installed alias or inherit. Customize planner, orchestrator, plan_orchestrator, batch_orchestrator, executor and judge. Each role inherits the default model and its own effort. Specific orchestrators override shared orchestrator settings. |
 | capabilities | Multi-agent dispatch, parallel execution, independent context, persistence, Git worktrees and model selection accept auto, enabled (required) or disabled. |
 | execution | Choose auto, basic, standard or advanced, allow_fallback, max_concurrency and max_repairs. The existing strict protocol allows at most two repairs. |
@@ -80,6 +81,65 @@ messaging, parking, reactivation and closing to its authorized tools. Preserve
 immutable assignment hashes, ownership, checkout isolation and role separation.
 Report only capabilities actually observed. Test mismatches before enabling a new host.
 No other vendor's native integration is certified.
+
+## GitHub Copilot
+
+For a new installation, copy [the Copilot example](examples/copilot.yml)
+to `pflow.yml` and run `python -B .agents/scripts/pinitrepo.py --update`.
+For an existing project, set only `environment.platform` to `copilot`.
+Keep existing rules, checks, paths and any deliberate model overrides.
+For example, in a POSIX shell with an uncommented settings file, run
+
+```sh
+python -B .agents/scripts/pinitrepo.py --dry-run --patch '{"environment":{"platform":"copilot"}}'
+python -B .agents/scripts/pinitrepo.py --update --patch '{"environment":{"platform":"copilot"}}'
+python -B .agents/scripts/pinitrepo.py --show-config --section roles
+python -B .agents/scripts/pinitrepo.py --validate
+```
+
+Copilot can load [project skills](https://docs.github.com/en/copilot/concepts/customizations/agent-skills)
+directly from `.agents/skills/`. No Codex installation or duplicate skill tree
+is required. Shared setup writes five [custom agents](https://docs.github.com/en/copilot/reference/custom-agents-configuration)
+under `.github/agents/`. Review and commit these files with the shared settings.
+
+| Copilot agent | Default model | Use |
+| --- | --- | --- |
+| pflow-planner | Claude Opus 5.5 | Plan a finalized task |
+| pflow-plan-orchestrator | GPT-6.2 Sol | Coordinate a cohesive plan |
+| pflow-batch-orchestrator | GPT-6.2 Sol | Coordinate an independent batch |
+| pflow-executor | GPT-6.2 Sol | Implement and test changes |
+| pflow-judge | Claude Opus 5.5 | Independently inspect the candidate and evidence |
+
+Select the matching agent in the Copilot picker or use `/agent` in Copilot CLI.
+The aliases `opus` and `sol` request `claude-opus-5.5` and `gpt-6.2-sol`.
+Reasoning effort stays with the host. Verify the actual selections in your
+client. If its [model identifiers](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference)
+differ, set the appropriate role IDs under `models` and run `--update`.
+An explicit `models.default` replaces both family defaults unless overridden
+per role. For clients with no model selection, remove explicit model choices
+and set `capabilities.model_selection` to `disabled` to omit model pins.
+
+The preset defaults to standard, sequential operation. With no verified fresh
+review context, it falls back to basic if policy permits. Switching agents
+inside a conversation does not establish independent review. The judge gets
+read and search tools only. Supply test evidence and report missing checks.
+The profiles alone cannot enable persistent agents, parallel work or strict
+acceptance. Check host capabilities before running managed workflows.
+
+For **personal use in a shared project**, put only the following in the ignored
+`pflow.local.yml`. This changes PFlow's requested roles without writing shared
+Copilot profiles. Select the matching models in the client. For a single
+session with platform set to auto, use `PFLOW_PLATFORM=copilot`.
+
+```yaml
+version: 1
+environment:
+  platform: copilot
+```
+
+Use `--dry-run` before changes. Setup rejects conflicting custom profiles.
+Changing platforms leaves existing agent files in place. Review them
+separately if you retire Copilot support.
 
 ## Capability and fallback matrix
 

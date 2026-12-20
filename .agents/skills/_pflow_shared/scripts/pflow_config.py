@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 SCHEMA = Path(__file__).resolve().parents[1] / "config.schema.json"
 ALIASES = {"sol": "gpt-6.2-sol", "terra": "gpt-5.6-terra"}
+COPILOT_ALIASES = {**ALIASES, "opus": "claude-opus-5.5"}
 EFFORTS = {"planner": "high", "plan_orchestrator": "high",
            "batch_orchestrator": "high", "executor": "medium", "judge": "xhigh"}
 CAPS = ("multi_agent", "parallel_execution", "independent_context",
@@ -137,16 +138,24 @@ def resolve(root=ROOT, *, project=None, local=None, overrides=None):
     env = data["environment"] = dict(data["environment"])
     if env["platform"] == "auto":
         platform = os.environ.get("PFLOW_PLATFORM")
-        if platform and platform not in ("generic", "codex"):
-            raise ValueError("PFLOW_PLATFORM must be generic or codex")
+        if platform and platform not in ("generic", "codex", "copilot"):
+            raise ValueError("PFLOW_PLATFORM must be generic, codex or copilot")
         env["platform"] = platform or ("codex" if (root / ".codex/agents/pflow-judge.toml").is_file() else "generic")
     models = data.pop("models")
-    default = models.get("default", "inherit" if env["platform"] == "generic" else ALIASES["sol"])
+    copilot = env["platform"] == "copilot"
+    aliases = COPILOT_ALIASES if copilot else ALIASES
+    if copilot and not any("level" in layer.get("execution", {}) for layer in (project, local, overrides or {})):
+        data["execution"] = {**data["execution"], "level": "standard"}
     roles = {}
     for role, effort in EFFORTS.items():
         common = models.get("orchestrator", {}) if role.endswith("_orchestrator") else {}
-        setting = {"model": default, "effort": effort, **common, **models.get(role, {})}
-        setting["model"] = ALIASES.get(setting["model"], setting["model"])
+        default = "inherit" if env["platform"] == "generic" else "sol"
+        if copilot:
+            effort = "inherit"
+            if role in ("planner", "judge"):
+                default = "opus"
+        setting = {"model": models.get("default", default), "effort": effort, **common, **models.get(role, {})}
+        setting["model"] = aliases.get(setting["model"], setting["model"])
         if data["capabilities"]["model_selection"] == "disabled":
             if "model" in models.get(role, {}) or "model" in common or "default" in models:
                 if setting["model"] != "inherit":
@@ -156,7 +165,9 @@ def resolve(root=ROOT, *, project=None, local=None, overrides=None):
     if env["shell"] != "auto" and not env["shell"].strip():
         raise ValueError("Invalid shell")
     data["roles"] = roles
-    data["planner_effort_override"] = "inherit" if data["capabilities"]["model_selection"] == "disabled" else models.get("planner", {}).get("effort")
+    data["planner_effort_override"] = (roles["planner"]["effort"] if copilot or
+                                       data["capabilities"]["model_selection"] == "disabled"
+                                       else models.get("planner", {}).get("effort"))
     caps = data["capabilities"]
     review = data["verification"]["independent_review"]
     if review == "required" and (data["execution"]["level"] == "basic" or

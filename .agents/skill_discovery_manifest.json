@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-20T21:35:37+00:00",
+  "generated_at_utc": "2026-12-20T21:58:57+00:00",
   "skill_count": 22,
   "skills": [
     {
@@ -111,8 +111,8 @@
       "description": "Inspect, initialize, customize, update or validate PFlow settings and optionally bootstrap OpenSpec and FlowSpec.",
       "name": "pinitrepo",
       "path": ".agents/skills/pinitrepo/SKILL.md",
-      "sha256": "12f84817a55e094bf30281d6e467db9bcf4c939c71c7ab690ddee78b580f84f6",
-      "size_bytes": 11855
+      "sha256": "e3a517df4e4142801b34e3326709205d96d67821a10ab2671349ddde1e9239db",
+      "size_bytes": 12200
     },
     {
       "argument_hint": "[optional notes] [--single] [--dry-run] [--exec] [--plan-group <subpath>] [--plan-prefix <slug>]",

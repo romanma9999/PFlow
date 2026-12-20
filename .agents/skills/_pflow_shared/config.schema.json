@@ -14,7 +14,8 @@
           "enum": [
             "auto",
             "generic",
-            "codex"
+            "codex",
+            "copilot"
           ]
         },
         "python": {

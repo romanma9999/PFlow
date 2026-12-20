@@ -12,6 +12,9 @@ import tempfile
 import time
 import tomllib
 import unittest
+from unittest.mock import patch
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[4]
 SKILLS = ROOT / ".agents/skills"
@@ -82,6 +85,72 @@ class PortableTests(unittest.TestCase):
         self.assertFalse(self.setup_command("--update")["changes"])
         self.setup_command("--update", "--patch", '{"models":{"default":"other"}}')
         self.assertEqual("other", tomllib.loads(path.read_text())["model"])
+
+    def test_copilot_roles_and_policy(self):
+        project = {"version": 1, "environment": {"platform": "copilot"}}
+        config = resolve(self.repo, project=project)
+        for role, setting in config["roles"].items():
+            model = "claude-opus-5.5" if role in ("planner", "judge") else "gpt-6.2-sol"
+            self.assertEqual({"model": model, "effort": "inherit"}, setting)
+        self.assertEqual("inherit", config["planner_effort_override"])
+        self.assertEqual("basic", negotiate(config, {})["level"])
+        full = dict.fromkeys(CAPS, True)
+        self.assertEqual("standard", negotiate(config, full)["level"])
+        self.assertEqual(1, negotiate(config, full)["concurrency"])
+        self.assertTrue(role_settings(config, "judge", full, ["gpt-6.2-sol"])["blockers"])
+        local = {"version": 1, "models": {"default": "sol", "executor": {"model": "opus"}},
+                 "execution": {"level": "advanced"}}
+        custom = resolve(self.repo, project=project, local=local)
+        self.assertEqual("advanced", negotiate(custom, full)["level"])
+        self.assertEqual("gpt-6.2-sol", custom["roles"]["planner"]["model"])
+        self.assertEqual("claude-opus-5.5", custom["roles"]["executor"]["model"])
+
+    def test_copilot_shared_profiles(self):
+        patch = '{"environment":{"platform":"copilot"}}'
+        self.write(".github/agents/team.agent.md", "Keep this")
+        self.write("pflow.local.yml", "version: 1\nmodels: {judge: {model: personal}}")
+        preview = self.setup_command("--dry-run", "--patch", patch)
+        agents = self.repo / ".github/agents"
+        self.assertFalse(list(agents.glob("pflow-*")))
+        self.assertEqual(preview["changes"], self.setup_command("--update", "--patch", patch)["changes"])
+        self.assertFalse(self.setup_command("--dry-run")["changes"])
+        self.assertFalse((self.repo / ".codex").exists())
+        self.assertEqual("Keep this", (agents / "team.agent.md").read_text())
+        roles = resolve(self.repo, local={})["roles"]
+        self.assertEqual(5, len(list(agents.glob("pflow-*.agent.md"))))
+        for role, setting in roles.items():
+            name = "pflow-" + role.replace("_", "-")
+            profile = (agents / (name + ".agent.md")).read_text()
+            header = yaml.safe_load(profile.split("---", 2)[1])
+            self.assertEqual(name, header["name"])
+            self.assertEqual(setting["model"], header["model"])
+            if role == "judge":
+                self.assertEqual(["read", "search"], header["tools"])
+            self.assertEqual(role.endswith("_orchestrator"), "agent" in header["tools"])
+        self.assertEqual(["judge"], self.setup_command("--validate")["profile_mismatches"])
+        self.setup_command("--update", "--patch", '{"models":{"executor":{"model":"inherit"}}}')
+        self.assertNotIn("model:", (agents / "pflow-executor.agent.md").read_text())
+        self.assertFalse(self.setup_command("--update")["changes"])
+
+    def test_copilot_preserves_profile_conflict(self):
+        self.write(".github/agents/pflow-judge.agent.md", "Custom judge")
+        result = subprocess.run([sys.executable, "-B", str(ROOT / ".agents/scripts/pinitrepo.py"),
+                                 "--update", "--patch", '{"environment":{"platform":"copilot"}}'],
+                                cwd=self.repo, capture_output=True, text=True)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("Copilot profile conflict", result.stderr)
+        self.assertFalse((self.repo / "pflow.yml").exists())
+        self.assertEqual("Custom judge", (self.repo / ".github/agents/pflow-judge.agent.md").read_text())
+
+    def test_copilot_session_does_not_publish_profiles(self):
+        with patch.dict(os.environ, {"PFLOW_PLATFORM": "copilot"}):
+            self.assertEqual("copilot", self.setup_command()["environment"])
+            self.assertFalse((self.repo / ".github").exists())
+            self.assertEqual("claude-opus-5.5", resolve(self.repo)["roles"]["judge"]["model"])
+            disabled = resolve(self.repo, project={"version": 1, "capabilities": {"model_selection": "disabled"}})
+            self.assertTrue(all(role["model"] == "inherit" for role in disabled["roles"].values()))
+            explicit = resolve(self.repo, project={"version": 1, "environment": {"platform": "generic"}})
+            self.assertEqual("generic", explicit["environment"]["platform"])
 
     def test_configuration_errors(self):
         for body in ["[", "version: 2", "version: 1\nversion: 1", "unknown: 1",

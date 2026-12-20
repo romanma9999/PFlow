@@ -25,6 +25,11 @@ commands. Explain relevant suggestions and ask only about unresolved material ch
   The patch rewrites YAML formatting. If the file has comments or custom
   formatting, edit only the requested keys directly and validate instead.
   Keep personal preferences in ignored pflow.local.yml. Never stage it.
+- For project setup with GitHub Copilot, set `environment.platform` to
+  `copilot` and preview the five managed profiles in `.github/agents/`.
+  Use the preset defaults unless the user requests overrides. Surface
+  existing model or execution overrides. For personal use set the platform
+  in pflow.local.yml only. Keep the existing skill tree.
 - `--show-config` displays effective non-secret preferences. `--validate`
   checks them. Both are read-only. Never echo credentials or raw private
   command arguments. Pass only verified host observations as described in portable.md.
