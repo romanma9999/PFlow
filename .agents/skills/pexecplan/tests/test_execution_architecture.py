@@ -215,13 +215,13 @@ class CurrentExecutionArchitectureTests(unittest.TestCase):
         self.assertEqual(
             {
                 "worker_model": "sol",
-                "worker_runtime_model": "gpt-5.6-sol",
+                "worker_runtime_model": "gpt-6.2-sol",
                 "worker_effort": "medium",
             },
             worker_runtime_config(),
         )
         for model, runtime_model in (
-            ("sol", "gpt-5.6-sol"),
+            ("sol", "gpt-6.2-sol"),
             ("terra", "gpt-5.6-terra"),
         ):
             for effort in ("low", "medium", "high", "xhigh", "max", "ultra"):
@@ -241,12 +241,12 @@ class CurrentExecutionArchitectureTests(unittest.TestCase):
         defaults = parse_worker_runtime_invocation(["plans/cohesive.json", "--strict-judge"])
         self.assertEqual(("plans/cohesive.json", "--strict-judge"), defaults.arguments)
         self.assertEqual("sol", defaults.worker_model)
-        self.assertEqual("gpt-5.6-sol", defaults.worker_runtime_model)
+        self.assertEqual("gpt-6.2-sol", defaults.worker_runtime_model)
         self.assertEqual("medium", defaults.worker_effort)
         self.assertFalse(defaults.model_explicit)
         self.assertFalse(defaults.effort_explicit)
 
-        for model, runtime_model in (("sol", "gpt-5.6-sol"), ("terra", "gpt-5.6-terra")):
+        for model, runtime_model in (("sol", "gpt-6.2-sol"), ("terra", "gpt-5.6-terra")):
             parsed = parse_worker_runtime_invocation(["--model", model, "plans/cohesive.json"])
             self.assertEqual(model, parsed.worker_model)
             self.assertEqual(runtime_model, parsed.worker_runtime_model)
@@ -313,7 +313,7 @@ class CurrentExecutionArchitectureTests(unittest.TestCase):
         self.assertEqual(
             {
                 "worker_model": "sol",
-                "worker_runtime_model": "gpt-5.6-sol",
+                "worker_runtime_model": "gpt-6.2-sol",
                 "worker_effort": "medium",
             },
             effective_worker_runtime(legacy),

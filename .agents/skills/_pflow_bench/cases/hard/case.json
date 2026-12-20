@@ -9,7 +9,7 @@
   "rubric": {"path": "cases/hard/rubric.json", "sha256": "5e81a358d304ea606daf38e1bffd7c8a9148e3c002fa0c01c611d55ef8b3b95f"},
   "oracle": {"path": "cases/hard/oracle.py", "sha256": "9112a84e51d56e7546af9a90582385b3f00254b2945e00d80c1210f12bf27bbc"},
   "coverage": {"path": "cases/hard/contract-coverage.json", "sha256": "54bebbca4af1ddd81d4e122612592a20cc63160efbd675eb096b13f061a28440"},
-  "routing_fixture": {"path": "cases/hard/routing-assessment.json", "sha256": "e11c9108857245b83082629d32c409756c5542ad907f465de50828c646651424"},
+  "routing_fixture": {"path": "cases/hard/routing-assessment.json", "sha256": "471fccf3edb65028062ae14ba3bf5cd9fd7e5cac03a78f541b9dea049cd17808"},
   "semantic_write_scopes": ["quota", "tests"],
   "required_present": ["quota/config.py", "quota/ledger.py", "quota/service.py", "quota/cli.py", "tests/test_quota.py"],
   "required_absent": ["pbench.py", ".agents/skills/_pflow_bench", "reference"],

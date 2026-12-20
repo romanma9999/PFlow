@@ -9,12 +9,12 @@
       "configuration_id": "smoke-baseline",
       "candidate_ref": "HEAD",
       "roles": {
-        "planner_controller": {"model": "gpt-5.6-sol", "effort": "high"},
-        "direct_executor": {"model": "gpt-5.6-sol", "effort": "medium"},
-        "cohesive_plan_orchestrator": {"model": "gpt-5.6-sol", "effort": "high"},
-        "batch_orchestrator": {"model": "gpt-5.6-sol", "effort": "high"},
-        "implementation_worker": {"model": "gpt-5.6-sol", "effort": "medium"},
-        "judge": {"model": "gpt-5.6-sol", "effort": "xhigh"}
+        "planner_controller": {"model": "gpt-6.2-sol", "effort": "high"},
+        "direct_executor": {"model": "gpt-6.2-sol", "effort": "medium"},
+        "cohesive_plan_orchestrator": {"model": "gpt-6.2-sol", "effort": "high"},
+        "batch_orchestrator": {"model": "gpt-6.2-sol", "effort": "high"},
+        "implementation_worker": {"model": "gpt-6.2-sol", "effort": "medium"},
+        "judge": {"model": "gpt-6.2-sol", "effort": "xhigh"}
       },
       "max_concurrency": 2,
       "repetitions": 1,
@@ -26,12 +26,12 @@
       "configuration_id": "smoke-planner-xhigh",
       "candidate_ref": "HEAD",
       "roles": {
-        "planner_controller": {"model": "gpt-5.6-sol", "effort": "xhigh"},
-        "direct_executor": {"model": "gpt-5.6-sol", "effort": "medium"},
-        "cohesive_plan_orchestrator": {"model": "gpt-5.6-sol", "effort": "high"},
-        "batch_orchestrator": {"model": "gpt-5.6-sol", "effort": "high"},
-        "implementation_worker": {"model": "gpt-5.6-sol", "effort": "medium"},
-        "judge": {"model": "gpt-5.6-sol", "effort": "xhigh"}
+        "planner_controller": {"model": "gpt-6.2-sol", "effort": "xhigh"},
+        "direct_executor": {"model": "gpt-6.2-sol", "effort": "medium"},
+        "cohesive_plan_orchestrator": {"model": "gpt-6.2-sol", "effort": "high"},
+        "batch_orchestrator": {"model": "gpt-6.2-sol", "effort": "high"},
+        "implementation_worker": {"model": "gpt-6.2-sol", "effort": "medium"},
+        "judge": {"model": "gpt-6.2-sol", "effort": "xhigh"}
       },
       "max_concurrency": 2,
       "repetitions": 1,

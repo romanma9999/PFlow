@@ -9,7 +9,7 @@
   "rubric": {"path": "cases/extra-hard/rubric.json", "sha256": "c48f770381f2fb19095c2878f6d3dc429837612d8d7b6749051764d48f608a0c"},
   "oracle": {"path": "cases/extra-hard/oracle.py", "sha256": "9f7c9fba494f7dfac599397aa37ec62f790c43efb32fa35a86ebd81789967dea"},
   "coverage": {"path": "cases/extra-hard/contract-coverage.json", "sha256": "6cf69794d8daa7ab7a435d45230aaa95676ef964d1d2cfdf9aa5eb0c1353b5a4"},
-  "routing_fixture": {"path": "cases/extra-hard/routing-assessment.json", "sha256": "bf3a281e706f81d71b8f6daf0c8c2827f563dce369d88ab1a5a6accaac23c7ff"},
+  "routing_fixture": {"path": "cases/extra-hard/routing-assessment.json", "sha256": "43b566ef9f6db2468384eb6aa1223532d0efcde706e1ce2620f8023d80393ce3"},
   "semantic_write_scopes": ["csv_exporter", "jsonl_exporter", "markdown_exporter"],
   "required_present": ["csv_exporter/exporter.py", "jsonl_exporter/exporter.py", "markdown_exporter/exporter.py"],
   "required_absent": ["pbench.py", ".agents/skills/_pflow_bench", "reference", "shared", "exporters/common.py"],

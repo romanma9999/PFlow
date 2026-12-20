@@ -101,7 +101,7 @@ class StateSemanticsTests(unittest.TestCase):
         self.assertEqual("reactivate_resident_worker", resume_point_state(state)["action"])
         self.assertFalse(summary["strict_judge"])
         self.assertEqual("sol", summary["worker_runtime"]["worker_model"])
-        self.assertEqual("gpt-5.6-sol", summary["worker_runtime"]["worker_runtime_model"])
+        self.assertEqual("gpt-6.2-sol", summary["worker_runtime"]["worker_runtime_model"])
         self.assertEqual("medium", summary["worker_runtime"]["worker_effort"])
 
     def test_execution_summary_projects_explicit_worker_runtime(self) -> None:

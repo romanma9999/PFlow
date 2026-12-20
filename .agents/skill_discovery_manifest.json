@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-20T20:56:32+00:00",
+  "generated_at_utc": "2026-12-20T21:02:43+00:00",
   "skill_count": 22,
   "skills": [
     {
@@ -87,7 +87,7 @@
       "description": "Execute one cohesive plan through resident worker/judge repair cycles, exact Git candidates, and durable owner-scoped acceptance.",
       "name": "pexecplan",
       "path": ".agents/skills/pexecplan/SKILL.md",
-      "sha256": "2512be942c85c17a419417ec2042cf1fe90f3cc243de673f28d6dc81f648fd74",
+      "sha256": "9a851bb30b7d2f965d2d8448cf5c4f42651a067a7c096e807991af69a035074b",
       "size_bytes": 6318
     },
     {
@@ -119,7 +119,7 @@
       "description": "Consume a successful pfinalize task definition, then select direct execution, one cohesive plan, or a validator-backed independent batch from repository evidence without redefining the task.",
       "name": "pplan",
       "path": ".agents/skills/pplan/SKILL.md",
-      "sha256": "84a150a7e77b888e8af054f4c2779255a0c96f283318fbe98dea305552c5b8f2",
+      "sha256": "1d7e3af4f010f3fbde170b1b3c58c8c73f157b13237acc6be8663606651be838",
       "size_bytes": 13270
     },
     {

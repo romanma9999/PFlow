@@ -30,7 +30,7 @@
   "selected_route": "independent_batch",
   "recommendation": {
     "execution": "pexecbatch --max-concurrency 3 prompts/pbench-independent-exporters/batch-index.md",
-    "model": "gpt-5.6-sol",
+    "model": "gpt-6.2-sol",
     "reasoning_effort": "xhigh",
     "task_complexity": "extra hard",
     "context_continuity_risk": "high",

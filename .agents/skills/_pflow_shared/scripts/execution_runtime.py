@@ -63,7 +63,7 @@ JUDGE_PAIN_ROLES = {
 DEFAULT_WORKER_MODEL = "sol"
 DEFAULT_WORKER_EFFORT = "medium"
 WORKER_MODEL_ALIASES = {
-    "sol": "gpt-5.6-sol",
+    "sol": "gpt-6.2-sol",
     "terra": "gpt-5.6-terra",
 }
 WORKER_REASONING_EFFORTS = (

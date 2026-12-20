@@ -66,7 +66,7 @@
       ],
       "properties": {
         "execution": {"type": "string", "minLength": 1, "pattern": "^[^\\r\\n]+$"},
-        "model": {"const": "gpt-5.6-sol"},
+        "model": {"const": "gpt-6.2-sol"},
         "reasoning_effort": {"enum": ["medium", "high", "xhigh"]},
         "task_complexity": {"enum": ["medium", "hard", "extra hard"]},
         "context_continuity_risk": {"enum": ["low", "moderate", "high"]},

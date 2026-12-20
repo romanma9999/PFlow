@@ -58,7 +58,7 @@ source-order documents, diagnostics, and their digests in `evidence_refs`, not
 
 A completed planning handback also contains `routing_recommendation`, copied
 from the validated pplan assessment without reconstruction. It includes the
-exact execution invocation, `gpt-5.6-sol`, recommended reasoning effort, task
+exact execution invocation, `gpt-6.2-sol`, recommended reasoning effort, task
 complexity, context-continuity risk, assessment confidence, selected workflow
 assurance, repository-backed reason, decomposition, and the nullable direct
 acceptance advisory. Normal, dry-run, exec, and benchmark planning projections

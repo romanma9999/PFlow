@@ -59,7 +59,7 @@ def routing_assessment() -> dict[str, object]:
         "selected_route": "direct",
         "recommendation": {
             "execution": "pexec prompts/test-direct-handoff.json",
-            "model": "gpt-5.6-sol",
+            "model": "gpt-6.2-sol",
             "reasoning_effort": "medium",
             "task_complexity": "medium",
             "context_continuity_risk": "low",

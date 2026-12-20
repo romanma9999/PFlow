@@ -21,7 +21,7 @@ Use the shared execution runtime's `parse_worker_runtime_invocation` to parse
 `--model` and `--effort` before state creation, mutation, or role spawn.
 Each flag is optional and may appear once; reject a missing value, duplicate,
 or unsupported value. `--model` accepts `sol` and `terra`, resolving to
-`gpt-5.6-sol` and `gpt-5.6-terra`. `--effort` accepts `low`, `medium`, `high`,
+`gpt-6.2-sol` and `gpt-5.6-terra`. `--effort` accepts `low`, `medium`, `high`,
 `xhigh`, `max`, and `ultra`. A new run defaults to `sol` and `medium`. Persist
 the selected aliases as `worker_model` and `worker_effort` in current cohesive
 state.

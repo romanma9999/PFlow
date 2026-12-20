@@ -73,7 +73,7 @@ class ProgressiveDisclosureTests(unittest.TestCase):
         self.assertIn("retained base route", plan)
         self.assertIn("Implementation plans: 0", plan)
         self.assertIn("Recommended execution: pexec <handoff-path>", plan)
-        self.assertIn("Recommended model: gpt-5.6-sol", plan)
+        self.assertIn("Recommended model: gpt-6.2-sol", plan)
         self.assertIn("Context-continuity risk:", plan)
 
     def test_prompt_workflow_has_no_duplicate_normative_paragraphs(self) -> None:

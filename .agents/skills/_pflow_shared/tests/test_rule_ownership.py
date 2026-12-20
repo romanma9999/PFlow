@@ -84,7 +84,7 @@ class RuleOwnershipTests(unittest.TestCase):
         judge = tomllib.loads((CODEX_AGENTS / "pflow-judge.toml").read_text(encoding="utf-8"))
         self.assertNotIn("model", executor)
         self.assertNotIn("model_reasoning_effort", executor)
-        self.assertEqual("gpt-5.6-sol", judge["model"])
+        self.assertEqual("gpt-6.2-sol", judge["model"])
         self.assertEqual("xhigh", judge["model_reasoning_effort"])
         runtime_docs = (CODEX_AGENTS / "README.md").read_text(encoding="utf-8")
         self.assertIn("does not pin `model`", runtime_docs)

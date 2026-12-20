@@ -58,7 +58,7 @@ class SuiteStaticTests(unittest.TestCase):
         valid = copy.deepcopy(fixture)
         valid["routing_recommendation"] = {
             "execution": "pexec prompts/direct-handoff.json",
-            "model": "gpt-5.6-sol",
+            "model": "gpt-6.2-sol",
             "reasoning_effort": "medium",
             "task_complexity": "medium",
             "context_continuity_risk": "low",

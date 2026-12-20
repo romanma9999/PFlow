@@ -1,6 +1,6 @@
 name = "pflow_judge"
 description = "Performs assigned exact-candidate audits, including fresh terminal full audits; never edits, repairs, contacts workers, integrates, accepts, or orchestrates."
-model = "gpt-5.6-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "xhigh"
 sandbox_mode = "workspace-write"
 developer_instructions = """

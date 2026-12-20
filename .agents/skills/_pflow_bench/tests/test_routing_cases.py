@@ -71,7 +71,7 @@ class FixedRoutingCaseTests(unittest.TestCase):
                 recommendation["reasoning_effort"],
                 recommendation["context_continuity_risk"],
             ))
-            self.assertEqual("gpt-5.6-sol", recommendation["model"])
+            self.assertEqual("gpt-6.2-sol", recommendation["model"])
 
     def test_direct_execution_modes_preserve_authority_boundaries(self) -> None:
         skill = (ROOT / ".agents/skills/pexec/SKILL.md").read_text(encoding="utf-8")

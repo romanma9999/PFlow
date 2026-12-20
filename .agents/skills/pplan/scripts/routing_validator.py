@@ -145,7 +145,7 @@ def _recommendation_errors(document: dict[str, Any], route: str) -> list[str]:
     context = document["context_continuity"]
     errors: list[str] = []
     expected = {
-        "model": "gpt-5.6-sol",
+        "model": "gpt-6.2-sol",
         "reasoning_effort": REASONING_BY_COMPLEXITY[recommendation["task_complexity"]],
         "context_continuity_risk": context["risk"],
         "assessment_confidence": context["confidence"],

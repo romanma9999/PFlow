@@ -166,7 +166,7 @@ Finish with the complete validated recommendation projection:
 ```text
 Implementation plans: 0
 Recommended execution: pexec <handoff-path>
-Recommended model: gpt-5.6-sol
+Recommended model: gpt-6.2-sol
 Recommended reasoning effort: <medium | high | xhigh>
 Task complexity: <medium | hard | extra hard>
 Context-continuity risk: low
@@ -206,7 +206,7 @@ Finish with the complete validated recommendation projection:
 ```text
 Implementation plans: 1
 Recommended execution: pexecplan <plan-path>
-Recommended model: gpt-5.6-sol
+Recommended model: gpt-6.2-sol
 Recommended reasoning effort: <medium | high | xhigh>
 Task complexity: <medium | hard | extra hard>
 Context-continuity risk: <low | moderate | high>
@@ -249,7 +249,7 @@ Finish with the complete validated recommendation projection:
 ```text
 Implementation plans: <child-count>
 Recommended execution: pexecbatch --max-concurrency <safe-max> <batch-index>
-Recommended model: gpt-5.6-sol
+Recommended model: gpt-6.2-sol
 Recommended reasoning effort: <medium | high | xhigh>
 Task complexity: <medium | hard | extra hard>
 Context-continuity risk: <low | moderate | high>

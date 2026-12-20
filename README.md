@@ -44,7 +44,7 @@ $env:CODEX_WORKSPACE_PYTHON = (Resolve-Path .venv/Scripts/python.exe).Path
 Launch Codex from the configured shell so it inherits the variable. Alternatively, set `python_executable` to an absolute interpreter path in a local `.codex/python-runtime.json`. Keep that file untracked. Use the virtual environment's interpreter for all Python commands below.
 
 - PowerShell 7 is recommended for the JSON client and benchmark preflight. Without a PowerShell executable the integration test skips. Use `--require-powershell` with the standalone check to require it.
-- Delegated execution needs a Codex host with multi-agent support and the [role profiles](.codex/agents/README.md). Review [project settings](.codex/config.toml) before trusting a checkout. The orchestrators and judge use `gpt-5.6-sol`. Worker and benchmark options also include `gpt-5.6-terra`. Availability depends on your host. Passing local tests does not establish model access.
+- Delegated execution needs a Codex host with multi-agent support and the [role profiles](.codex/agents/README.md). Review [project settings](.codex/config.toml) before trusting a checkout. The orchestrators and judge use `gpt-6.2-sol`. Worker and benchmark options also include `gpt-5.6-terra`. Availability depends on your host. Passing local tests does not establish model access.
 - OpenSpec is optional. The Python tools validate artifacts and run tests. Live dispatch runs in the agent host.
 
 ## Use in another project

@@ -270,7 +270,7 @@ class ControllerMachineryTests(unittest.TestCase):
                     )
                     action = controller.next_action(run, state)
                     self.assertEqual(skill, action["skill"])
-                    self.assertEqual("gpt-5.6-sol", action["model"])
+                    self.assertEqual("gpt-6.2-sol", action["model"])
                     self.assertEqual("high", action["effort"])
                     self.assertEqual("terra", action["worker_model"])
                     self.assertEqual("max", action["worker_effort"])
@@ -516,7 +516,7 @@ class ControllerMachineryTests(unittest.TestCase):
             "kind": "pbench_role_dispatch",
             "phase": "execution",
             "role": "direct_executor",
-            "model": "gpt-5.6-sol",
+            "model": "gpt-6.2-sol",
             "effort": "medium",
             "worker_model": "sol",
             "worker_effort": "medium",
@@ -559,7 +559,7 @@ class ControllerMachineryTests(unittest.TestCase):
         handoff = materialize_direct_handoff(repo).relative_to(repo).as_posix()
         recommendation = {
             "execution": f"pexec {handoff}",
-            "model": "gpt-5.6-sol",
+            "model": "gpt-6.2-sol",
             "reasoning_effort": "medium",
             "task_complexity": "medium",
             "context_continuity_risk": "low",
