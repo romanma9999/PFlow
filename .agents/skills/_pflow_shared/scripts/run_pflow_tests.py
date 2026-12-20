@@ -221,6 +221,8 @@ FULL_SUITE_PATHS = {
     TEST_PATHS["shared_infrastructure"],
     ".agents/skill_discovery_manifest.json",
     ".gitignore",
+    "pflow.yml",
+    ".agents/skills/_pflow_shared/config.schema.json",
     "agents.md",
     "AGENTS.md",
     ".codex/config.toml",

@@ -20,10 +20,14 @@ from jsonschema.validators import validator_for
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(REPO_ROOT / ".agents/skills/_pflow_shared/scripts"))
+from pflow_config import interpreter
+from pflow_project import PATHS, CONFIG, bind_schema
+
 BENCH_ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_ROOT = BENCH_ROOT / "schemas"
 SHARED_SCHEMA_ROOT = REPO_ROOT / ".agents/skills/_pflow_shared/schemas"
-RUNS_ROOT = REPO_ROOT / ".runtime/pflow-bench/runs"
+RUNS_ROOT = REPO_ROOT / PATHS["runtime"] / "pflow-bench/runs"
 AUTHORITY_EXCLUDES = {"__pycache__", ".git"}
 CANDIDATE_EXCLUDES = {"tests", "__pycache__"}
 
@@ -101,7 +105,7 @@ def schema_registry() -> Registry:
         )
     )
     for path in sorted(schema_paths):
-        document = load_json(path)
+        document = bind_schema(load_json(path))
         schema_id = document.get("$id")
         if not isinstance(schema_id, str) or not schema_id:
             raise BenchError(f"schema has no $id: {path}")
@@ -115,7 +119,7 @@ def schema_errors(document: dict[str, Any], schema_name: str) -> list[str]:
     path = SCHEMA_ROOT / schema_name
     if not path.is_file():
         return [f"schema is missing: {schema_name}"]
-    schema = load_json(path)
+    schema = bind_schema(load_json(path))
     validator_class = validator_for(schema)
     validator_class.check_schema(schema)
     validator = validator_class(schema, registry=schema_registry())
@@ -321,12 +325,16 @@ def detect_reference_isolation(reference_root: Path, execution_root: Path) -> di
         return {"enforced": False, "capability": "unavailable", "evidence": f"Isolation attestation rejected: {exc}"}
 
 
+def host_capacity(name):
+    return os.environ.get(name.replace("CODEX_", "PFLOW_"), os.environ.get(name))
+
+
 def environment_identity(reference_root: Path, execution_root: Path) -> dict[str, Any]:
     try:
         git_version = subprocess.run(["git", "--version"], check=True, capture_output=True, text=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         git_version = "unavailable"
-    capacity_raw = os.environ.get("CODEX_AGENT_CAPACITY")
+    capacity_raw = host_capacity("CODEX_AGENT_CAPACITY")
     capacity = int(capacity_raw) if capacity_raw and capacity_raw.isdigit() else None
     environment = {
         "os": platform.platform(),
@@ -346,29 +354,7 @@ def environment_identity(reference_root: Path, execution_root: Path) -> dict[str
 
 def runtime_preflight() -> dict[str, Any]:
     minimum_python = (3, 9)
-    configured = os.environ.get("CODEX_WORKSPACE_PYTHON")
-    source = "CODEX_WORKSPACE_PYTHON"
-    config_path = REPO_ROOT / ".codex/python-runtime.json"
-    if not configured and config_path.is_file():
-        try:
-            configured = str(load_json(config_path).get("python_executable", ""))
-            source = ".codex/python-runtime.json"
-        except BenchError as exc:
-            return {
-                "ok": False,
-                "source": ".codex/python-runtime.json",
-                "executable": None,
-                "version": None,
-                "minimum_version": ".".join(map(str, minimum_python)),
-                "version_supported": False,
-                "required_modules": ["jsonschema", "referencing", "filelock"],
-                "missing_modules": [],
-                "reason": str(exc),
-                "identity_sha256": digest_value({"source": ".codex/python-runtime.json", "reason": str(exc)}),
-            }
-    if not configured:
-        configured = sys.executable
-        source = "controller_invocation"
+    configured, source = interpreter(REPO_ROOT)
     executable = Path(configured).absolute()
     required = ["jsonschema", "referencing", "filelock"]
     if not executable.is_file():
@@ -433,7 +419,7 @@ def capacity_snapshot(requested: int) -> dict[str, Any]:
         raise BenchError("requested concurrency must be positive")
 
     def optional_nonnegative(name: str) -> int | None:
-        raw = os.environ.get(name)
+        raw = host_capacity(name)
         if raw is None or raw == "":
             return None
         if not raw.isdigit():
@@ -456,7 +442,7 @@ def capacity_snapshot(requested: int) -> dict[str, Any]:
         "total_capacity": total,
         "active_slots": active,
         "retained_completed_slots": retained,
-        "reap_supported": os.environ.get("CODEX_AGENT_REAP_SUPPORTED", "").lower() in {"1", "true", "yes"},
+        "reap_supported": (host_capacity("CODEX_AGENT_REAP_SUPPORTED") or "").lower() in {"1", "true", "yes"},
         "degraded": degraded,
         "reason": (
             "capacity_unobservable"
@@ -477,7 +463,7 @@ def validate_configuration(configuration: dict[str, Any], suite: dict[str, Any])
     for role, setting in configuration["roles"].items():
         if role not in suite["role_envelopes"]:
             errors.append(f"unsupported role envelope: {role}")
-        if setting["model"] not in suite["supported_models"]:
+        if setting["model"] not in suite["supported_models"] and setting["model"] not in {r["model"] for r in CONFIG["roles"].values()}:
             errors.append(f"unsupported model for {role}: {setting['model']}")
         if setting["effort"] not in suite["supported_efforts"]:
             errors.append(f"unsupported effort for {role}: {setting['effort']}")

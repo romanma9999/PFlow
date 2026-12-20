@@ -6,6 +6,8 @@ argument-hint: "<openspec-change-or-spec-folder> [--slug <slug>] [--mode current
 
 # pcreatespecs
 
+When configured, apply the relevant sections of `_pflow_shared/portable.md`. Check features.specifications before loading spec contracts.
+
 Use this skill when:
 - the user invokes `pcreatespecs` under `_pflow_shared/prompt_definition_core.md` Command Token Invocation
 - the user asks to create FlowSpec chunks from OpenSpec current specs, one OpenSpec change folder, or a combined current-plus-change view

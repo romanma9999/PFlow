@@ -19,20 +19,19 @@ def _digest(value: dict[str, Any]) -> str:
 
 
 def resolve_configured_python(repo_root: Path) -> tuple[str, str]:
-    configured = os.environ.get("CODEX_WORKSPACE_PYTHON")
-    source = "CODEX_WORKSPACE_PYTHON"
-    config_path = repo_root / ".codex/python-runtime.json"
-    if not configured and config_path.is_file():
-        try:
-            document = json.loads(config_path.read_text(encoding="utf-8"))
-            configured = str(document.get("python_executable", ""))
-            source = ".codex/python-runtime.json"
-        except (OSError, json.JSONDecodeError) as exc:
-            raise RuntimeError(f"cannot read configured Python runtime: {exc}") from exc
-    if not configured:
-        configured = sys.executable
-        source = "controller_invocation"
-    return configured, source
+    # Bootstrap may be running without the project interpreter's dependencies.
+    if os.getenv("PFLOW_PYTHON"):
+        return str(repo_root / os.environ["PFLOW_PYTHON"]), "PFLOW_PYTHON"
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "_pflow_shared/scripts"))
+    try:
+        from pflow_config import interpreter
+        return interpreter(repo_root)
+    except ImportError:
+        if os.getenv("CODEX_WORKSPACE_PYTHON"):
+            return os.environ["CODEX_WORKSPACE_PYTHON"], "CODEX_WORKSPACE_PYTHON"
+        raise RuntimeError("Run with the project interpreter or set PFLOW_PYTHON")
+    except (OSError, ValueError) as exc:
+        raise RuntimeError(str(exc)) from exc
 
 
 def probe_runtime(

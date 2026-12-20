@@ -1,0 +1,138 @@
+# Configuring PFlow
+
+## First run
+
+Use the `pinitrepo` skill or run `python -B .agents/scripts/pinitrepo.py` in the
+project. The helper inspects root and source files, Git, existing instructions,
+tool manifests and environment hints. It suggests commands without running them.
+Review inferred frameworks and tool availability with the host.
+
+| Option | Behavior |
+| --- | --- |
+| No flags | Create missing settings and reconcile managed sections |
+| `--dry-run` | Preview changed paths and capability decisions without writing |
+| `--update` | Reconcile configuration after changes, including native role settings |
+| `--validate` | Read-only check of configuration, selected runtime and reported capabilities |
+| `--show-config` | Read effective settings. Add `--section roles`, `paths`, `verification` or `settings` for focused output |
+| `--root PATH` | Target another project with this installation's helper |
+| `--patch JSON` | Merge requested shared values with dry run or update. Lists replace. Edit commented YAML directly to preserve comments |
+
+Example for a POSIX shell in a reviewed project:
+
+```sh
+python -B .agents/scripts/pinitrepo.py --dry-run --patch '{"models":{"default":"sol","judge":{"effort":"xhigh"}}}'
+python -B .agents/scripts/pinitrepo.py --update --patch '{"models":{"default":"sol","judge":{"effort":"xhigh"}}}'
+python -B .agents/scripts/pinitrepo.py --show-config --section roles
+```
+
+The skill can translate a request such as “pinitrepo use a single agent and
+put prompts under docs/tasks” into a patch. A second dry run should show no
+changes. The helper edits bounded sections in the first available instruction
+file and .gitignore. It leaves unrelated role files alone. Keep credentials
+out of both configuration files. The output can contain paths and command arguments.
+
+## Files and precedence
+
+Copy one of the following to `pflow.yml`, or start with the small generated file.
+Each file requires integer `version: 1`. Settings follow the
+[JSON Schema](../.agents/skills/_pflow_shared/config.schema.json).
+
+- [Minimal](examples/minimal.yml) uses compatibility defaults.
+- [Codex](examples/codex.yml) limits execution to standard.
+- [Generic single agent](examples/generic.yml) leaves model choice to the host.
+- [Advanced](examples/advanced.yml) blocks without verified independent and parallel capacity.
+- [Custom directories and checks](examples/custom.yml) assumes an existing AGENTS.md.
+
+Precedence from highest to lowest is supported invocation flags, personal
+`pflow.local.yml`, shared `pflow.yml`, host defaults and built-ins. Nested
+maps merge by key. Lists replace. Shared required review, full checks,
+existing named commands, rules, capability restrictions and execution limits
+cannot be weakened locally. Artifact paths are shared. Host permissions and
+workflow safety checks always apply. Local files are ignored after setup.
+Keep local preferences in the invoking workspace. Do not copy them into
+assignments or publish private settings to isolated reviewers.
+
+| Section | Meaning |
+| --- | --- |
+| environment | `platform` is auto, generic or codex. Auto consults PFLOW_PLATFORM and otherwise detects installed Codex profiles. This is a layout hint. Set generic explicitly when using another host in a checkout containing profiles. |
+| models | Use a default ID, an installed alias or inherit. Customize planner, orchestrator, plan_orchestrator, batch_orchestrator, executor and judge. Each role inherits the default model and its own effort. Specific orchestrators override shared orchestrator settings. |
+| capabilities | Multi-agent dispatch, parallel execution, independent context, persistence, Git worktrees and model selection accept auto, enabled (required) or disabled. |
+| execution | Choose auto, basic, standard or advanced, allow_fallback, max_concurrency and max_repairs. The existing strict protocol allows at most two repairs. |
+| paths | Prompts include plans, batches, run evidence and .pflow/wt. Runtime holds scratch, sockets' endpoint metadata and benchmark runs. Reports and lessons are distinct. Use relative paths without traversal or symlinks. Prompt and lesson roots must be space-free. |
+| rules | Relative files containing relevant project conventions. Existing higher-priority host instructions still apply. |
+| verification | Proportional or full check selection. Commands are named argument lists. Review and authorize each applicable command before execution. Required independent review blocks a self-review fallback. |
+| features | Specifications, benchmarks and lessons_learned. Disable activation without deleting existing records. |
+
+## Models and integrations
+
+The reference Codex aliases are defined in [one resolver](../.agents/skills/_pflow_shared/scripts/pflow_config.py).
+Use a shared default ID and run `--update` to refresh the three pinned profiles.
+The executor receives its model dynamically. A planner effort override replaces
+the standard complexity recommendation. `inherit` omits the parameter. The CLI
+accepts existing sol and terra worker overrides. Model selection disabled means
+use inherited settings. Host inventory and actual role creation determine availability.
+A local override never rewrites tracked profiles. Hosts unable to override pins
+need compatible shared profiles before dispatch.
+
+Codex uses native profiles. The generic integration uses [portable operations](../.agents/skills/_pflow_shared/portable.md)
+and skill text, with no vendor SDK. To add a host, map fresh creation,
+messaging, parking, reactivation and closing to its authorized tools. Preserve
+immutable assignment hashes, ownership, checkout isolation and role separation.
+Report only capabilities actually observed. Test mismatches before enabling a new host.
+No other vendor's native integration is certified.
+
+## Capability and fallback matrix
+
+| Level | Needs | If unavailable |
+| --- | --- | --- |
+| Basic | Instruction access. File changes need write access. | Return a manual handoff. Label self-review and automated checks separately. |
+| Standard | Separate fresh contexts and agents for independent review. | Use basic only if permitted. An external review can be requested. |
+| Advanced | Standard plus persistence, parallel capacity and Git worktrees. Strict execution needs Python, Git commits, local processes, sockets and validated evidence. | Schedule sequentially if possible. Block strict runs missing residency or isolation. |
+
+Auto chooses the highest supported level bounded by policy. A hosting tool
+must verify capacity, active model access and isolation before dispatch.
+No tool inventory means unknown. A configured capability cannot create support.
+The following example supplies **simulated** facts for a decision check only.
+
+```sh
+python -B .agents/scripts/pinitrepo.py --validate --role executor --observed '{"multi_agent":true,"independent_context":true,"parallel_execution":false}'
+```
+
+Repeat `--available-model ID` and `--available-effort LEVEL` for actual advertised
+choices. Unsupported model requests block dispatch. Unsupported effort can be
+omitted with a warning when allowed. A standard reviewer can produce independent
+evidence. Only the strict contracts can produce formal acceptance.
+
+## Runtime and migration
+
+Prefer an explicitly invoked virtual-environment interpreter. Worker selection
+uses an explicit path, PFLOW_PYTHON, environment.python, CODEX_WORKSPACE_PYTHON,
+the legacy .codex/python-runtime.json or the active interpreter, in that order.
+For worker preflight use the configured interpreter with this example.
+
+```sh
+python .agents/skills/peditjson/scripts/peditjson_client.py preflight --execution-kind pbench --full-run-id probe --run-folder .pbench --worktree-namespace .pbench
+```
+
+The same client accepts `start` with the actual owner coordinates. Capture the
+returned token privately in the owner process. Pass it only to the request
+client as PEDITJSON_OWNER_TOKEN. Use `request --full-run-id ID` with JSON on
+stdin and explicitly request shutdown at termination. Never log start output.
+The legacy PowerShell client remains for existing default layouts. Use Python
+for customized paths. An unavailable socket transport blocks resident writes.
+
+Unconfigured repositories retain legacy paths and optional feature access.
+New setup disables benchmarks and enables specifications only for an existing
+pflow-specs.yml or an explicit request. The spec skill preserves that file's
+specialized roots. Existing locations stay authoritative during upgrades.
+New installations keep lessons below ignored runtime storage. Only promote a
+reviewed, sanitized lesson by explicit request into a project rule. Moving
+roots does not move existing files. Finish active runs first, preserve old
+ignored directories and migrate records deliberately.
+
+New configured runs include a settings digest and role projection. Restore
+the original settings on mismatch. Never rewrite evidence to resume. Keep
+legacy runs on their original layout and role aliases. Review dry-run changes
+before upgrading. If settings are rejected, fix the indicated key, duplicate
+mapping, conflicting root or unavailable capability. Recreate missing Codex
+profiles from a full source checkout with `--root PATH --update`.

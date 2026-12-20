@@ -13,6 +13,8 @@ from refresh_skill_discovery import DEFAULT_MANIFEST, check, repo_root
 ROOT = repo_root()
 SKILLS = ROOT / ".agents/skills"
 PROFILES = ROOT / ".codex/agents"
+sys.path.insert(0, str(SKILLS / "_pflow_shared/scripts"))
+from pflow_project import CONFIG, PATHS
 REFERENCE = re.compile(
     r"(?<![\w./-])(?:\.agents/skills/|\.codex/agents/|_pflow_shared/|p\w+/|scripts/)"
     r"[\w./-]+\.(?:md|py|toml|ps1|json)\b"
@@ -21,12 +23,14 @@ LOCAL_PATH = re.compile(r"(?<![\w:])(?:[A-Za-z]:[\\/]|/(?:home|Users|workspace|m
 
 
 def check_sources():
-    for role in ("executor", "judge", "plan-orchestrator", "batch-orchestrator"):
+    native = CONFIG["environment"]["platform"] == "codex"
+    roles = ("executor", "judge", "plan-orchestrator", "batch-orchestrator")
+    for role in roles if native else ():
         profile = PROFILES / f"pflow-{role}.toml"
         if not profile.is_file():
             yield f"Missing role profile: {profile.relative_to(ROOT)}"
 
-    files = [*PROFILES.glob("*.toml"), PROFILES / "README.md", ROOT / ".codex/config.toml"]
+    files = [*PROFILES.glob("pflow-*.toml"), PROFILES / "README.md", ROOT / ".codex/config.toml"] if native else []
     files.extend(p for p in SKILLS.rglob("*") if p.suffix in {".md", ".ps1", ".py"}
                  and not {"tests", "cases", "_pflow_env"}.intersection(p.relative_to(SKILLS).parts))
     for path in files:
@@ -39,6 +43,8 @@ def check_sources():
                 yield f"{location}: possible machine-specific path"
             if path.suffix in {".toml", ".md"}:
                 for ref in REFERENCE.findall(line):
+                    if not native and ref.startswith(".codex/"):
+                        continue
                     if not any((base / ref).is_file() for base in (ROOT, SKILLS, path.parent)):
                         yield f"{location}: missing reference {ref}"
 
@@ -52,7 +58,7 @@ def check_runtime(require_powershell):
         except ImportError as exc:
             yield f"{module}: {exc}. Install requirements.txt with this interpreter."
     if not (shutil.which("pwsh") or shutil.which("powershell")):
-        message = "PowerShell unavailable for the JSON client and benchmark preflight."
+        message = "PowerShell unavailable for the optional legacy client. Python client remains available."
         if require_powershell:
             yield message
         else:
@@ -60,8 +66,9 @@ def check_runtime(require_powershell):
     if not shutil.which("git"):
         yield "Install Git to run PFlow execution workflows."
         return
-    for path in (".runtime/tmp/probe", "prompts/.pflow/wt/probe", "prompts/example/runs/probe/run.json",
-                 ".agents/skills/_pflow_env/probe.md", ".codex/python-runtime.json"):
+    for path in (PATHS["runtime"] + "/tmp/probe", PATHS["prompts"] + "/.pflow/wt/probe",
+                 PATHS["prompts"] + "/example/runs/probe/run.json", PATHS["lessons"] + "/probe.md",
+                 ".codex/python-runtime.json", "pflow.local.yml"):
         if subprocess.run(["git", "check-ignore", "-q", "--", path], cwd=ROOT).returncode:
             yield f"Git must ignore {path}. Check your checkout and .gitignore."
 

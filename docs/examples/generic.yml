@@ -1,0 +1,14 @@
+version: 1
+environment:
+  platform: generic
+models:
+  default: inherit
+capabilities:
+  multi_agent: disabled
+  model_selection: disabled
+execution:
+  level: basic
+features:
+  specifications: false
+  benchmarks: false
+  lessons_learned: false

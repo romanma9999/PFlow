@@ -6,6 +6,8 @@ argument-hint: "[--dry-run] <batch-folder>"
 
 # pcreatebatch
 
+When configured, apply the relevant sections of `_pflow_shared/portable.md`.
+
 `pcreatebatch` uniquely owns batch composition. Its inputs are prepared cohesive
 child-plan folders, `batch-source-order.yml`, and
 `independence-assessment.yml`; its output is a validated `batch-index.md`. It

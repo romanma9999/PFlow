@@ -6,6 +6,8 @@ argument-hint: "<flowspec-folder> [--source <openspec-folder>] [--dry-run] [--ap
 
 # pupdatespecs
 
+When configured, apply the relevant sections of `_pflow_shared/portable.md`. Check features.specifications before loading spec contracts.
+
 Use this skill when:
 - the user invokes `pupdatespecs` under `_pflow_shared/prompt_definition_core.md` Command Token Invocation
 - the user asks to update an existing FlowSpec folder after OpenSpec current specs, changes, or archives moved or changed

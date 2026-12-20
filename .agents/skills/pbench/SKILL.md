@@ -6,6 +6,8 @@ argument-hint: "simple|hard|extra-hard|all|compare|tune [options] [--model <sol|
 
 # pbench
 
+Apply `_pflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below. Check features.benchmarks first.
+
 Benchmark design follows
 `../_pflow_shared/testing_design_principles.md`: grade outcomes rather than
 implementation paths, separate deterministic and semantic evidence, preserve
@@ -40,7 +42,7 @@ controller envelopes. Forward the selected values to the corresponding
 controller `start`, `compare`, or `tune` invocation.
 
 Start the controller, request exactly one `next-action`, and perform
-the requested role dispatch through Codex. Controller scripts never dispatch
+the requested role dispatch through the authorized host adapter. Controller scripts never dispatch
 agents. Pass only the emitted assignment to a fresh role; never add evaluator
 references, expected routes, graders, or thresholds. Ingest the structured
 evidence file exactly as written by the assigned role; never wrap, repair, or
@@ -56,7 +58,7 @@ compatibility path. In event-driven mode, use the structured ingestion outcome
 and do not ingest the same receipt again.
 The role must use the emitted `peditjson_publication` scope and configured
 runtime to start and request the resident worker through the declared
-`peditjson_client.ps1`; `peditjson_worker.py` remains the sole protected JSON
+`peditjson_client.py`; `peditjson_worker.py` remains the sole protected JSON
 writer. Direct writes to `evidence_output_path` are invalid. Ingest only bytes
 whose controller-owned receipt matches; a pre-deadline receipt remains valid
 when dispatcher ingestion is delayed, while unreceived or replaced bytes are

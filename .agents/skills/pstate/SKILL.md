@@ -6,6 +6,8 @@ argument-hint: "validate|summarize|resume-point <run.json>"
 
 # Read-Only Execution State
 
+When configured, apply the relevant sections of `_pflow_shared/portable.md`.
+
 Use `scripts/state_semantics.py` to validate `execution_run` or `batch_run`
 state, summarize it, or identify its exact resume boundary. The projection is
 bound to source path and SHA-256 and exposes only stable lifecycle, candidate,

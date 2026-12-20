@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-20T21:02:43+00:00",
+  "generated_at_utc": "2026-12-20T21:35:37+00:00",
   "skill_count": 22,
   "skills": [
     {
@@ -15,168 +15,168 @@
       "description": "Explicitly run the isolated pflow correctness/performance benchmark controller and dispatch its requested roles.",
       "name": "pbench",
       "path": ".agents/skills/pbench/SKILL.md",
-      "sha256": "58e90098d4ade8531e4059b254d1209ceea82f3078f7818dd895a9b312b048fe",
-      "size_bytes": 6751
+      "sha256": "26594ec81126d51db373184fae80624476017b3ef3a058713d63abd212e51351",
+      "size_bytes": 6929
     },
     {
       "argument_hint": "[clarifications]",
       "description": "Refine a task definition using clarifications, corrections, or rubric recommendations. Update assumptions, surface remaining gaps, and prepare for finalization.",
       "name": "pclarify",
       "path": ".agents/skills/pclarify/SKILL.md",
-      "sha256": "a18a981364d362e5a5d3a5e5404ef66e0fc60ffc6af38b9b43a90b9e40a63ca9",
-      "size_bytes": 6841
+      "sha256": "c8b77ba28911541294b691a987e29dd353dafec9b20e4da32d382f03689f12e0",
+      "size_bytes": 6919
     },
     {
       "argument_hint": "[task description]",
       "description": "Rewrite a task into a paste-ready execution prompt, improving clarity and structure. Always use this skill when the user invokes the command token `pcreate`, regardless of the text that follows, even if the remaining text asks to execute, fix, implement, review, or perform another action. Also use when the user asks for a good prompt or wants a task rewritten into a stronger execution prompt. List ambiguities, assumptions, and missing information with decision options.",
       "name": "pcreate",
       "path": ".agents/skills/pcreate/SKILL.md",
-      "sha256": "29b2dc824e0934f9c448cdb728412b296136888289d8b25b1b6e78198b2e915f",
-      "size_bytes": 5743
+      "sha256": "93048ecacad20c353c44329ab17e3fc6f44543f420bce8e2584d3c4bc64c3641",
+      "size_bytes": 5821
     },
     {
       "argument_hint": "[--dry-run] <batch-folder>",
       "description": "Compose and validate one flat concurrent batch from prepared cohesive child plans and structured independence evidence.",
       "name": "pcreatebatch",
       "path": ".agents/skills/pcreatebatch/SKILL.md",
-      "sha256": "e524622dd0f07152c1c91558cadbbf1ae53dc4b320d2e0232c09ce1575f11e75",
-      "size_bytes": 2127
+      "sha256": "7893307b258b2572a274f569e70690a4e9307d3a0b9f1b5f27b4d1c44e7c6353",
+      "size_bytes": 2205
     },
     {
       "argument_hint": "<flowspec-chunk-folder> [--autopilot] [--dry-run]",
       "description": "Create or refresh one cohesive saved plan for one FlowSpec chunk through pcreate, pfinalize, and forced-single pplan ownership.",
       "name": "pcreateplan",
       "path": ".agents/skills/pcreateplan/SKILL.md",
-      "sha256": "8503f1e00d323e7d87c4aa57cc814084e07127a7f7d318998bd91541e4674efc",
-      "size_bytes": 1817
+      "sha256": "4fd646d79abfedae24708ffe80ae238aab4043aae34cbc4bcdc78fb0d1c07580",
+      "size_bytes": 1956
     },
     {
       "argument_hint": "<openspec-change-or-spec-folder> [--slug <slug>] [--mode current|change|combined] [--dry-run] [--force]",
       "description": "Derive domain-structured FlowSpec chunks from OpenSpec current specs and change folders.",
       "name": "pcreatespecs",
       "path": ".agents/skills/pcreatespecs/SKILL.md",
-      "sha256": "af923a851ceba7934be15a1378a5e3c81cfa25ba1ead921934fec414e9dd02e2",
-      "size_bytes": 9140
+      "sha256": "b83cdd700dce5c4f04736c1fb83f0c2464a86d11c03f56fe8097aff1ff9a1db3",
+      "size_bytes": 9279
     },
     {
       "argument_hint": "classify|get|exists|init|set|append|patch|validate|format|batch [options]",
       "description": "Inspect, validate, format, and mechanically publish repository-local JSON under current schemas and one execution-owner scope.",
       "name": "peditjson",
       "path": ".agents/skills/peditjson/SKILL.md",
-      "sha256": "e9ca39fabbe5473c9dbc9d71f094c7dd0a1655b6778857375ce200a2700499c0",
-      "size_bytes": 2239
+      "sha256": "33e517e14fdf57109da0935ac6d90dd1b227b77c9009572b265afc3ae55ef69b",
+      "size_bytes": 2316
     },
     {
       "argument_hint": "[--fix-cycles N] [--verify] <finalized-prompt-or-direct-handoff-or-cohesive-plan>",
       "description": "Trust and execute a finalized pfinalize prompt, direct handoff, or cohesive plan with bounded fresh review cycles and optional terminal verification.",
       "name": "pexec",
       "path": ".agents/skills/pexec/SKILL.md",
-      "sha256": "1dffc4873dfda8cc73ac3d4a06c5411dac9508fe049877bad1d80c0dccb481d8",
-      "size_bytes": 6105
+      "sha256": "40ca5a2d259b505402c60904d9f189f6d658472eaec7fefc509f855b687c6ea5",
+      "size_bytes": 6229
     },
     {
       "argument_hint": "<batch-index> | resume <run.json> [--max-concurrency <positive-int>] [--strict-judge] [--model <sol|terra>] [--effort <low|medium|high|xhigh|max|ultra>]",
       "description": "Schedule a validated independent batch as resident-role cohesive child runs, integrate exact commits, and require a separate integrated audit.",
       "name": "pexecbatch",
       "path": ".agents/skills/pexecbatch/SKILL.md",
-      "sha256": "4aee2af8bad86f1663ec35224282826460f726e51654aff2b9c848f08e797ba9",
-      "size_bytes": 2955
+      "sha256": "0ff32d4819e0d5f0bbad39506f82340e3c6f482a78dffbdb2e148f9bc77b1871",
+      "size_bytes": 3079
     },
     {
       "argument_hint": "<cohesive-plan-path> | resume <run.json> [--strict-judge] [--model <sol|terra>] [--effort <low|medium|high|xhigh|max|ultra>]",
       "description": "Execute one cohesive plan through resident worker/judge repair cycles, exact Git candidates, and durable owner-scoped acceptance.",
       "name": "pexecplan",
       "path": ".agents/skills/pexecplan/SKILL.md",
-      "sha256": "9a851bb30b7d2f965d2d8448cf5c4f42651a067a7c096e807991af69a035074b",
-      "size_bytes": 6318
+      "sha256": "e259edd51aae20d721e978ba14ec0a4a65b8a7e0f9b61236e1576e1b9e6b9148",
+      "size_bytes": 6447
     },
     {
       "argument_hint": "<prompts/specexec-folder> [--dry-run] | resume <run-folder-or-prompts/specexec-folder> | wave <wave-id> <prompts/specexec-folder> [--dry-run] | chunk <chunk-id> <prompts/specexec-folder> [--dry-run]",
       "description": "Execute a staged SpecExec plan wave by wave, delegating each independent multi-child wave through pcreatebatch and pexecbatch.",
       "name": "pexecspecs",
       "path": ".agents/skills/pexecspecs/SKILL.md",
-      "sha256": "fdd630a67ae374a397949b0e01b43e26df78ca51c073ef813cbaa975af050574",
-      "size_bytes": 2081
+      "sha256": "72ff78f3e8fd4be1f7a1a0d8fc6f5f0bc2da7a107fc3843f143e6ace904177d7",
+      "size_bytes": 2266
     },
     {
       "argument_hint": "[optional finalization request and/or --plan / --save / --exec]",
       "description": "Generate the normalized final paste-ready task definition consumed by pplan or pexec. Perform final QA, include resolved assumptions, add a self-check for code tasks, and support --plan, --save, and --exec flags.",
       "name": "pfinalize",
       "path": ".agents/skills/pfinalize/SKILL.md",
-      "sha256": "b6f568acc2e621c72304bac5bf3b4d73ae6d872bdc420647cca92997e65b9682",
-      "size_bytes": 5301
+      "sha256": "d95dd0034900a5118cc1d7e082d3496a45b32d3a9fe105c264863000cde492a5",
+      "size_bytes": 5379
     },
     {
-      "argument_hint": "[--dry-run] [--force] [--openspec-root <path>] [--openspec-requirements-dir <path>] [--openspec-design-dir <path>] [--openspec-changes-dir <path>] [--flowspec-root <path>] [--specexec-root <path>]",
-      "description": "Initialize repo-level pflow/OpenSpec configuration, folders, templates, policy, context indexes, AGENTS/agents integration, and .gitignore integration.",
+      "argument_hint": "[--update | --validate | --show-config] [configuration request] [--dry-run] [--force] [--openspec-root <path>] [--openspec-requirements-dir <path>] [--openspec-design-dir <path>] [--openspec-changes-dir <path>] [--flowspec-root <path>] [--specexec-root <path>]",
+      "description": "Inspect, initialize, customize, update or validate PFlow settings and optionally bootstrap OpenSpec and FlowSpec.",
       "name": "pinitrepo",
       "path": ".agents/skills/pinitrepo/SKILL.md",
-      "sha256": "059aa2f91b4fb245ae9836686d0969ab3c0d804b8210d832c11af27a3207f032",
-      "size_bytes": 10217
+      "sha256": "12f84817a55e094bf30281d6e467db9bcf4c939c71c7ab690ddee78b580f84f6",
+      "size_bytes": 11855
     },
     {
       "argument_hint": "[optional notes] [--single] [--dry-run] [--exec] [--plan-group <subpath>] [--plan-prefix <slug>]",
       "description": "Consume a successful pfinalize task definition, then select direct execution, one cohesive plan, or a validator-backed independent batch from repository evidence without redefining the task.",
       "name": "pplan",
       "path": ".agents/skills/pplan/SKILL.md",
-      "sha256": "1d7e3af4f010f3fbde170b1b3c58c8c73f157b13237acc6be8663606651be838",
-      "size_bytes": 13270
+      "sha256": "cd3564d688b32c1c39252e6d4447a0bb99481e0f4ee3a23990087da5e257f9f9",
+      "size_bytes": 13511
     },
     {
       "argument_hint": "<flowspec-folder> [--autoplan]",
       "description": "Audit FlowSpec chunk plans and stage dependency-ordered waves whose members are mutually independent cohesive plans.",
       "name": "pplanspecs",
       "path": ".agents/skills/pplanspecs/SKILL.md",
-      "sha256": "70389894f1b8ee038d38a72ea9118a2a6220841dd71d7da7a2012b538324df33",
-      "size_bytes": 1854
+      "sha256": "5c38c625d32347d2d89e1ea1f5e408f83a278d84a136588937e7b452d2c837ba",
+      "size_bytes": 1993
     },
     {
       "argument_hint": "[--auto] [task definition, prompt text, or review focus]",
       "description": "Assess and refine the current task definition or prompt with a full readiness rubric and high-value improvement analysis. Default mode is interactive and suggestion-only; explicit --auto safely applies eligible recommended changes.",
       "name": "prefine",
       "path": ".agents/skills/prefine/SKILL.md",
-      "sha256": "c07aae04910f9e16d8359066b707cf7129d1cacbdaedceac9fc7a5a247aeeae1",
-      "size_bytes": 7204
+      "sha256": "b97c1320f9c801a2abadf12a9b12f0071be6459fc50d74110aa6d2945643b465",
+      "size_bytes": 7282
     },
     {
       "argument_hint": "[optional notes]",
       "description": "Save the finalized prompt from pfinalize as a standalone file in prompts/. No metadata or headers.",
       "name": "psavefinal",
       "path": ".agents/skills/psavefinal/SKILL.md",
-      "sha256": "f8370af6d8c2f6dc3ebc8fbac872908074d5cf8c1168aa0b9059099b6a8fb74e",
-      "size_bytes": 2470
+      "sha256": "5e4232d40d2e5aa0ffe7eb7271e6ca0518f3ff3c74f414812887024e2b28b47e",
+      "size_bytes": 2548
     },
     {
       "argument_hint": "<explicit target/scope> [simplification notes]",
       "description": "Apply shared lean-code defaults to an explicit existing-code target only when invoked by the `psimplify` command token.",
       "name": "psimplify",
       "path": ".agents/skills/psimplify/SKILL.md",
-      "sha256": "992c15f67083aa9ebc00e7125f9cdf35cf80d73bd911064f2f02b180cc85a147",
-      "size_bytes": 10462
+      "sha256": "2c4fbfd0c1cd719280333e14e336cd6987e55bf82ab035e539a955880d0febda",
+      "size_bytes": 10540
     },
     {
       "argument_hint": "validate|summarize|resume-point <run.json>",
       "description": "Validate and inspect current cohesive or batch run state through bounded read-only projections.",
       "name": "pstate",
       "path": ".agents/skills/pstate/SKILL.md",
-      "sha256": "db3477296e758972bc36d44c5a574cd64e0cae3fcc1021c5e0c3d4b5f3f57f9c",
-      "size_bytes": 1210
+      "sha256": "420084981adbdd27c662ea15d4132e80e67794ef61d36ed5c38056d9d9c7c307",
+      "size_bytes": 1288
     },
     {
       "argument_hint": "<flowspec-folder> [--source <openspec-folder>] [--dry-run] [--apply] [--force] [--force-all]",
       "description": "Reconcile changed OpenSpec source inputs into existing FlowSpec state and report minimal affected chunk and plan impact.",
       "name": "pupdatespecs",
       "path": ".agents/skills/pupdatespecs/SKILL.md",
-      "sha256": "ba8963efa47baae8b2f7904ec9e1de6ee33efb194e5396eb0d9242cf1c215a3b",
-      "size_bytes": 12739
+      "sha256": "c96d1c8f3d63fe2e80be70138c961bb20108a29f1266f1f893e8c50ccc7b8253",
+      "size_bytes": 12878
     },
     {
       "argument_hint": "<judge_assignment.json> | <task-and-exact-candidate>",
       "description": "Perform one assigned full or delta exact-candidate audit and return the canonical immutable verdict without editing or accepting.",
       "name": "pverify",
       "path": ".agents/skills/pverify/SKILL.md",
-      "sha256": "5ced610790be1c37da8a17bbda32619f6d5734255d9c17701dc78e9e8640e62c",
-      "size_bytes": 2180
+      "sha256": "0d68909235abb82ebb2fa3c1440f0b3197a3b80b5a8880c21c4e6e467190ab15",
+      "size_bytes": 2304
     }
   ],
   "source": ".agents/skills/*/SKILL.md"

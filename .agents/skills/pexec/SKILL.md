@@ -6,6 +6,8 @@ argument-hint: "[--fix-cycles N] [--verify] <finalized-prompt-or-direct-handoff-
 
 # Direct Execution
 
+Apply `_pflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below.
+
 Use this skill only when explicitly invoked. It is a lightweight, non-durable
 implementation surface: implement the task, run development checks, perform
 bounded fresh-agent review/fix cycles, and return direct evidence. Plain

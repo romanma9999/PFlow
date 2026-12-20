@@ -444,8 +444,6 @@ class ControllerMachineryTests(unittest.TestCase):
         self.assertEqual(64, len(preflight["identity_sha256"]))
 
     def test_peditjson_preflight_uses_real_client_without_starting_worker(self) -> None:
-        if not (shutil.which("pwsh") or shutil.which("powershell")):
-            self.skipTest("PowerShell is unavailable")
         task_key = f"fixture-preflight-{uuid.uuid4().hex}"
         result = controller.peditjson_runtime_preflight(
             controller.REPO_ROOT,
@@ -543,7 +541,7 @@ class ControllerMachineryTests(unittest.TestCase):
             self.assertEqual(5, action["evidence_contract_version"])
             publication = action["peditjson_publication"]
             self.assertEqual("pbench", publication["execution_kind"])
-            self.assertEqual(".agents/skills/peditjson/scripts/peditjson_client.ps1", publication["client_path"])
+            self.assertEqual(".agents/skills/peditjson/scripts/peditjson_client.py", publication["client_path"])
             self.assertEqual(".pbench/dispatch-evidence-planning.json", publication["target"])
             assignment = controller.safe_join(
                 controller.REPO_ROOT,

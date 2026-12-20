@@ -12,3 +12,5 @@ __pycache__/
 /prompts/**/runs/
 /.agents/skills/_pflow_env/*.md
 /.pbench/dispatch-*.json
+
+/pflow.local.yml

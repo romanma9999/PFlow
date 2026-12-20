@@ -6,6 +6,8 @@ argument-hint: "<prompts/specexec-folder> [--dry-run] | resume <run-folder-or-pr
 
 # pexecspecs
 
+Apply `_pflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below. Check features.specifications before loading spec contracts.
+
 `pexecspecs` uniquely owns ordered SpecExec wave execution. Its inputs are a
 staged SpecExec plan and wave artifacts; its outputs are wave/run evidence,
 coverage, and archive-readiness status. It writes SpecExec run artifacts, but

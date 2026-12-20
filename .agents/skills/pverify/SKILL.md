@@ -6,6 +6,8 @@ argument-hint: "<judge_assignment.json> | <task-and-exact-candidate>"
 
 # Exact-Candidate Verification
 
+Apply `_pflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below.
+
 Apply `../_pflow_shared/testing_design_principles.md`: preserve independent
 semantic review while reusing valid mechanically bound deterministic evidence.
 

@@ -21,8 +21,7 @@ caches target documents or workflow decisions and has no idle expiry while its
 owner remains active.
 
 Startup requires an explicitly resolved compatible Python executable supplied
-by bundled workspace configuration, `CODEX_WORKSPACE_PYTHON`, or validated
-`.codex/python-runtime.json`. Required modules are checked before worker or run
+by explicit selection, `PFLOW_PYTHON`, environment.python, the legacy Codex environment or runtime file, or the active interpreter. Required modules are checked before worker or run
 state is created. Selection from an unqualified `python` command is forbidden.
 
 The worker is immutably bound to repository, execution kind, full run ID, run

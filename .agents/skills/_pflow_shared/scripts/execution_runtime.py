@@ -14,6 +14,8 @@ from jsonschema import FormatChecker
 from jsonschema.validators import validator_for
 from referencing import Registry, Resource
 
+from pflow_config import ALIASES, execution_settings
+from pflow_project import CONFIG, PATHS, WORKTREES, bind_schema
 from pflow_timestamp import TimestampError, parse_timestamp
 
 
@@ -45,11 +47,11 @@ FORBIDDEN_JUDGE_INPUT_KEYS = {
     "commit_message",
 }
 FORBIDDEN_ROLE_KEYS = {"owner_token", "run_state", "workflow_state"}
-PAIN_STORE_RELATIVE = ".agents/skills/_pflow_env"
+PAIN_STORE_RELATIVE = PATHS["lessons"]
 PAIN_EVENT_TYPE = "pain_file_created"
 PAIN_EVENT_SUMMARY = "Pain file created"
 PAIN_EVENT_PATH = re.compile(
-    r"^\.agents/skills/_pflow_env/[A-Za-z0-9][A-Za-z0-9._-]*\.md$"
+    re.escape(PAIN_STORE_RELATIVE) + r"/[A-Za-z0-9][A-Za-z0-9._-]*\.md$"
 )
 EXECUTOR_PAIN_ROLES = {"worker", "review_worker"}
 JUDGE_PAIN_ROLES = {
@@ -60,19 +62,18 @@ JUDGE_PAIN_ROLES = {
     "reconstructed_judge",
     "terminal_verifier",
 }
-DEFAULT_WORKER_MODEL = "sol"
-DEFAULT_WORKER_EFFORT = "medium"
-WORKER_MODEL_ALIASES = {
-    "sol": "gpt-6.2-sol",
-    "terra": "gpt-5.6-terra",
-}
+_EXECUTOR = CONFIG["roles"]["executor"]
+WORKER_MODEL_ALIASES = dict(ALIASES)
+DEFAULT_WORKER_MODEL = next((k for k, v in ALIASES.items() if v == _EXECUTOR["model"]), _EXECUTOR["model"])
+WORKER_MODEL_ALIASES.setdefault(DEFAULT_WORKER_MODEL, _EXECUTOR["model"])
+DEFAULT_WORKER_EFFORT = _EXECUTOR["effort"]
 WORKER_REASONING_EFFORTS = (
     "low",
     "medium",
     "high",
     "xhigh",
     "max",
-    "ultra",
+    "ultra", "inherit",
 )
 _WORKER_SETTING_OMITTED = object()
 
@@ -177,7 +178,7 @@ class SchemaStore:
         documents: dict[str, dict[str, Any]] = {}
         registry = Registry()
         for path in sorted(self.schema_root.glob("*.schema.json")):
-            document = read_json(path)
+            document = bind_schema(read_json(path))
             schema_id = document.get("$id")
             if not isinstance(schema_id, str) or not schema_id:
                 raise ExecutionValidationError(f"Schema lacks $id: {path}")
@@ -308,7 +309,7 @@ def resolve_pain_store_path(main_workspace: Path) -> Path:
     contract = workspace / ".agents/skills/_pflow_shared/pain_store_contract.md"
     if not contract.is_file():
         raise ExecutionValidationError("The canonical pain-store contract is unavailable")
-    expected_parent = (workspace / ".agents/skills").resolve()
+    expected_parent = (workspace / PAIN_STORE_RELATIVE).parent
     store = (workspace / PAIN_STORE_RELATIVE).resolve()
     if store.parent != expected_parent:
         raise ExecutionValidationError("Canonical pain store escapes the main workspace")
@@ -325,6 +326,8 @@ def pain_store_launch_context(
         return {}
     if role not in EXECUTOR_PAIN_ROLES:
         raise ExecutionValidationError(f"Unsupported pain-store launch role: {role}")
+    if not CONFIG["features"]["lessons_learned"]:
+        return {}
     if pain_store_path is None:
         raise ExecutionValidationError("Executor dispatch requires PAIN_STORE_PATH")
     store = _validated_pain_store_path(pain_store_path)
@@ -336,7 +339,7 @@ def _validated_pain_store_path(pain_store_path: Path) -> Path:
     if not store.is_absolute():
         raise ExecutionValidationError("PAIN_STORE_PATH must be absolute out-of-band context")
     store = store.resolve()
-    if tuple(store.parts[-3:]) != (".agents", "skills", "_pflow_env"):
+    if store.parts[-len(Path(PAIN_STORE_RELATIVE).parts):] != Path(PAIN_STORE_RELATIVE).parts:
         raise ExecutionValidationError("PAIN_STORE_PATH is not the canonical pflow store")
     return store
 
@@ -375,6 +378,8 @@ def create_pain_record(
 ) -> dict[str, Any]:
     """Create one final exclusive pain file and return its path-only event."""
     store = _validated_pain_store_path(pain_store_path)
+    if not CONFIG["features"]["lessons_learned"]:
+        raise PainStoreWriteError("Lessons are disabled")
     if status not in {"solved", "unresolved"}:
         raise ExecutionValidationError("Pain status must be solved or unresolved")
     title_line = _pain_line(title, "Pain title", limit=120)
@@ -533,6 +538,8 @@ def worker_runtime_config(
     """Validate and resolve worker-only runtime settings before dispatch."""
     model = DEFAULT_WORKER_MODEL if worker_model is _WORKER_SETTING_OMITTED else worker_model
     effort = DEFAULT_WORKER_EFFORT if worker_effort is _WORKER_SETTING_OMITTED else worker_effort
+    if CONFIG["capabilities"]["model_selection"] == "disabled" and (model != "inherit" or effort != "inherit"):
+        raise ExecutionValidationError("Worker model selection is disabled")
     if not isinstance(model, str) or model not in WORKER_MODEL_ALIASES:
         supported = ", ".join(WORKER_MODEL_ALIASES)
         raise ExecutionValidationError(
@@ -620,9 +627,11 @@ def parse_worker_runtime_invocation(
 
 def effective_worker_runtime(state: dict[str, Any]) -> dict[str, str]:
     """Read worker runtime settings with the intentional legacy defaults."""
+    if "settings" in state and state["settings"] != execution_settings(CONFIG):
+        raise ExecutionValidationError("Settings changed since execution began. Restore the original configuration.")
     return worker_runtime_config(
-        state["worker_model"] if "worker_model" in state else DEFAULT_WORKER_MODEL,
-        state["worker_effort"] if "worker_effort" in state else DEFAULT_WORKER_EFFORT,
+        state.get("worker_model", "sol"),
+        state.get("worker_effort", "medium"),
     )
 
 
@@ -652,12 +661,13 @@ def resolve_resume_worker_runtime(
 def worker_spawn_parameters(state: dict[str, Any]) -> dict[str, str]:
     """Project the zero-history runtime arguments for creation or reconstruction."""
     effective = effective_worker_runtime(state)
-    return {
+    params = {
         "agent_type": "pflow_executor",
         "fork_turns": "none",
         "model": effective["worker_runtime_model"],
         "reasoning_effort": effective["worker_effort"],
     }
+    return {k: v for k, v in params.items() if v != "inherit"}
 
 
 def judge_verdict_payload(result: dict[str, Any]) -> dict[str, Any] | None:
@@ -770,17 +780,18 @@ def _require_unique_ids(items: list[dict[str, Any]], label: str) -> None:
 
 def _expected_role_path(run_id: str, role: str) -> str:
     short_id = hashlib.sha256(run_id.encode("utf-8")).hexdigest()[:16]
-    return f"prompts/.pflow/wt/{short_id}/{role}"
+    return f"{WORKTREES}/{short_id}/{role}"
 
 
 def _validate_run_folder(run_folder: str, run_id: str) -> None:
-    parts = run_folder.split("/")
+    prefix = PATHS["prompts"] + "/"
+    parts = run_folder.removeprefix(prefix).split("/")
     if (
-        len(parts) != 4
-        or parts[0] != "prompts"
-        or not parts[1]
-        or parts[2] != "runs"
-        or parts[3] != run_id
+        not run_folder.startswith(prefix)
+        or len(parts) != 3
+        or not parts[0]
+        or parts[1] != "runs"
+        or parts[2] != run_id
     ):
         raise ExecutionValidationError("Run folder does not match the full run ID")
 
@@ -1723,7 +1734,7 @@ def validate_execution_run(
         raise ExecutionValidationError("Direct pexec results are non-accepting")
     _validate_run_folder(run["run_folder"], run["run_id"])
     short_id = hashlib.sha256(run["run_id"].encode("utf-8")).hexdigest()[:16]
-    expected_root = f"prompts/.pflow/wt/{short_id}"
+    expected_root = f"{WORKTREES}/{short_id}"
     if run["worktree_root"] != expected_root:
         raise ExecutionValidationError("Worktree namespace does not match the full run ID")
     if run["implementation"]["path"] != f"{expected_root}/impl":
@@ -1744,6 +1755,8 @@ def validate_execution_run(
     retries = run["retry_accounting"]
     if retries["infrastructure_retries"] > retries["infrastructure_retry_limit"]:
         raise ExecutionValidationError("Infrastructure retry budget exceeded")
+    if retries["semantic_repair_limit"] > CONFIG["execution"]["max_repairs"] and "settings" in run:
+        raise ExecutionValidationError("Repair budget exceeds configured limit")
     if retries["semantic_repairs"] > retries["semantic_repair_limit"]:
         raise ExecutionValidationError("Semantic repair budget exceeded")
     if retries["semantic_repairs"] != max(0, run["candidate_attempt"] - 1):
@@ -1839,14 +1852,18 @@ def validate_batch_run(batch: dict[str, Any], *, repo_root: Path | None = None) 
     validate_schema(batch, "batch_run")
     strict_judge = effective_strict_judge(batch)
     batch_worker_runtime = effective_worker_runtime(batch)
+    if "settings" in batch and batch["concurrency"]["planned"] > CONFIG["execution"]["max_concurrency"]:
+        raise ExecutionValidationError("Batch exceeds configured concurrency")
     _validate_run_folder(batch["run_folder"], batch["batch_run_id"])
     short_id = hashlib.sha256(batch["batch_run_id"].encode("utf-8")).hexdigest()[:16]
-    if batch["worktree_root"] != f"prompts/.pflow/wt/{short_id}":
+    if batch["worktree_root"] != f"{WORKTREES}/{short_id}":
         raise ExecutionValidationError("Batch worktree namespace does not match the full run ID")
     caps = batch["concurrency"]
     retries = batch["retry_accounting"]
     if retries["infrastructure_retries"] > retries["infrastructure_retry_limit"]:
         raise ExecutionValidationError("Batch infrastructure retry budget exceeded")
+    if retries["semantic_repair_limit"] > CONFIG["execution"]["max_repairs"] and "settings" in batch:
+        raise ExecutionValidationError("Repair budget exceeds configured limit")
     if retries["semantic_repairs"] > retries["semantic_repair_limit"]:
         raise ExecutionValidationError("Batch semantic repair budget exceeded")
     if caps["effective"] != min(

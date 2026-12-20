@@ -18,6 +18,7 @@ SHARED_SCRIPTS = SCRIPT_DIR.parents[1] / "_pflow_shared" / "scripts"
 if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
 
+from pflow_project import PATHS
 from execution_runtime import (  # noqa: E402
     DEFAULT_SCHEMA_STORE,
     ExecutionValidationError,
@@ -116,6 +117,9 @@ def _load_registry(repo_root: Path) -> dict[str, Any]:
 
 
 def classify_path(repo_root: Path, relative: str) -> Classification:
+    prefix = PATHS["prompts"] + "/"
+    if relative.startswith(prefix):
+        relative = "prompts/" + relative[len(prefix):]
     registry = _load_registry(repo_root)
     entries = sorted(registry["entries"], key=lambda item: int(item.get("priority", 100)))
     for entry in entries:

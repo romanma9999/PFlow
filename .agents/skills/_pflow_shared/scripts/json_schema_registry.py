@@ -8,6 +8,7 @@ from typing import Any
 from jsonschema.validators import validator_for
 from referencing import Registry, Resource
 
+from pflow_project import bind_schema
 from execution_runtime import (
     DEFAULT_SCHEMA_STORE,
     ExecutionValidationError,
@@ -26,7 +27,7 @@ def build_registry(schema_root: Path) -> Registry:
         if not paths:
             raise SchemaRegistryError(f"No schemas found under {schema_root}")
         for path in paths:
-            document = json.loads(path.read_text(encoding="utf-8"))
+            document = bind_schema(json.loads(path.read_text(encoding="utf-8")))
             schema_id = document.get("$id")
             if not isinstance(schema_id, str) or not schema_id:
                 raise SchemaRegistryError(f"Schema lacks $id: {path}")
@@ -45,7 +46,7 @@ def build_validator(
     format_checker: Any | None = None,
 ) -> Any:
     try:
-        document = json.loads(schema_path.read_text(encoding="utf-8"))
+        document = bind_schema(json.loads(schema_path.read_text(encoding="utf-8")))
         root = schema_root or schema_path.parent
         registry = build_registry(root)
         validator_class = validator_for(document)

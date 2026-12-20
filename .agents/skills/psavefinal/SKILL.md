@@ -6,6 +6,8 @@ argument-hint: "[optional notes]"
 
 # psavefinal
 
+When configured, apply the relevant sections of `_pflow_shared/portable.md`.
+
 Use this skill when:
 - the user invokes `psavefinal` under `_pflow_shared/prompt_definition_core.md` Command Token Invocation
 - the user asks to save the finalized prompt to a file

@@ -31,6 +31,7 @@ SHARED_SCRIPTS = Path(__file__).resolve().parents[2] / "_pflow_shared/scripts"
 if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
 
+from pflow_project import CONFIG, PATHS
 from execution_runtime import WORKER_MODEL_ALIASES, WORKER_REASONING_EFFORTS
 
 from benchlib import (
@@ -210,12 +211,11 @@ def peditjson_runtime_preflight(
     task_key: str,
 ) -> dict[str, Any]:
     executable = runtime.get("executable")
-    client = repository / ".agents/skills/peditjson/scripts/peditjson_client.ps1"
-    shell = shutil.which("pwsh") or shutil.which("powershell")
+    client = repository / ".agents/skills/peditjson/scripts/peditjson_client.py"
     full_run_id = f"pbench-preflight-{hashlib.sha256(task_key.encode('utf-8')).hexdigest()[:24]}"
     base = {
         "kind": "peditjson_runtime_preflight",
-        "source": ".agents/skills/peditjson/scripts/peditjson_client.ps1",
+        "source": ".agents/skills/peditjson/scripts/peditjson_client.py",
         "python_executable": executable,
         "task_key": task_key,
         "execution_kind": "pbench",
@@ -230,30 +230,10 @@ def peditjson_runtime_preflight(
         payload = {**base, "ok": False, "reason": f"peditjson client is missing: {_relative(client)}"}
         payload["identity_sha256"] = digest_value(payload)
         return payload
-    if not shell:
-        payload = {**base, "ok": False, "reason": "PowerShell is unavailable for peditjson runtime preflight"}
-        payload["identity_sha256"] = digest_value(payload)
-        return payload
-    command = [
-        shell,
-        "-NoProfile",
-        "-File",
-        str(client),
-        "-Action",
-        "preflight",
-        "-RepoRoot",
-        str(repository),
-        "-ExecutionKind",
-        "pbench",
-        "-FullRunId",
-        full_run_id,
-        "-RunFolder",
-        ".pbench",
-        "-WorktreeNamespace",
-        ".pbench",
-        "-PythonExecutable",
-        executable,
-    ]
+    command = [executable, str(client), "preflight", "--repo-root", str(repository),
+               "--execution-kind", "pbench", "--full-run-id", full_run_id,
+               "--run-folder", ".pbench", "--worktree-namespace", ".pbench",
+               "--python-executable", executable]
     try:
         completed = subprocess.run(
             command,
@@ -308,6 +288,11 @@ def prepare_case_repository(
     suite_root = _suite_snapshot(run_root)
     copy_tree(safe_join(suite_root, case["seed"]["path"]), repository)
     copy_tree(_candidate_snapshot(candidate), repository)
+    # Transfer only the role selections needed by the isolated candidate.
+    candidate_models = {role: dict(setting) for role, setting in CONFIG["roles"].items()}
+    if CONFIG["planner_effort_override"] is None:
+        candidate_models["planner"].pop("effort")
+    write_json(repository / "pflow.yml", {"version": 1, "models": candidate_models})
     public = repository / ".pbench"
     public.mkdir(parents=True)
     prompt_source = safe_join(suite_root, case["prompt"]["path"])
@@ -367,7 +352,7 @@ def _configuration_records(
         for role, setting in configuration["roles"].items():
             if role not in suite["role_envelopes"]:
                 unsupported.append(f"unsupported role envelope: {role}")
-            if setting["model"] not in suite["supported_models"]:
+            if setting["model"] not in suite["supported_models"] and setting["model"] not in {r["model"] for r in CONFIG["roles"].values()}:
                 unsupported.append(f"unsupported model for {role}: {setting['model']}")
             if setting["effort"] not in suite["supported_efforts"]:
                 unsupported.append(f"unsupported effort for {role}: {setting['effort']}")
@@ -1189,7 +1174,7 @@ def next_action(run_root: Path, state: dict[str, Any]) -> dict[str, Any]:
         "run_folder": ".pbench",
         "worktree_namespace": ".pbench",
         "runtime_configuration": ".codex/python-runtime.json",
-        "client_path": ".agents/skills/peditjson/scripts/peditjson_client.ps1",
+        "client_path": ".agents/skills/peditjson/scripts/peditjson_client.py",
         "worker_path": ".agents/skills/peditjson/scripts/peditjson_worker.py",
         "assignment_path": f".pbench/dispatch-assignment-{action['phase']}.json",
         "target": action["evidence_output_path"],
@@ -2348,6 +2333,10 @@ def _override_configuration(base: dict[str, Any], args: argparse.Namespace) -> d
                 setting["model"] = WORKER_MODEL_ALIASES[model_alias]
             if effort is not None:
                 setting["effort"] = effort
+    limits = CONFIG["execution"]
+    configuration["max_concurrency"] = min(configuration["max_concurrency"], limits["max_concurrency"])
+    params = configuration["execution_parameters"]
+    params["semantic_repair_limit"] = min(params["semantic_repair_limit"], limits["max_repairs"])
     return configuration
 
 
@@ -2429,7 +2418,14 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         suite = load_json(BENCH_ROOT / "suite.json")
         baseline = load_json(BENCH_ROOT / suite["baseline_profile"])
+        if args.command in ("start", "compare", "tune") and not CONFIG["features"]["benchmarks"]:
+            raise BenchError("Enable features.benchmarks in pflow.yml before starting benchmarks")
         if args.command == "start":
+            for role, source in (("planner_controller", "planner"), ("direct_executor", "executor"),
+                                 ("implementation_worker", "executor"), ("judge", "judge"),
+                                 ("cohesive_plan_orchestrator", "plan_orchestrator"),
+                                 ("batch_orchestrator", "batch_orchestrator")):
+                baseline["roles"][role] = dict(CONFIG["roles"][source])
             configuration = _override_configuration(baseline, args)
             levels = list(LEVELS) if args.level == "all" else [args.level]
             run_root = _build_run(

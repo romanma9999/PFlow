@@ -32,7 +32,7 @@ When evidence is ambiguous, score conservatively and lower confidence.
 Confidence is `high`, `medium`, or `low` based on how much direct evidence
 supports the axes.
 
-Use GPT-6.2-sol with these minimum recommendations:
+Use the resolved planner model. Unless the planner effort is configured, use these recommendations:
 
 | Complexity | Reasoning effort |
 | ---------- | ---------------- |

@@ -6,6 +6,8 @@ argument-hint: "[--auto] [task definition, prompt text, or review focus]"
 
 # prefine
 
+When configured, apply the relevant sections of `_pflow_shared/portable.md`.
+
 Use this skill only when the first routed command token is `prefine` under
 `_pflow_shared/prompt_definition_core.md` Command Token Invocation.
 

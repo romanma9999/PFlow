@@ -8,9 +8,14 @@ import re
 import shutil
 import subprocess
 import uuid
+import sys
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Iterable
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "_pflow_shared/scripts"))
+from pflow_project import PATHS, WORKTREES
 
 
 class WorktreeLifecycleError(RuntimeError):
@@ -24,7 +29,7 @@ def short_run_key(full_run_id: str) -> str:
 
 
 def central_root(full_run_id: str) -> str:
-    return f"prompts/.pflow/wt/{short_run_key(full_run_id)}"
+    return f"{WORKTREES}/{short_run_key(full_run_id)}"
 
 
 def worktree_layout(full_run_id: str) -> dict[str, str]:
@@ -163,9 +168,11 @@ def stage_role_assignment(
     except ValueError as exc:
         raise WorktreeLifecycleError("Authoritative assignment must be inside the assigned repository") from exc
     validate_relative_transport_path(source_relative)
-    parts = PurePosixPath(source_relative).parts
-    expected_parts = ("prompts", parts[1] if len(parts) > 1 else "", "runs", full_run_id, "assignments", f"{dispatch_id}.json")
-    if len(parts) != 6 or parts != expected_parts:
+    prefix = PATHS["prompts"] + "/"
+    parts = source_relative.removeprefix(prefix).split("/")
+    if not source_relative.startswith(prefix) or len(parts) != 5 or parts[1:] != [
+        "runs", full_run_id, "assignments", f"{dispatch_id}.json"
+    ]:
         raise WorktreeLifecycleError(
             "Authoritative assignment must use prompts/<group>/runs/<run-id>/assignments/<dispatch-id>.json"
         )

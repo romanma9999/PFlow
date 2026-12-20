@@ -6,7 +6,7 @@ load_tier: workflow_on_demand
 
 # Plan Path Contract
 
-All planning artifacts stay under repository-local `prompts/`.
+All planning artifacts stay under the resolved repository-local paths.prompts. The examples use the default `prompts/`.
 
 ## Cohesive plan
 

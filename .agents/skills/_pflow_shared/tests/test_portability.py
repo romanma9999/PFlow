@@ -1,0 +1,238 @@
+"""Regression checks use synthetic projects and no live model calls."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+import unittest
+
+ROOT = Path(__file__).resolve().parents[4]
+SKILLS = ROOT / ".agents/skills"
+sys.path.insert(0, str(SKILLS / "_pflow_shared/scripts"))
+from pflow_config import CAPS, role_settings, execution_settings, negotiate, resolve
+from execution_runtime import ExecutionValidationError, effective_worker_runtime, CONFIG
+
+
+class PortableTests(unittest.TestCase):
+    def setUp(self):
+        scratch = ROOT / ".runtime/tmp"
+        scratch.mkdir(parents=True, exist_ok=True)
+        directory = tempfile.TemporaryDirectory(prefix="portable project ", dir=scratch)
+        self.addCleanup(directory.cleanup)
+        self.repo = Path(directory.name).resolve()
+        subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
+
+    def write(self, name, body):
+        path = self.repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body, encoding="utf-8")
+
+    def setup_command(self, *args):
+        return json.loads(subprocess.check_output(
+            [sys.executable, "-B", str(ROOT / ".agents/scripts/pinitrepo.py"), *args],
+            cwd=self.repo, text=True))
+
+    def test_empty_dry_run_and_idempotent_setup(self):
+        self.assertIn("pflow.yml", self.setup_command("--dry-run")["changes"])
+        self.assertEqual([".git"], os.listdir(self.repo))
+        self.setup_command()
+        self.assertFalse((self.repo / "specs").exists())
+        self.assertFalse((self.repo / ".codex").exists())
+        self.assertFalse(self.setup_command("--update")["changes"])
+        before = {p: p.read_bytes() for p in self.repo.iterdir() if p.is_file()}
+        self.setup_command("--validate")
+        self.assertEqual("inherit", self.setup_command("--show-config")["roles"]["judge"]["model"])
+        self.assertEqual(before, {p: p.read_bytes() for p in self.repo.iterdir() if p.is_file()})
+
+    def test_mixed_project_no_implicit_command_execution(self):
+        self.write("AGENTS.md", "Host instructions\n")
+        self.write(".gitignore", "*.scratch\n")
+        self.write("src/lib.py", "")
+        self.write("src/ui.ts", "")
+        self.write("package.json", '{"scripts":{"test":"touch unsafe"}}')
+        self.write("pyproject.toml", "[tool.ruff]\n")
+        info = self.setup_command()["discovery"]
+        self.assertEqual([".py", ".ts"], info["languages"])
+        self.assertEqual({"lint", "test", "test_python"}, set(info["suggested_commands"]))
+        self.assertFalse((self.repo / "unsafe").exists())
+        for name, prefix in (("AGENTS.md", "Host instructions"), (".gitignore", "*.scratch")):
+            self.assertTrue((self.repo / name).read_text().startswith(prefix))
+        self.assertIn("AGENTS.md", resolve(self.repo)["rules"])
+
+    def test_model_inheritance_and_local_overrides(self):
+        self.write("pflow.yml", "version: 1\nmodels: {default: primary, orchestrator: {effort: low}}")
+        self.write("pflow.local.yml", "version: 1\nmodels: {executor: {model: cheap}}")
+        roles = resolve(self.repo, overrides={"version": 1, "models": {"executor": {"effort": "high"}}})["roles"]
+        self.assertEqual({"model": "cheap", "effort": "high"}, roles["executor"])
+        self.assertEqual("primary", roles["judge"]["model"])
+        self.assertEqual("low", roles["batch_orchestrator"]["effort"])
+
+    def test_codex_generation_and_update(self):
+        self.write("pflow.local.yml", "version: 1\nmodels: {judge: {model: personal}}")
+        self.setup_command("--update", "--patch", '{"environment":{"platform":"codex"},"models":{"default":"project"}}')
+        path = self.repo / ".codex/agents/pflow-judge.toml"
+        self.assertEqual("project", tomllib.loads(path.read_text())["model"])
+        self.assertFalse(self.setup_command("--update")["changes"])
+        self.setup_command("--update", "--patch", '{"models":{"default":"other"}}')
+        self.assertEqual("other", tomllib.loads(path.read_text())["model"])
+
+    def test_configuration_errors(self):
+        for body in ["[", "version: 2", "version: 1\nversion: 1", "unknown: 1",
+                     "version: 1\ninvalid: true", "version: 1\nmodels: {judge: {effort: extreme}}",
+                     "version: 1\nexecution: {max_concurrency: false}",
+                     "version: 1\npaths: {prompts: ../escape}",
+                     "version: 1\npaths: {runtime: prompts/a}",
+                     "version: 1\npaths: {reports: 'C:/projects'}",
+                     "version: 1\nverification: {commands: {test: 'unsafe'}}",
+                     "version: 1\ncapabilities: {multi_agent: disabled, parallel_execution: enabled}"]:
+            self.write("pflow.yml", body)
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                resolve(self.repo)
+
+    def test_local_cannot_weaken_review(self):
+        self.write("pflow.yml", "version: 1\nverification: {independent_review: required}")
+        self.write("pflow.local.yml", "version: 1\nverification: {independent_review: preferred}")
+        with self.assertRaises(ValueError):
+            resolve(self.repo)
+
+    def test_negotiation(self):
+        full = dict.fromkeys(CAPS, True)
+        config = resolve(self.repo)
+        self.assertEqual("advanced", negotiate(config, full)["level"])
+        self.assertEqual("basic", negotiate(config, {})["level"])
+        for cap in CAPS:
+            result = negotiate(config, dict(full, **{cap: False}))
+            expected = "basic" if cap in ("multi_agent", "independent_context") else (
+                "advanced" if cap == "model_selection" else "standard")
+            self.assertEqual(expected, result["level"])
+        self.write("pflow.yml", "version: 1\nverification: {independent_review: required}")
+        self.assertIn("independent review", negotiate(resolve(self.repo), {})["blockers"])
+
+    def test_unavailable_model_and_effort(self):
+        config = resolve(self.repo, project={"version": 1, "models": {"default": "custom"}})
+        result = role_settings(config, "judge", {}, ["other"], ["low"])
+        self.assertTrue(result["blockers"])
+        self.assertEqual("inherit", result["requested"]["effort"])
+        self.assertTrue(result["notes"])
+        self.assertTrue(role_settings(config, "executor", {"model_selection": False})["blockers"])
+
+    def test_no_fallback_or_independent_context(self):
+        config = resolve(self.repo, project={"version": 1, "execution": {"level": "advanced", "allow_fallback": False}})
+        self.assertEqual(["advanced"], negotiate(config, {})["blockers"])
+        disabled = resolve(self.repo, project={"version": 1, "capabilities": {"parallel_execution": "disabled"}})
+        self.assertEqual(1, disabled["execution"]["max_concurrency"])
+        self.assertEqual("standard", negotiate(disabled, dict.fromkeys(CAPS, True))["level"])
+
+    def test_feature_and_check_settings(self):
+        self.write("pflow-specs.yml", "existing: keep")
+        self.setup_command("--update", "--patch", '{"verification":{"commands":{"unit":["test","--fast"]}}}')
+        config = resolve(self.repo)
+        self.assertTrue(config["features"]["specifications"])
+        self.assertFalse(config["features"]["benchmarks"])
+        self.assertEqual(["test", "--fast"], config["verification"]["commands"]["unit"])
+        self.assertEqual("existing: keep", (self.repo / "pflow-specs.yml").read_text())
+        self.write("pflow.local.yml", "version: 1\nverification: {commands: {unit: [different]}}")
+        with self.assertRaises(ValueError):
+            resolve(self.repo)
+
+    def test_language_detection(self):
+        for name, content, command in (("pyproject.toml", "[tool.pytest]", "test_python"),
+                                       ("package.json", '{"scripts":{"test":"example"}}', "test")):
+            self.write(name, content)
+            self.assertIn(command, self.setup_command("--dry-run")["discovery"]["suggested_commands"])
+            (self.repo / name).unlink()
+
+    def test_unsafe_symlink_is_rejected_before_writing(self):
+        if os.name == "nt":
+            self.skipTest("symlink privileges vary")
+        (self.repo / ".gitignore").symlink_to(self.repo.parent / "elsewhere")
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.setup_command()
+        self.assertFalse((self.repo / "pflow.yml").exists())
+
+    def test_resume_identity(self):
+        state = {"settings": execution_settings(CONFIG)}
+        effective_worker_runtime(state)
+        state["settings"] = execution_settings(resolve(self.repo, project={"version": 1, "models": {"default": "different"}}))
+        with self.assertRaises(ExecutionValidationError):
+            effective_worker_runtime(state)
+
+    def test_custom_layout_and_portable_client(self):
+        for directory in ("_pflow_shared", "peditjson", "pexecplan", "pplan"):
+            shutil.copytree(SKILLS / directory, self.repo / ".agents/skills" / directory,
+                            ignore=shutil.ignore_patterns("tests", "__pycache__"))
+        self.write("pflow.yml", """version: 1
+environment: {platform: generic}
+paths: {runtime: .local/state, prompts: docs/tasks, lessons: .local/state/notes}
+models: {default: custom, executor: {model: fast}}
+""")
+        self.setup_command()
+        self.repo = self.repo.rename(self.repo.with_name(self.repo.name + "-moved"))
+        self.addCleanup(shutil.rmtree, self.repo)
+        env = {**os.environ, "PATH": str(Path(sys.executable).parent), "PFLOW_PYTHON": sys.executable}
+        client = str(self.repo / ".agents/skills/peditjson/scripts/peditjson_client.py")
+        run_id = "smoke"
+        short = hashlib.sha256(run_id.encode()).hexdigest()[:16]
+        ns = f"docs/tasks/.pflow/wt/{short}"
+        folder = "docs/tasks/example/runs/smoke"
+        def call(action, **kwargs):
+            command = [sys.executable, client, action, "--full-run-id", run_id]
+            if action != "request":
+                command.extend(["--execution-kind", "plan", "--run-folder", folder, "--worktree-namespace", ns])
+            return subprocess.run(command, cwd=self.repo, env=env, text=True,
+                                  timeout=25, capture_output=True, **kwargs)
+        code = """
+import sys
+sys.path[:0] = ['.agents/skills/'+k+'/scripts' for k in ['_pflow_shared','peditjson','pexecplan','pplan']]
+from execution_runtime import worker_runtime_config, DEFAULT_SCHEMA_STORE
+from worktree_lifecycle import central_root
+from peditjson_engine import classify_path
+from pathlib import Path
+from pflow_project import CONFIG
+assert worker_runtime_config()['worker_runtime_model'] == 'fast'
+assert CONFIG['roles']['planner']['model'] == 'custom'
+assert central_root('smoke').startswith('docs/tasks/.pflow/wt/')
+assert classify_path(Path.cwd(),'docs/tasks/a/runs/smoke/run.json').protected
+schema=DEFAULT_SCHEMA_STORE.validator('execution_run').schema
+assert schema['properties']['run_folder']['pattern'].startswith('^docs/tasks/')
+"""
+        subprocess.run([sys.executable, "-c", code], cwd=self.repo, env=env, check=True)
+        preflight = call("preflight")
+        self.assertEqual(0, preflight.returncode, preflight.stderr)
+        start = call("start")
+        self.assertEqual(0, start.returncode, start.stderr)
+        meta = json.loads(start.stdout)
+        endpoint = Path(meta["endpoint_file"])
+        try:
+            self.assertTrue(endpoint.is_relative_to(self.repo / ".local/state"))
+            env["PEDITJSON_OWNER_TOKEN"] = "invalid"
+            denied = call("request", input='{"mode":"status"}')
+            self.assertEqual("worker_auth", json.loads(denied.stdout)["error"]["code"])
+            env["PEDITJSON_OWNER_TOKEN"] = meta["owner_token"]
+            target = ns + "/impl/hello.json"
+            (self.repo / target).parent.mkdir(parents=True)
+            payload = json.dumps(dict(mode="replace", request_id="replace-example-001",
+                                      target=target, expected_digest="absent", document={"hello": 1}))
+            for _ in range(2):
+                result = call("request", input=payload)
+                self.assertEqual(0, result.returncode, result.stderr + result.stdout[:140])
+            self.assertEqual({"hello": 1}, json.loads((self.repo / target).read_text()))
+        finally:
+            env["PEDITJSON_OWNER_TOKEN"] = meta["owner_token"]
+            call("request", input='{"mode":"shutdown"}', check=True)
+            for _ in range(50):
+                if not endpoint.exists():
+                    break
+                time.sleep(0.02)
+            self.assertFalse(endpoint.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,62 +1,85 @@
 # PFlow
 
-PFlow is a collection of repository-local Codex skills for turning a task into a prompt, choosing an execution plan, and verifying changes. The commands below are prompts for a skill-aware agent. Run the setup and test commands in a shell.
+PFlow provides 22 repository-local AI skills for defining tasks, planning changes,
+executing work and reviewing results. Use them from a skill-aware host or load
+a [skill instruction file](.agents/skills/) manually in a compatible assistant.
 
-## First task
+## Start without setup
 
-Open this checkout in Codex and start with a small request.
+Open the repository and ask the assistant to run this prompt.
 
 ```text
 pcreate Add a validation check for empty project names and cover it with a test.
 ```
 
-Use `pclarify` or `prefine` to resolve questions, then `pfinalize` to settle the task. Ask `pplan --dry-run` to review the recommended route. A saved plan can take one of three paths.
+If the host does not discover skills, give it [pcreate](.agents/skills/pcreate/SKILL.md)
+and access to the referenced contracts. Use `pclarify`, `prefine` and `pfinalize`
+to settle the task. `psimplify` can review code with the applicable project rules.
+These instruction-only uses need no configuration, Python or spec setup.
+Editing, running tests and saving files depend on the host's tools and permissions.
 
-| Route | Command | Use |
+After finalization, use `pplan --dry-run` to preview a route. With the required
+tools installed, follow the generated command for the chosen artifact.
+
+| Route | Command | Evidence |
 | --- | --- | --- |
-| Direct | `pexec` | Focused work with direct evidence |
-| Cohesive | `pexecplan` | One plan with a separate worker and judge |
-| Independent | `pexecbatch` | Independent plans with integration and review |
+| Direct | `pexec` | Task-specific checks |
+| Cohesive | `pexecplan` | Dedicated worker and independent judge |
+| Independent batch | `pexecbatch` | Child checks and an integrated review |
 
-Follow the generated recommendation for the artifact path and arguments. Use `pstate` for status. The [skill manifest](.agents/skill_discovery_manifest.json) lists all commands. For optional specification workflows, start with `pinitrepo --dry-run` to preview the proposed files. Existing projects can supply their own specification index and validator.
+Use `pstate` to inspect durable state. See the [skill manifest](.agents/skill_discovery_manifest.json)
+and [configuration guide](docs/configuration.md) for supported roles, fallback and migration.
 
-## Setup
+## Install
 
-Use a Git checkout with an initial commit and Python 3.11 or newer. Execution uses Git worktrees, local worker sockets and a configured Python interpreter. From the checkout root on Linux or macOS, run
+Use this checkout directly, or copy the complete `.agents/skills/` tree including
+both underscore-prefixed directories and `.agents/scripts/` to the root of your
+Git project. For a new project run `git init`. In an existing project, review
+collisions, preserve unrelated files and merge the applicable guidance from
+[AGENTS.md](AGENTS.md). Keep LF line endings for fixtures. Exclude caches, local
+settings and runtime data from the copy. For Codex, include the [profiles](.codex/agents)
+and merge [.codex/config.toml](.codex/config.toml) with your host settings.
+The generic integration needs no Codex files. A host may require manually
+registering the skill entry points.
+
+For setup, validation and execution tools, use Python 3.11+ and the
+[dependencies](requirements.txt) in a trusted environment. Merge them into
+existing dependency management or install from this checkout.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-export CODEX_WORKSPACE_PYTHON="$(python -c 'import sys; print(sys.executable)')"
+python -B .agents/scripts/pinitrepo.py --dry-run
+python -B .agents/scripts/pinitrepo.py
+python -B .agents/scripts/pinitrepo.py --validate
 python .agents/scripts/check_standalone.py
 ```
 
-On Windows, use PowerShell
+On Windows use `py -3 -m venv .venv` then substitute `.venv/Scripts/python.exe`
+for `python`. Keep the virtual environment out of Git. Commit the installation
+and create an initial project commit before Git-based execution. Review
+configuration files and project commands before trusting them.
 
-```powershell
-py -3 -m venv .venv
-$env:CODEX_WORKSPACE_PYTHON = (Resolve-Path .venv/Scripts/python.exe).Path
-& $env:CODEX_WORKSPACE_PYTHON -m pip install -r requirements.txt
-& $env:CODEX_WORKSPACE_PYTHON .agents/scripts/check_standalone.py
-```
+The `pinitrepo` skill can guide setup and apply natural-language preferences.
+Run `pinitrepo --dry-run` first. Ordinary setup creates no specification tree.
+For optional OpenSpec and FlowSpec initialization, ask the skill to enable
+specifications and preview its spec bootstrap. The Python helper manages
+settings, ignores and host integration. The skill handles spec authoring.
 
-Launch Codex from the configured shell so it inherits the variable. Alternatively, set `python_executable` to an absolute interpreter path in a local `.codex/python-runtime.json`. Keep that file untracked. Use the virtual environment's interpreter for all Python commands below.
+## Maintain the framework
 
-- PowerShell 7 is recommended for the JSON client and benchmark preflight. Without a PowerShell executable the integration test skips. Use `--require-powershell` with the standalone check to require it.
-- Delegated execution needs a Codex host with multi-agent support and the [role profiles](.codex/agents/README.md). Review [project settings](.codex/config.toml) before trusting a checkout. The orchestrators and judge use `gpt-6.2-sol`. Worker and benchmark options also include `gpt-5.6-terra`. Availability depends on your host. Passing local tests does not establish model access.
-- OpenSpec is optional. The Python tools validate artifacts and run tests. Live dispatch runs in the agent host.
-
-## Use in another project
-
-Copy the complete `.agents/skills/` tree including both underscore-prefixed support directories, the scripts in `.agents/scripts/` and the four profiles and README in `.codex/agents/`. Merge the relevant settings, dependencies, ignore patterns, line-ending rules and [agent guidance](AGENTS.md) with the host project's files. Preserve its existing policies and review any name collisions. Keep local runtime data out of Git. Refresh the manifest in the destination and commit the source files before running execution workflows.
-
-## Maintenance
+After changing skill entry points, run the first command below. Run the rest
+from a clean development checkout with the reference defaults, including
+Codex profiles. The regression suite creates temporary Git repositories,
+spawns local processes and uses loopback sockets. No live model calls are needed.
 
 ```sh
 python .agents/scripts/refresh_skill_discovery.py refresh
 python .agents/scripts/check_standalone.py
+python .agents/skills/_pflow_bench/scripts/controller.py validate
 python .agents/skills/_pflow_shared/scripts/run_pflow_tests.py
 ```
 
-Refresh only after entry point changes. The check verifies the manifest, role and skill references, runtime requirements and Git ignore rules. The suite uses disposable repositories and local processes. For a focused run, append `--test .agents/skills/pplan/tests/test_direct_routing.py`.
+For a focused test append `--test .agents/skills/_pflow_shared/tests/test_portability.py`
+to the final command. See [verification coverage](docs/verification.md).

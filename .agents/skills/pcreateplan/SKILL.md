@@ -6,6 +6,8 @@ argument-hint: "<flowspec-chunk-folder> [--autopilot] [--dry-run]"
 
 # pcreateplan
 
+When configured, apply the relevant sections of `_pflow_shared/portable.md`. Check features.specifications before loading spec contracts.
+
 `pcreateplan` uniquely owns the prompt-to-plan handoff for one existing FlowSpec
 chunk. Its inputs are chunk/source/handoff metadata; its outputs are one cohesive
 saved plan plus chunk plan-status and registry metadata. It writes FlowSpec

@@ -58,8 +58,10 @@ except ModuleNotFoundError as exc:  # pragma: no cover - exercised by startup in
 
 PROTOCOL_VERSION = 2
 MAX_REQUEST_BYTES = 4 * 1024 * 1024
-WORKERS_ROOT = ".runtime/tmp/peditjson/workers"
-SCOPES_ROOT = ".runtime/tmp/peditjson/scopes"
+from pflow_project import PATHS, WORKTREES
+
+WORKERS_ROOT = PATHS["runtime"] + "/tmp/peditjson/workers"
+SCOPES_ROOT = PATHS["runtime"] + "/tmp/peditjson/scopes"
 OWNER_TOKEN_ENV = "PEDITJSON_OWNER_TOKEN"
 REQUIRED_MODULES = ("jsonschema", "referencing", "filelock")
 
@@ -113,7 +115,7 @@ def _short_run_id(full_run_id: str) -> str:
 
 
 def _expected_worktree_namespace(full_run_id: str) -> str:
-    return f"prompts/.pflow/wt/{_short_run_id(full_run_id)}"
+    return f"{WORKTREES}/{_short_run_id(full_run_id)}"
 
 
 def validate_scope(
@@ -138,11 +140,11 @@ def validate_scope(
             repo_root, ".pbench", allow_missing_file=True
         ).absolute
         return public_root, public_root
-    parts = run_folder.split("/")
+    parts = run_folder.removeprefix(PATHS["prompts"]).split("/")
     group = parts[1] if len(parts) == 4 else ""
     if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", group) is None:
         raise PeditjsonError("Run group is not path-safe", code="owner_scope")
-    expected_run = f"prompts/{group}/runs/{full_run_id}"
+    expected_run = f"{PATHS['prompts']}/{group}/runs/{full_run_id}"
     if run_folder != expected_run:
         raise PeditjsonError("Run folder must bind exactly to the full run ID", code="owner_scope")
     expected_namespace = _expected_worktree_namespace(full_run_id)
@@ -180,6 +182,8 @@ def _engine_fingerprint(repo_root: Path) -> str:
         repo_root / ".agents/skills/peditjson/pflow_json_registry.json",
         SHARED_SCRIPTS / "execution_runtime.py",
     ]
+    paths.extend(SHARED_SCRIPTS / name for name in ("pflow_config.py", "pflow_project.py"))
+    paths.extend(p for p in (repo_root / "pflow.yml", repo_root / "pflow.local.yml") if p.is_file())
     digest = hashlib.sha256()
     for path in paths:
         digest.update(path.read_bytes())
@@ -447,6 +451,13 @@ class PeditjsonWorker:
                     "Pbench publication owner cannot publish execution run state",
                     code="owner_scope",
                 )
+            previous = self.scope_roots[0] / "run.json"
+            if previous.exists():
+                existing = read_json(previous)
+                if "settings" in existing and existing["settings"] != document.get("settings"):
+                    raise PeditjsonError("Cannot change settings on an existing run", code="owner_scope")
+            elif any((self.repo_root / key).exists() for key in ("pflow.yml", "pflow.local.yml")) and "settings" not in document:
+                raise PeditjsonError("Configured runs require execution_settings(CONFIG)", code="owner_scope")
             if parts != ("run.json",):
                 raise PeditjsonError("Authoritative run state must publish only to run.json", code="owner_scope")
             document_run_id = document.get("run_id") if kind == "execution_run" else document.get("batch_run_id")

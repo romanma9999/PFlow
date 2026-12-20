@@ -1,0 +1,336 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "platform": {
+          "enum": [
+            "auto",
+            "generic",
+            "codex"
+          ]
+        },
+        "python": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f]+$"
+        },
+        "shell": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f]+$"
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "multi_agent": {
+          "enum": [
+            "auto",
+            "enabled",
+            "disabled"
+          ]
+        },
+        "parallel_execution": {
+          "enum": [
+            "auto",
+            "enabled",
+            "disabled"
+          ]
+        },
+        "independent_context": {
+          "enum": [
+            "auto",
+            "enabled",
+            "disabled"
+          ]
+        },
+        "persistent_agents": {
+          "enum": [
+            "auto",
+            "enabled",
+            "disabled"
+          ]
+        },
+        "git_worktrees": {
+          "enum": [
+            "auto",
+            "enabled",
+            "disabled"
+          ]
+        },
+        "model_selection": {
+          "enum": [
+            "auto",
+            "enabled",
+            "disabled"
+          ]
+        }
+      }
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
+        },
+        "planner": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra",
+                "inherit"
+              ]
+            }
+          }
+        },
+        "orchestrator": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra",
+                "inherit"
+              ]
+            }
+          }
+        },
+        "plan_orchestrator": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra",
+                "inherit"
+              ]
+            }
+          }
+        },
+        "batch_orchestrator": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra",
+                "inherit"
+              ]
+            }
+          }
+        },
+        "executor": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra",
+                "inherit"
+              ]
+            }
+          }
+        },
+        "judge": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra",
+                "inherit"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "auto",
+            "basic",
+            "standard",
+            "advanced"
+          ]
+        },
+        "max_concurrency": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_repairs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "allow_fallback": {
+          "type": "boolean"
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "prompts": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f]+$"
+        },
+        "specs": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f]+$"
+        },
+        "runtime": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f]+$"
+        },
+        "reports": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f]+$"
+        },
+        "lessons": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f]+$"
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[^\\x00-\\x1f]+$"
+      },
+      "uniqueItems": true
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "strategy": {
+          "enum": [
+            "proportional",
+            "full"
+          ]
+        },
+        "independent_review": {
+          "enum": [
+            "required",
+            "preferred",
+            "disabled"
+          ]
+        },
+        "commands": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^\\x00-\\x1f]+$"
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "specifications": {
+          "type": "boolean"
+        },
+        "benchmarks": {
+          "type": "boolean"
+        },
+        "lessons_learned": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "required": [
+    "version"
+  ]
+}

@@ -11,11 +11,11 @@ from typing import Any, Iterator
 
 from filelock import FileLock, Timeout as FileLockTimeout
 
-from benchlib import BenchError, REPO_ROOT, utc_now
+from benchlib import PATHS, BenchError, REPO_ROOT, utc_now
 
 
-DIARY_ROOT = REPO_ROOT / ".agents/skills/_pflow_env"
-DIARY_LOCK_ROOT = REPO_ROOT / ".runtime/tmp/pbench-diary-locks"
+DIARY_ROOT = REPO_ROOT / PATHS["lessons"]
+DIARY_LOCK_ROOT = REPO_ROOT / PATHS["runtime"] / "tmp/pbench-diary-locks"
 POSTMORTEM_HEADINGS = (
     "Design weaknesses and escaped checks",
     "Attempts and measured effectiveness",
@@ -36,7 +36,7 @@ def _metadata(path: Path) -> dict[str, Any]:
 
 
 def diary_relative_path(run_id: str) -> str:
-    return f".agents/skills/_pflow_env/{run_id}-pbench-diary.md"
+    return f"{PATHS['lessons']}/{run_id}-pbench-diary.md"
 
 
 def _diary_path(run_id: str) -> Path:

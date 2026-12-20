@@ -6,6 +6,8 @@ argument-hint: "[optional finalization request and/or --plan / --save / --exec]"
 
 # pfinalize
 
+When configured, apply the relevant sections of `_pflow_shared/portable.md`.
+
 Use this skill when:
 - the user invokes `pfinalize` under `_pflow_shared/prompt_definition_core.md` Command Token Invocation
 - the user wants a resolved task definition turned into one final execution prompt

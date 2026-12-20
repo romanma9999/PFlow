@@ -22,7 +22,7 @@ dispatches roles.
    no socket and creates no owner token, endpoint, or publication. A failure
    terminalizes the task as unsupported without consuming a retry. Then
    `next-action` emits one digest-bound role assignment. The `pbench` skill,
-   not Python, performs the Codex role dispatch.
+   not Python, performs the host role dispatch.
 4. The dispatcher starts `watch-evidence` before role dispatch. It may use
    `--ingest-on-receipt` to record and immediately ingest the exact immutable
    handback in one controller process; watch-only plus explicit `ingest`

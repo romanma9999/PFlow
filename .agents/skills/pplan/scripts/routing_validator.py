@@ -18,6 +18,7 @@ if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
 
 from json_schema_registry import SchemaRegistryError, build_validator  # noqa: E402
+from pflow_project import CONFIG
 from pflow_yaml import YamlSubsetError, safe_load  # noqa: E402
 
 
@@ -140,13 +141,17 @@ def _route_after_batch_proof(document: dict[str, Any], base_route: str) -> tuple
     return base_route, list(reasons) + [f"retained context-selected base route: {base_route}"]
 
 
+def planner_settings(complexity: str) -> dict[str, str]:
+    return {"model": CONFIG["roles"]["planner"]["model"],
+            "reasoning_effort": CONFIG["planner_effort_override"] or REASONING_BY_COMPLEXITY[complexity]}
+
+
 def _recommendation_errors(document: dict[str, Any], route: str) -> list[str]:
     recommendation = document["recommendation"]
     context = document["context_continuity"]
     errors: list[str] = []
     expected = {
-        "model": "gpt-6.2-sol",
-        "reasoning_effort": REASONING_BY_COMPLEXITY[recommendation["task_complexity"]],
+        **planner_settings(recommendation["task_complexity"]),
         "context_continuity_risk": context["risk"],
         "assessment_confidence": context["confidence"],
         "assurance_level": (

@@ -6,13 +6,15 @@ argument-hint: "classify|get|exists|init|set|append|patch|validate|format|batch 
 
 # JSON Mechanics
 
+When configured, apply the relevant sections of `_pflow_shared/portable.md`.
+
 Use `scripts/peditjson.py` for one-shot generic JSON classification, reads,
 validation, formatting, and mutations. Protected execution JSON is read-only at
 that boundary.
 
 For protected execution publication or repeated full-document JSON replacement
 inside an owner's worktree namespace, start `scripts/peditjson_worker.py` once
-per execution owner through `scripts/peditjson_client.ps1`. The launcher must
+per execution owner through `scripts/peditjson_client.py`. The launcher must
 resolve a compatible Python executable from bundled workspace configuration,
 `CODEX_WORKSPACE_PYTHON`, explicit input, or validated repository configuration;
 it must never select an unqualified command from PATH.

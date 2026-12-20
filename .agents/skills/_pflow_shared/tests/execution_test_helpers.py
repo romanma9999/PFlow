@@ -634,10 +634,14 @@ def accepted_run(repo: Path, candidate: dict[str, Any], run_id: str, *, group: s
 def materialize_direct_handoff(root: Path) -> Path:
     """Bind the example handoff to a private Git history and real file digests."""
     _, head = initialize_git_repo(root)
+    # This pinned routing fixture models the reference host, independent of local profiles.
+    (root / "pflow.yml").write_text("version: 1\nenvironment: {platform: codex}\n", encoding="utf-8")
     skills = Path(".agents/skills")
     for directory in ("pplan/scripts", "_pflow_shared/scripts", "_pflow_shared/schemas"):
         shutil.copytree(REPO_ROOT / skills / directory, root / skills / directory,
                         ignore=shutil.ignore_patterns("__pycache__"))
+    schema = skills / "_pflow_shared/config.schema.json"
+    shutil.copyfile(REPO_ROOT / schema, root / schema)
     shutil.copyfile(REPO_ROOT / skills / "pplan/SKILL.md", root / skills / "pplan/SKILL.md")
     fixtures = skills / "pplan/tests/fixtures/direct"
     (root / fixtures).mkdir(parents=True)

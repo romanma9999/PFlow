@@ -213,7 +213,8 @@ def validate_manifest_document(path: Path, document: dict[str, Any]) -> tuple[in
                     f"{rel(path)} check {check_id}.record_outcome",
                 )
             for evidence_ref in evidence:
-                if evidence_ref.startswith((".", "agents.md", "specs/", "prompts/", ".agents/")):
+                from pflow_project import PATHS
+                if evidence_ref.startswith((".", "agents.md", PATHS["specs"] + "/", PATHS["prompts"] + "/")):
                     require_existing_ref(evidence_ref, f"{rel(path)} check {check_id} evidence")
 
     return len(gate_ids), check_count

@@ -6,6 +6,8 @@ argument-hint: "[task description]"
 
 # pcreate
 
+When configured, apply the relevant sections of `_pflow_shared/portable.md`.
+
 Use this skill when:
 - the user invokes `pcreate` under `_pflow_shared/prompt_definition_core.md` Command Token Invocation
 - the user asks for a good prompt for a task

@@ -6,6 +6,8 @@ argument-hint: "[optional notes] [--single] [--dry-run] [--exec] [--plan-group <
 
 # pplan
 
+Apply `_pflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below.
+
 `pplan` is the sole implementation-routing and decomposition owner. It always
 runs after a successful `pfinalize` and takes that exact finalized
 task-definition projection plus direct repository evidence. If no successful
@@ -166,8 +168,8 @@ Finish with the complete validated recommendation projection:
 ```text
 Implementation plans: 0
 Recommended execution: pexec <handoff-path>
-Recommended model: gpt-6.2-sol
-Recommended reasoning effort: <medium | high | xhigh>
+Recommended model: <resolved planner model>
+Recommended reasoning effort: <configured planner effort or complexity default>
 Task complexity: <medium | hard | extra hard>
 Context-continuity risk: low
 Assessment confidence: <low | medium | high>
@@ -206,8 +208,8 @@ Finish with the complete validated recommendation projection:
 ```text
 Implementation plans: 1
 Recommended execution: pexecplan <plan-path>
-Recommended model: gpt-6.2-sol
-Recommended reasoning effort: <medium | high | xhigh>
+Recommended model: <resolved planner model>
+Recommended reasoning effort: <configured planner effort or complexity default>
 Task complexity: <medium | hard | extra hard>
 Context-continuity risk: <low | moderate | high>
 Assessment confidence: <low | medium | high>
@@ -249,8 +251,8 @@ Finish with the complete validated recommendation projection:
 ```text
 Implementation plans: <child-count>
 Recommended execution: pexecbatch --max-concurrency <safe-max> <batch-index>
-Recommended model: gpt-6.2-sol
-Recommended reasoning effort: <medium | high | xhigh>
+Recommended model: <resolved planner model>
+Recommended reasoning effort: <configured planner effort or complexity default>
 Task complexity: <medium | hard | extra hard>
 Context-continuity risk: <low | moderate | high>
 Assessment confidence: <low | medium | high>

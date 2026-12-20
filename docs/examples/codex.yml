@@ -1,0 +1,9 @@
+version: 1
+environment:
+  platform: codex
+execution:
+  level: standard
+models:
+  default: sol
+  executor: {effort: medium}
+  judge: {effort: xhigh}

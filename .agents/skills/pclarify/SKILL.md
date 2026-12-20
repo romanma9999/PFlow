@@ -6,6 +6,8 @@ argument-hint: "[clarifications]"
 
 # pclarify
 
+When configured, apply the relevant sections of `_pflow_shared/portable.md`.
+
 Use this skill when:
 - the user invokes `pclarify` under `_pflow_shared/prompt_definition_core.md` Command Token Invocation
 - the user asks to clarify a previously suggested prompt or task definition using clarifications for the task

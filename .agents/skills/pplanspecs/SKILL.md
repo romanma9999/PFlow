@@ -6,6 +6,8 @@ argument-hint: "<flowspec-folder> [--autoplan]"
 
 # pplanspecs
 
+When configured, apply the relevant sections of `_pflow_shared/portable.md`. Check features.specifications before loading spec contracts.
+
 `pplanspecs` uniquely owns SpecExec staging. Its inputs are a FlowSpec index,
 context/dependency metadata, plan registry, and selected chunks; its outputs are
 a validated SpecExec plan, sequential waves, and copied cohesive plans. It

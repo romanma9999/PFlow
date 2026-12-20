@@ -6,6 +6,8 @@ argument-hint: "<explicit target/scope> [simplification notes]"
 
 # psimplify
 
+When configured, apply the relevant sections of `_pflow_shared/portable.md`.
+
 ## Overview
 
 Audit and remediate existing code against the applicable defaults in

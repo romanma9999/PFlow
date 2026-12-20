@@ -16,6 +16,7 @@ SHARED_SCRIPTS = REPO_ROOT / ".agents/skills/_pflow_shared/scripts"
 if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
 
+from pflow_project import PATHS, WORKTREES
 from execution_runtime import (  # noqa: E402
     candidate_from_git,
     candidate_key,
@@ -664,14 +665,14 @@ def materialize_exact_candidate(
     fingerprint = workspace_fingerprint(root, paths)
 
     short_id = hashlib.sha256(run_id.encode("utf-8")).hexdigest()[:16]
-    runtime = root / ".runtime/tmp/pexec" / short_id
-    checkout = root / "prompts/.pflow/wt" / short_id / "judge"
+    runtime = root / PATHS["runtime"] / "tmp/pexec" / short_id
+    checkout = root / WORKTREES / short_id / "judge"
     candidate_ref = f"refs/pflow/pexec-verification/{short_id}"
     if runtime.exists() or checkout.exists():
         raise DirectExecutionValidationError("Candidate materialization namespace already exists")
     if _git(root, "show-ref", "--verify", "--quiet", candidate_ref, allowed_returncodes={0, 1}).returncode == 0:
         raise DirectExecutionValidationError("Candidate materialization ref already exists")
-    for ignored in (root / ".runtime", root / "prompts/.pflow"):
+    for ignored in (root / PATHS["runtime"], root / PATHS["prompts"] / ".pflow"):
         ignored.parent.mkdir(parents=True, exist_ok=True)
         ignored.mkdir(parents=True, exist_ok=True)
         relative = ignored.relative_to(root).as_posix()
@@ -737,8 +738,8 @@ def cleanup_exact_candidate(
     checkout_relative = materialization.checkout_path
     runtime_relative = materialization.runtime_path
     ref = materialization.candidate_ref
-    checkout_match = re.fullmatch(r"prompts/\.pflow/wt/([0-9a-f]{16})/judge", checkout_relative)
-    runtime_match = re.fullmatch(r"\.runtime/tmp/pexec/([0-9a-f]{16})", runtime_relative)
+    checkout_match = re.fullmatch(re.escape(WORKTREES) + r"/([0-9a-f]{16})/judge", checkout_relative)
+    runtime_match = re.fullmatch(re.escape(PATHS["runtime"]) + r"/tmp/pexec/([0-9a-f]{16})", runtime_relative)
     ref_match = re.fullmatch(r"refs/pflow/pexec-verification/([0-9a-f]{16})", ref)
     if (
         checkout_match is None

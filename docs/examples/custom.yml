@@ -1,0 +1,17 @@
+version: 1
+paths:
+  prompts: docs/tasks
+  specs: design/specs
+  runtime: .work/pflow
+  reports: docs/reports
+  lessons: .work/pflow/lessons
+rules:
+  - AGENTS.md
+verification:
+  strategy: proportional
+  commands:
+    unit: ["python", "-m", "unittest", "discover"]
+    diff: ["git", "diff", "--check"]
+features:
+  specifications: false
+  benchmarks: false

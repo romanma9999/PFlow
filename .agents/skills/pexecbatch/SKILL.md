@@ -6,6 +6,8 @@ argument-hint: "<batch-index> | resume <run.json> [--max-concurrency <positive-i
 
 # Independent Batch Execution
 
+Apply `_pflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below.
+
 Use only on a validated flat independent batch. The batch orchestrator owns
 scheduling, compact child summaries, deterministic integration, the separate
 integrated audit, terminal outcome, and cleanup. It never implements child work

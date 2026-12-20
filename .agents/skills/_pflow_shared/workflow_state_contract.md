@@ -14,7 +14,7 @@ validates/projects state read-only.
 Current cohesive writes use `state_version=2` and explicitly persist:
 
 - effective `strict_judge`;
-- worker model alias (`sol` or `terra`) and reasoning effort (`low`, `medium`,
+- resolved worker model or legacy alias, optional settings projection for configured runs and reasoning effort (`low`, `medium`,
   `high`, `xhigh`, `max`, or `ultra`);
 - resident worker and judge logical/instance identities and active, parked,
   closed, reconstructed, or replaced lifecycle evidence;

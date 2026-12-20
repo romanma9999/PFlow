@@ -1,0 +1,24 @@
+version: 1
+environment:
+  platform: codex
+capabilities:
+  multi_agent: enabled
+  parallel_execution: enabled
+  independent_context: enabled
+  persistent_agents: enabled
+  git_worktrees: enabled
+execution:
+  level: advanced
+  max_concurrency: 4
+  max_repairs: 2
+  allow_fallback: false
+models:
+  default: sol
+  planner: {effort: high}
+  orchestrator: {effort: high}
+  executor: {effort: medium}
+  judge: {effort: xhigh}
+verification:
+  independent_review: required
+features:
+  benchmarks: true

@@ -6,6 +6,8 @@ argument-hint: "<cohesive-plan-path> | resume <run.json> [--strict-judge] [--mod
 
 # Cohesive Plan Execution
 
+Apply `_pflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below.
+
 Apply `../_pflow_shared/testing_design_principles.md` when testing or
 verification execution is affected. Trust the already validated plan
 projection, stage checks by cost and risk, and reuse mechanically bound
@@ -20,9 +22,9 @@ implements code, edits a candidate, or defines judge evidence.
 Use the shared execution runtime's `parse_worker_runtime_invocation` to parse
 `--model` and `--effort` before state creation, mutation, or role spawn.
 Each flag is optional and may appear once; reject a missing value, duplicate,
-or unsupported value. `--model` accepts `sol` and `terra`, resolving to
-`gpt-6.2-sol` and `gpt-5.6-terra`. `--effort` accepts `low`, `medium`, `high`,
-`xhigh`, `max`, and `ultra`. A new run defaults to `sol` and `medium`. Persist
+or unsupported value. `--model` accepts the configured executor ID and the
+legacy aliases `sol` and `terra`. `--effort` accepts `low`, `medium`, `high`,
+`xhigh`, `max`, and `ultra`. Use resolved executor defaults for new runs. Persist
 the selected aliases as `worker_model` and `worker_effort` in current cohesive
 state.
 

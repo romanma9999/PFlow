@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import ast
-import subprocess
 import sys
 from pathlib import Path
 
@@ -110,15 +109,19 @@ def validate_case(case_path: Path) -> list[str]:
             errors.append(f"{case_path}: simple mode must not carry a pplan routing fixture")
     else:
         fixture = safe_join(BENCH_ROOT, case["routing_fixture"]["path"])
-        relative_fixture = fixture.relative_to(REPO_ROOT).as_posix()
-        completed = subprocess.run(
-            [sys.executable, str(REPO_ROOT / ".agents/skills/pplan/scripts/routing_validator.py"), relative_fixture, "--require-route", case["expected_route"], "--json"],
-            cwd=REPO_ROOT,
-            capture_output=True,
-            text=True,
-        )
-        if completed.returncode != 0:
-            errors.append(f"{case_path}: routing fixture failed: {completed.stdout.strip()} {completed.stderr.strip()}")
+        # The pinned fixture is checksum-checked above. Project its recommendation
+        # through the installed host policy without rewriting benchmark authority.
+        sys.path.insert(0, str(REPO_ROOT / ".agents/skills/pplan/scripts"))
+        from routing_validator import RoutingError, decide_route, planner_settings
+        assessment = load_json(fixture)
+        recommendation = assessment["recommendation"]
+        recommendation.update(planner_settings(recommendation["task_complexity"]))
+        try:
+            actual, _ = decide_route(assessment)
+            if actual != case["expected_route"]:
+                errors.append(f"{case_path}: unexpected routing fixture result {actual}")
+        except RoutingError as exc:
+            errors.append(f"{case_path}: routing fixture failed: {exc}")
     if case_dir.name != case["level"]:
         errors.append(f"{case_path}: level does not match case directory")
     return errors

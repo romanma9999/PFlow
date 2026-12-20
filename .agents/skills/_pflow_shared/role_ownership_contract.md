@@ -88,7 +88,7 @@ authority.
 - Planning routing: `direct_route_contract.md` and `independence_contract.md`.
 - Accepted execution: `execution_architecture_contract.md` and
   `agent_isolation_contract.md`.
-- Custom-agent runtime envelopes: `.codex/agents/README.md`.
+- Host operations: `portable.md`. Codex profiles: `.codex/agents/README.md`.
 - Batch shape: `batch_index_contract.md`.
 - State semantics: `workflow_state_contract.md`.
 - FlowSpec/SpecExec: `flowspec_role_prelude.md`, `flowspec_contract.md`,
@@ -104,7 +104,7 @@ authority.
 - A reminder is labeled `Derived reminder`, names its owner, and never copies a
   foreign procedure or shared lifecycle. Keep a boundary in a standalone role
   prompt only when that prompt is dispatched without its owner context.
-- `.codex/agents/*.toml` files are the canonical stable runtime envelopes for
+- For Codex, `.codex/agents/*.toml` files are the stable runtime envelopes for
   dispatchable pflow roles. Each profile names one concrete skill or compact
   role entrypoint. Dynamic role prompts contain only immutable assignment
   coordinates and never copy lifecycle instructions.
