@@ -14,8 +14,10 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 SHARED_SCRIPTS = REPO_ROOT / ".agents/skills/_pflow_shared/scripts"
-if str(SHARED_SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(SHARED_SCRIPTS))
+for directory in (SHARED_SCRIPTS, Path(__file__).resolve().parent):
+    if str(directory) not in sys.path:
+        sys.path.insert(0, str(directory))
+from routing_validator import RoutingError, decide_route, parse_document
 from json_schema_registry import SchemaRegistryError, build_validator  # noqa: E402
 
 
@@ -40,10 +42,17 @@ def _git(repo: Path, *args: str) -> str:
 
 
 def validate_handoff(path: Path, repo_root: Path = REPO_ROOT) -> list[str]:
+    repo_root = repo_root.resolve()
+    path = repo_root / path
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         return [f"unreadable handoff: {exc}"]
+    return validate_handoff_document(document, path, repo_root)
+
+
+def validate_handoff_document(document: dict[str, Any], path: Path, repo_root: Path) -> list[str]:
+    """Validate proposed bytes against their final path before publishing."""
     if not isinstance(document, dict):
         return ["handoff must be a JSON object"]
     try:
@@ -62,7 +71,7 @@ def validate_handoff(path: Path, repo_root: Path = REPO_ROOT) -> list[str]:
         messages.append("handoff_sha256 does not match canonical handoff content")
     prompt = (repo_root / document["finalized_prompt"]["path"]).resolve()
     try:
-        prompt.relative_to(repo_root.resolve())
+        prompt.relative_to(repo_root)
     except ValueError:
         messages.append("finalized prompt path escapes repository")
         return messages
@@ -72,39 +81,22 @@ def validate_handoff(path: Path, repo_root: Path = REPO_ROOT) -> list[str]:
         messages.append("finalized prompt digest mismatch")
     assessment = (repo_root / document["routing"]["assessment_path"]).resolve()
     try:
-        assessment.relative_to(repo_root.resolve())
+        assessment.relative_to(repo_root)
     except ValueError:
         messages.append("routing assessment path escapes repository")
         return messages
-    if not assessment.is_file():
-        messages.append("routing assessment is missing")
-    elif hashlib.sha256(assessment.read_bytes()).hexdigest() != document["routing"]["assessment_sha256"]:
-        messages.append("routing assessment digest mismatch")
-    else:
-        completed = subprocess.run(
-            [
-                sys.executable,
-                str(Path(__file__).with_name("routing_validator.py")),
-                assessment.relative_to(repo_root).as_posix(),
-                "--require-route",
-                "direct",
-                "--json",
-            ],
-            cwd=repo_root,
-            capture_output=True,
-            text=True,
-        )
-        if completed.returncode != 0:
-            messages.append("routing assessment does not validate as direct")
+    try:
+        data = assessment.read_bytes()
+        if hashlib.sha256(data).hexdigest() != document["routing"]["assessment_sha256"]:
+            messages.append("routing assessment digest mismatch")
         else:
-            try:
-                routing_result = json.loads(completed.stdout)
-                handoff_relative = path.resolve().relative_to(repo_root.resolve()).as_posix()
-                expected_execution = f"pexec {handoff_relative}"
-                if routing_result["recommendation"]["execution"] != expected_execution:
-                    messages.append("routing recommendation does not bind this direct handoff path")
-            except (ValueError, KeyError, json.JSONDecodeError):
-                messages.append("routing validator did not return a usable recommendation projection")
+            routing = parse_document(data.decode("utf-8"))
+            relative = path.resolve().relative_to(repo_root).as_posix()
+            route, _ = decide_route(routing, repo_root=repo_root, artifact_path=relative)
+            if route != "direct":
+                messages.append("routing assessment does not validate as direct")
+    except (RoutingError, ValueError, OSError) as exc:
+        messages.append(f"invalid direct routing assessment: {exc}")
     try:
         if _git(repo_root, "rev-parse", document["repository"]["base_commit"]) != document["repository"]["base_commit"]:
             messages.append("repository base commit is not canonical")
@@ -122,8 +114,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo-root", default=str(REPO_ROOT))
     parser.add_argument("--emit-digest", action="store_true")
     args = parser.parse_args(argv)
-    path = Path(args.handoff)
     repo_root = Path(args.repo_root).resolve()
+    path = repo_root / args.handoff
     errors = validate_handoff(path, repo_root)
     if errors:
         for error in errors:

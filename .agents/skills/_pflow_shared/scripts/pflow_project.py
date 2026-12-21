@@ -2,11 +2,16 @@
 
 import re
 
-from pflow_config import DEFAULTS, resolve
+from pflow_config import DEFAULTS, ROOT, resolve
 
 CONFIG = resolve()
 PATHS = CONFIG["paths"]
 WORKTREES = PATHS["prompts"] + "/.pflow/wt"
+
+
+def project_config(root):
+    """Reuse the process layout only for its own repository."""
+    return CONFIG if root == ROOT else resolve(root)
 
 
 def bind_schema(document):

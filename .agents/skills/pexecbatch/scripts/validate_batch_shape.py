@@ -5,7 +5,7 @@ import json
 import subprocess
 import sys
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 
@@ -13,6 +13,8 @@ SHARED_SCRIPTS = Path(__file__).resolve().parents[2] / "_pflow_shared" / "script
 if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
 
+from batch_rules import BatchError, effective_concurrency, ownership_overlaps, ownership_path, validate_concurrency
+from pflow_project import ROOT, project_config
 from execution_runtime import (  # noqa: E402
     ExecutionValidationError,
     candidate_key,
@@ -20,10 +22,6 @@ from execution_runtime import (  # noqa: E402
     validate_batch_run,
 )
 from pflow_yaml import YamlSubsetError, safe_load  # noqa: E402
-
-
-class BatchError(RuntimeError):
-    pass
 
 
 BATCH_KEYS = {
@@ -45,13 +43,6 @@ CHILD_KEYS = {
     "verification_scope",
 }
 FORBIDDEN_BATCH_KEYS = {"depends_on", "consumes", "produces", "forced_sequential", "stop_policy", "scheduler_graph"}
-
-
-def effective_concurrency(user_cap: int, independence_safe_cap: int, platform_capacity: int) -> int:
-    values = (user_cap, independence_safe_cap, platform_capacity)
-    if any(not isinstance(value, int) or value < 1 for value in values):
-        raise BatchError("Concurrency caps must be positive integers")
-    return min(values)
 
 
 def schedule_child_dispatches(
@@ -78,7 +69,9 @@ def schedule_child_dispatches(
     ][:available]
 
 
-def validate_independence_evidence(evidence: dict[str, Any]) -> list[str]:
+def validate_independence_evidence(
+    evidence: dict[str, Any], *, repo_root: Path = ROOT
+) -> list[str]:
     children = evidence.get("children")
     source_order = evidence.get("source_order")
     if not isinstance(children, list) or not children:
@@ -86,7 +79,7 @@ def validate_independence_evidence(evidence: dict[str, Any]) -> list[str]:
     if not isinstance(source_order, list) or not source_order:
         raise BatchError("Independence evidence requires source_order")
     ids: list[str] = []
-    writes: dict[str, str] = {}
+    writes: dict[PurePosixPath, str] = {}
     for child in children:
         if not isinstance(child, dict):
             raise BatchError("Each child independence record must be an object")
@@ -103,9 +96,9 @@ def validate_independence_evidence(evidence: dict[str, Any]) -> list[str]:
             raise BatchError(f"Child {child_id} has dependencies and is not batch-independent")
         ids.append(child_id)
         for path in child_writes:
-            normalized = path.replace("\\", "/").rstrip("/")
+            normalized = ownership_path(path, repo_root)
             for known_path, owner in writes.items():
-                if normalized == known_path or normalized.startswith(f"{known_path}/") or known_path.startswith(f"{normalized}/"):
+                if ownership_overlaps(normalized, known_path):
                     raise BatchError(f"Children {owner} and {child_id} have overlapping writes")
             writes[normalized] = child_id
     if ids != source_order:
@@ -200,8 +193,6 @@ def validate_batch_index_lint(index_path: Path, *, repo_root: Path, max_concurre
         index_path.resolve().relative_to(root)
     except ValueError as exc:
         raise BatchError("Batch index is outside the repository") from exc
-    if not isinstance(max_concurrency, int) or max_concurrency < 1:
-        raise BatchError("--max-concurrency must be a positive integer")
     index = _read_batch_index(index_path)
     unknown = set(index) - BATCH_KEYS
     if unknown:
@@ -220,8 +211,10 @@ def validate_batch_index_lint(index_path: Path, *, repo_root: Path, max_concurre
         raise BatchError("Batch index requires at least two children")
     if not isinstance(safe_max, int) or isinstance(safe_max, bool) or safe_max < 2 or safe_max > len(children):
         raise BatchError("batch_safe_max_concurrency must be between 2 and the child count")
-    if max_concurrency > safe_max:
-        raise BatchError("Requested concurrency exceeds the independence-safe maximum")
+    try:
+        validate_concurrency(max_concurrency, safe_max, project_config(root))
+    except (ValueError, OSError) as exc:
+        raise BatchError(str(exc)) from exc
 
     child_ids: list[str] = []
     normalized_children: list[dict[str, Any]] = []

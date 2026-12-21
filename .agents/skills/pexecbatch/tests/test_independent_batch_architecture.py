@@ -248,9 +248,10 @@ class IndependentBatchArchitectureTests(unittest.TestCase):
         }
         self.assertEqual(["alpha", "beta"], validate_independence_evidence(evidence))
         overlapping = copy.deepcopy(evidence)
-        overlapping["children"][1]["writes"] = ["src/alpha/file.txt"]
-        with self.assertRaises(BatchError):
-            validate_independence_evidence(overlapping)
+        for path in ("src/alpha/file.txt", "./src/alpha", "src//alpha/./file", "../else", "C:/x"):
+            overlapping["children"][1]["writes"] = [path]
+            with self.subTest(path=path), self.assertRaises(BatchError):
+                validate_independence_evidence(overlapping)
         dependent = copy.deepcopy(evidence)
         dependent["children"][1]["depends_on"] = ["alpha"]
         with self.assertRaises(BatchError):

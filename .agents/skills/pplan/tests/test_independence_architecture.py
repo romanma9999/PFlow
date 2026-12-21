@@ -87,6 +87,15 @@ def valid_assessment() -> dict[str, object]:
 
 
 class IndependencePlanningTests(unittest.TestCase):
+    def test_ownership_is_compared_by_repository_path_components(self) -> None:
+        assessment = valid_assessment()
+        for path in ("./src/alpha", r"src\.\alpha\new", "src//alpha/x", ".", "../src", "C:/src", "/abs"):
+            with self.subTest(path=path):
+                assessment["children"][1]["semantic_write_scopes"] = [path]
+                self.assertEqual("not_independent", gate.decide_mode(assessment)[0])
+        assessment["children"][1]["semantic_write_scopes"] = ["./src/alpha2/new"]
+        self.assertEqual("independent_batch", gate.decide_mode(assessment)[0])
+
     def test_complicated_coupled_task_rejects_batch(self) -> None:
         assessment = valid_assessment()
         assessment["children"][1]["semantic_write_scopes"] = ["src/alpha/shared"]

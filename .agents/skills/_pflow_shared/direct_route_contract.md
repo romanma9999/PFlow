@@ -44,7 +44,7 @@ validation. They do not silently become a semantic decision for `single`.
 `--single` is retained as `explicit_override: single`, selects exactly one
 cohesive plan, and prohibits batch decomposition.
 
-Context-continuity risk is the only automatic direct-versus-single criterion.
+Context-continuity risk alone determines the automatic base route.
 File count, complexity, cross-component invariants, external or destructive
 state, verification breadth, and acceptance needs are not independent vetoes.
 They may support the risk assessment only when they increase the working set,
@@ -70,16 +70,27 @@ recommendation. Normal output, `--dry-run`, `--exec`, and pbench planning
 handbacks project that same recommendation; `--exec` follows it without
 reconstructing the route.
 
-The normal direct recommendation remains plain `pexec`, which writes direct
-development evidence after its bounded fresh review/fix cycle and does not
-launch a judge. `pexec --verify` is an explicit user-selected assurance option
-that appends one exact terminal `pverify` verdict but still creates no durable
-acceptance. `pexecplan` executes one cohesive implementation unit through the
-resident worker/judge workflow and owns durable acceptance. Formal acceptance
-needs do not change the automatic route. When a low-risk assessment selects
-`direct` while formal acceptance was requested, retain plain `pexec` and advise
-that the user may select `pexec --verify` for a terminal immutable verdict or
-`pexecplan`/`--single` for the durable workflow.
+Keep the context-selected base route unchanged. After checking batch
+independence, apply the required assurance to the final recommendation.
+Clarify an ambiguous request for review before selecting a command.
+
+- Set `formal_acceptance_requested` for durable acceptance with repair.
+  Keep a proven independent batch. Otherwise select `single` and recommend
+  `pexecplan`, even with a direct base. Both provide `judge-backed acceptance`.
+- Set the optional `terminal_verification_requested` for an independent final
+  verdict. This or project-required independent review requires
+  `pexec --verify` and `terminal verification` on a direct route. Preserve
+  the exact terminal verdict. It grants no durable acceptance. A selected
+  cohesive or batch workflow already includes independent review.
+- Other direct tasks use `pexec` with `direct development evidence`.
+  Leave `acceptance_advisory` null. Replan old advisory-only recommendations
+  before execution. Never weaken a requirement to fit the host.
+
+For a batch, recommend the lowest of the proof maximum, configured concurrency
+and any lower requested or observed capacity. Use the batch index alongside
+the saved proof. Recheck capacity and independent context availability before
+execution under `portable.md`. If a required capability is missing, stop and
+identify it before starting work.
 
 For a direct route, `pplan` writes no implementation plan. It writes one
 current-format `direct_execution_handoff` JSON document validated against

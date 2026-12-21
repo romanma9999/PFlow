@@ -14,6 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 SHARED_SCRIPTS = REPO_ROOT / ".agents/skills/_pflow_shared/scripts"
 if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
+from batch_rules import BatchError, ownership_overlaps, ownership_path
 from pflow_yaml import YamlSubsetError, safe_load  # noqa: E402
 from json_schema_registry import SchemaRegistryError, build_validator  # noqa: E402
 
@@ -49,28 +50,6 @@ def schema_errors(document: dict[str, Any]) -> list[str]:
         + f": {error.message}"
         for error in errors
     ]
-
-
-def ownership_overlaps(left: str, right: str) -> bool:
-    left_clean = left.replace("\\", "/").strip("/")
-    right_clean = right.replace("\\", "/").strip("/")
-    return (
-        left_clean == right_clean
-        or left_clean.startswith(right_clean + "/")
-        or right_clean.startswith(left_clean + "/")
-    )
-
-
-def repository_relative_path_error(raw: str) -> str | None:
-    normalized = raw.replace("\\", "/").strip()
-    path = Path(normalized)
-    if not normalized:
-        return "path is empty"
-    if path.is_absolute():
-        return "path must be repository-relative"
-    if ".." in path.parts:
-        return "path must not traverse outside its ownership scope"
-    return None
 
 
 def semantic_errors(document: dict[str, Any], *, repo_root=REPO_ROOT) -> list[str]:
@@ -115,17 +94,16 @@ def semantic_errors(document: dict[str, Any], *, repo_root=REPO_ROOT) -> list[st
     evidence_refs: list[str] = [
         str(value) for value in document.get("repository_evidence", [])
     ]
+    scopes = {}
     for child in children:
-        if isinstance(child, dict):
-            evidence_refs.extend(str(value) for value in child.get("evidence_refs", []))
-            for field in ("semantic_write_scopes", "artifact_outputs"):
-                for value in child.get(field, []):
-                    problem = repository_relative_path_error(str(value))
-                    if problem:
-                        errors.append(
-                            f"{child.get('plan_id', '<unknown>')} {field} "
-                            f"{value!r}: {problem}"
-                        )
+        evidence_refs.extend(child.get("evidence_refs", []))
+        paths = scopes[child["plan_id"]] = []
+        for field in ("semantic_write_scopes", "artifact_outputs"):
+            for raw in child[field]:
+                try:
+                    paths.append(ownership_path(raw, repo_root))
+                except BatchError as exc:
+                    errors.append(f"{child['plan_id']} {field}: {exc}")
     for pair in pairs:
         if isinstance(pair, dict):
             evidence_refs.extend(str(value) for value in pair.get("evidence_refs", []))
@@ -142,39 +120,23 @@ def semantic_errors(document: dict[str, Any], *, repo_root=REPO_ROOT) -> list[st
         except IndependenceError as exc:
             errors.append(f"direct repository evidence is invalid: {exc}")
 
-    for left_index, left in enumerate(children):
-        if not isinstance(left, dict):
-            continue
-        for right in children[left_index + 1 :]:
-            if not isinstance(right, dict):
-                continue
-            left_id = str(left.get("plan_id", ""))
-            right_id = str(right.get("plan_id", ""))
-            left_values = [
-                str(value)
-                for field in ("semantic_write_scopes", "artifact_outputs")
-                for value in left.get(field, [])
-            ]
-            right_values = [
-                str(value)
-                for field in ("semantic_write_scopes", "artifact_outputs")
-                for value in right.get(field, [])
-            ]
-            for left_value in left_values:
-                for right_value in right_values:
-                    if ownership_overlaps(left_value, right_value):
-                        errors.append(
-                            f"{left_id}/{right_id} semantic ownership overlap: "
-                            f"{left_value} <-> {right_value}"
-                        )
-            shared_resources = sorted(
-                set(str(value) for value in left.get("mutable_resources", []))
-                & set(str(value) for value in right.get("mutable_resources", []))
+    for left, right in itertools.combinations(children, 2):
+        left_id, right_id = left["plan_id"], right["plan_id"]
+        for left_value in scopes[left_id]:
+            for right_value in scopes[right_id]:
+                if ownership_overlaps(left_value, right_value):
+                    errors.append(
+                        f"{left_id}/{right_id} semantic ownership overlap: "
+                        f"{left_value} <-> {right_value}"
+                    )
+        shared_resources = sorted(
+            set(str(value) for value in left.get("mutable_resources", []))
+            & set(str(value) for value in right.get("mutable_resources", []))
+        )
+        if shared_resources:
+            errors.append(
+                f"{left_id}/{right_id} share mutable_resources: {shared_resources}"
             )
-            if shared_resources:
-                errors.append(
-                    f"{left_id}/{right_id} share mutable_resources: {shared_resources}"
-                )
     return errors
 
 
@@ -188,6 +150,7 @@ def validate_assessment(document: dict[str, Any], *, repo_root=REPO_ROOT) -> lis
 def decide_mode(
     assessment: dict[str, Any] | None,
     *,
+    repo_root: Path = REPO_ROOT,
     force_single: bool = False,
     complexity: str | None = None,
     file_count: int | None = None,
@@ -198,7 +161,7 @@ def decide_mode(
         return "single", ["single mode was explicitly required"]
     if assessment is None:
         return "not_independent", ["complete structured independence evidence is absent"]
-    errors = validate_assessment(assessment)
+    errors = validate_assessment(assessment, repo_root=repo_root)
     if errors:
         return "not_independent", errors
     return "independent_batch", []

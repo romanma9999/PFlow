@@ -18,7 +18,8 @@
   "properties": {
     "kind": {"const": "pplan_routing_assessment"},
     "context_continuity": {"$ref": "direct_route_assessment.schema.json"},
-    "formal_acceptance_requested": {"type": "boolean"},
+    "formal_acceptance_requested": {"type": "boolean", "description": "Requires durable judge-backed acceptance."},
+    "terminal_verification_requested": {"type": "boolean", "default": false},
     "explicit_override": {"enum": ["none", "single"]},
     "base_route": {"enum": ["direct", "single"]},
     "batch_plausibility": {
@@ -71,7 +72,7 @@
         "task_complexity": {"enum": ["medium", "hard", "extra hard"]},
         "context_continuity_risk": {"enum": ["low", "moderate", "high"]},
         "assessment_confidence": {"enum": ["low", "medium", "high"]},
-        "assurance_level": {"enum": ["direct development evidence", "judge-backed acceptance"]},
+        "assurance_level": {"enum": ["direct development evidence", "terminal verification", "judge-backed acceptance"]},
         "reason": {"type": "string", "minLength": 1},
         "decomposition": {"enum": ["none", "independent_batch"]},
         "acceptance_advisory": {"type": ["string", "null"], "minLength": 1}

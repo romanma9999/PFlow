@@ -39,6 +39,10 @@ the batch and returns to pplan's already retained context-selected base route.
 Shared mechanical writes are not an exception. Sequential dependencies stay
 inside one cohesive plan.
 
+Compare repository-relative ownership by complete path components. Normalize
+backslashes, redundant separators and dot components. Reject traversal,
+absolute paths, empty scopes and symlink aliases even for future outputs.
+
 ## Structured evidence
 
 The authoritative saved evidence is

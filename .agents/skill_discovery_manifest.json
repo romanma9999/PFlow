@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-20T22:30:29+00:00",
+  "generated_at_utc": "2026-12-21T19:25:32+00:00",
   "skill_count": 22,
   "skills": [
     {
@@ -71,16 +71,16 @@
       "description": "Trust and execute a finalized pfinalize prompt, direct handoff, or cohesive plan with bounded fresh review cycles and optional terminal verification.",
       "name": "pexec",
       "path": ".agents/skills/pexec/SKILL.md",
-      "sha256": "40ca5a2d259b505402c60904d9f189f6d658472eaec7fefc509f855b687c6ea5",
-      "size_bytes": 6229
+      "sha256": "04a9c6d5d1bdd381cc219b9164d02275d1651809cd8fd1127c68985724435793",
+      "size_bytes": 6472
     },
     {
       "argument_hint": "<batch-index> | resume <run.json> [--max-concurrency <positive-int>] [--strict-judge] [--model <sol|terra>] [--effort <low|medium|high|xhigh|max|ultra>]",
       "description": "Schedule a validated independent batch as resident-role cohesive child runs, integrate exact commits, and require a separate integrated audit.",
       "name": "pexecbatch",
       "path": ".agents/skills/pexecbatch/SKILL.md",
-      "sha256": "0ff32d4819e0d5f0bbad39506f82340e3c6f482a78dffbdb2e148f9bc77b1871",
-      "size_bytes": 3079
+      "sha256": "4987870245695f5db0e87f44844a3ca2e26b7d9be2466bd4262b6ca517e71af7",
+      "size_bytes": 3091
     },
     {
       "argument_hint": "<cohesive-plan-path> | resume <run.json> [--strict-judge] [--model <sol|terra>] [--effort <low|medium|high|xhigh|max|ultra>]",
@@ -119,8 +119,8 @@
       "description": "Consume a successful pfinalize task definition, then select direct execution, one cohesive plan, or a validator-backed independent batch from repository evidence without redefining the task.",
       "name": "pplan",
       "path": ".agents/skills/pplan/SKILL.md",
-      "sha256": "a43471d77a937e210ed8b2662a2e0633309e2387195e12c1497e0e3b551172f5",
-      "size_bytes": 14053
+      "sha256": "b4ccebd360f51c89f3ecdc781351be20f7007579eb97ff92b586dbe597b265d5",
+      "size_bytes": 14103
     },
     {
       "argument_hint": "<stage-id> <feature-id>... [--autoplan] [--dry-run]",

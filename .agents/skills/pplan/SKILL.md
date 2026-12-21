@@ -141,7 +141,7 @@ selection/escalation evidence, proposed mode, repository evidence, child
 boundaries, recommendation, and validation result without writing. There is no
 explicit batch-selection flag.
 
-Context-continuity risk is the only automatic direct-versus-single criterion.
+Context-continuity risk alone determines the automatic base route.
 File count, task size, complexity, cross-component invariants, external or
 destructive state, verification breadth, and semantic-acceptance needs are not
 independent route vetoes. They may support the context-risk assessment only
@@ -149,6 +149,10 @@ when they increase the working set, exploration, verification load, debugging
 duration, or likelihood or consequence of losing material context. Context
 pressure never creates multiple plans or child workstreams. If plausibility or
 complete batch proof fails, preserve the context-selected base route.
+
+Apply the assurance rules in `_pflow_shared/direct_route_contract.md` next.
+Preserve the base route. Durable acceptance needs a proven batch or a single
+plan. Resolve unclear assurance requests before producing the recommendation.
 
 Retain `selected_route` and the complete recommendation in the validated
 assessment. Normal output, `--dry-run`, `--exec`, and pbench planning handbacks
@@ -186,12 +190,9 @@ Reason: <concise repository-backed explanation>
 Decomposition: none
 ```
 
-If formal judge-backed acceptance was requested, preserve the direct route and
-add: `Advisory: plain pexec returns direct development evidence without a
-judge; explicitly select pexec --verify for one terminal immutable pverify
-verdict, or pexecplan/--single for durable acceptance.` Keep the normal
-recommendation as plain `pexec`. Never represent direct development evidence as
-accepted semantic PASS.
+For required terminal review, use `pexec --verify <handoff-path>` and
+`terminal verification` in the projection above. Never represent direct
+development evidence or a terminal verdict as durable acceptance.
 
 ## Single output
 
@@ -258,7 +259,7 @@ Finish with the complete validated recommendation projection:
 
 ```text
 Implementation plans: <child-count>
-Recommended execution: pexecbatch --max-concurrency <safe-max> <batch-index>
+Recommended execution: pexecbatch --max-concurrency <effective-cap> <batch-index>
 Recommended model: <resolved planner model>
 Recommended reasoning effort: <configured planner effort or complexity default>
 Task complexity: <medium | hard | extra hard>
@@ -269,7 +270,7 @@ Reason: <concise repository-backed explanation>
 Decomposition: independent_batch
 ```
 
-`--exec` follows the exact retained recommendation: `pexec` for direct output,
+`--exec` follows the exact retained recommendation: `pexec` or `pexec --verify` for direct output,
 `pexecplan` for single output, or `pexecbatch` for independent-batch output. Do
 not reconstruct the route from task semantics.
 

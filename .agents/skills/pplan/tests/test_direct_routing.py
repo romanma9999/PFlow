@@ -4,6 +4,7 @@ import copy
 import hashlib
 import importlib.util
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -144,18 +145,129 @@ class ContextFirstRoutingTests(unittest.TestCase):
         route, _ = router.decide_route(assessment)
         self.assertEqual("direct", route)
 
-    def test_formal_acceptance_need_preserves_direct_and_requires_advisory(self) -> None:
+    def test_durable_acceptance_preserves_base_but_requires_a_plan(self) -> None:
         assessment = routing_assessment()
         assessment["formal_acceptance_requested"] = True
-        assessment["recommendation"]["acceptance_advisory"] = (
-            "Plain pexec returns direct evidence without a judge; select pexec --verify for one terminal "
-            "pverify verdict, or pexecplan/--single for durable acceptance."
-        )
-        route, _ = router.decide_route(assessment)
-        self.assertEqual("direct", route)
-        assessment["recommendation"]["acceptance_advisory"] = None
-        with self.assertRaisesRegex(router.RoutingError, "advisory"):
+        with self.assertRaisesRegex(router.RoutingError, "single"):
             router.decide_route(assessment)
+        assessment["selected_route"] = "single"
+        assessment["recommendation"].update(execution="pexecplan prompts/plan.md",
+                                            assurance_level="judge-backed acceptance")
+        self.assertEqual("single", router.decide_route(assessment)[0])
+
+    def test_terminal_verification_requires_verified_command_in_all_modes(self) -> None:
+        assessment = routing_assessment()
+        assessment["terminal_verification_requested"] = True
+        rec = assessment["recommendation"]
+        rec["assurance_level"] = "terminal verification"
+        with self.assertRaises(router.RoutingError):
+            router.decide_route(assessment)
+        rec["execution"] = "pexec --verify prompts/test-direct-handoff.json"
+        for mode in ("normal", "dry-run", "exec"):
+            self.assertEqual(rec, router.recommendation_projection(assessment, mode))
+
+    def test_unavailable_independent_context_blocks_verified_execution(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".runtime/tmp") as tmp:
+            root = Path(tmp)
+            materialize_direct_handoff(root)
+            (root / "pflow.yml").write_text("version: 1\nenvironment: {platform: codex}\n"
+                                           "capabilities: {independent_context: disabled}\n")
+            assessment = routing_assessment()
+            self.assertEqual("direct", router.decide_route(assessment, repo_root=root)[0])
+            assessment["terminal_verification_requested"] = True
+            assessment["recommendation"].update(execution="pexec --verify prompts/test-direct-handoff.json",
+                                                assurance_level="terminal verification")
+            with self.assertRaisesRegex(router.RoutingError, "independent_context"):
+                router.recommendation_projection(assessment, "exec", repo_root=root)
+
+    def test_external_handoff_uses_target_assessment_and_policy(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".runtime/tmp") as tmp:
+            root = Path(tmp)
+            path = materialize_direct_handoff(root)
+            document = json.loads(path.read_bytes())
+            routing = root / document["routing"]["assessment_path"]
+            assessment = json.loads(routing.read_bytes())
+            config = root / "pflow.yml"
+            config.write_text("version: 1\nenvironment: {platform: generic}\n"
+                              "verification: {independent_review: required}\n")
+            self.assertTrue(handoff.validate_handoff(path, root))
+            rec = assessment["recommendation"]
+            rec.update(model="inherit", assurance_level="terminal verification",
+                       execution="pexec --verify " + path.relative_to(root).as_posix())
+
+            def save():
+                routing.write_text(json.dumps(assessment))
+                document["routing"]["assessment_sha256"] = hashlib.sha256(routing.read_bytes()).hexdigest()
+                document["handoff_sha256"] = handoff.canonical_digest(document)
+                path.write_text(json.dumps(document))
+
+            save()
+            self.assertEqual([], handoff.validate_handoff(path, root))
+            rec["execution"] = "pexec " + path.relative_to(root).as_posix()
+            rec["assurance_level"] = "direct development evidence"
+            save()
+            self.assertIn("--verify", " ".join(handoff.validate_handoff(path, root)))
+            rec["assurance_level"] = "terminal verification"
+            rec["execution"] = "pexec --verify prompts/wrong.json"
+            save()
+            self.assertTrue(handoff.validate_handoff(path, root))
+            rec["execution"] = "pexec --verify " + path.relative_to(root).as_posix()
+            assessment["selected_route"] = "single"
+            save()
+            self.assertTrue(handoff.validate_handoff(path, root))
+
+    def test_failed_seal_is_unchanged_and_retryable(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".runtime/tmp") as tmp:
+            root = Path(tmp)
+            path = materialize_direct_handoff(root)
+            document = json.loads(path.read_bytes())
+            document["handoff_sha256"] = "0" * 64
+            path.write_text(json.dumps(document))
+            original = path.read_bytes()
+            prompt = root / document["finalized_prompt"]["path"]
+            content = prompt.read_bytes()
+            prompt.write_text("stale")
+
+            def seal():
+                return subprocess.run([sys.executable, str(HANDOFF_PATH.with_name("seal_direct_handoff.py")),
+                                       path.relative_to(root), "--repo-root", str(root)],
+                                      cwd=ROOT, capture_output=True, text=True)
+
+            self.assertNotEqual(0, seal().returncode)
+            self.assertEqual(original, path.read_bytes())
+            prompt.write_bytes(content)
+            result = seal()
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertEqual([], handoff.validate_handoff(path, root))
+            sealed = path.read_bytes()
+            self.assertNotEqual(0, seal().returncode)
+            self.assertEqual(sealed, path.read_bytes())
+            self.assertFalse(list(path.parent.glob("*.tmp")))
+
+    def test_batch_command_matches_proof_config_and_index(self) -> None:
+        fixture = ROOT / ".agents/skills/_pflow_bench/cases/extra-hard/routing-assessment.json"
+        assessment = json.loads(fixture.read_bytes())
+        rec = assessment["recommendation"]
+        rec["execution"] = rec["execution"].replace(" 3 ", " 99 ")
+        with self.assertRaisesRegex(router.RoutingError, "concurrency"):
+            router.decide_route(assessment)
+        with tempfile.TemporaryDirectory(dir=ROOT / ".runtime/tmp") as tmp:
+            root = Path(tmp)
+            shutil.copytree(fixture.parent, root / fixture.parent.relative_to(ROOT))
+            (root / "pflow.yml").write_text("version: 1\nenvironment: {platform: codex}\n"
+                                           "execution: {max_concurrency: 2}\npaths: {prompts: custom}\n")
+            proof = assessment["independence_assessment_path"]
+            target = root / "custom/test/independence-assessment.yml"
+            target.parent.mkdir(parents=True)
+            shutil.copyfile(root / proof, target)
+            assessment["independence_assessment_path"] = target.relative_to(root).as_posix()
+            for cap in (1, 2):
+                rec["execution"] = f"pexecbatch --max-concurrency {cap} custom/test/batch-index.md"
+                self.assertEqual("independent_batch", router.decide_route(assessment, repo_root=root)[0])
+            for cap, group in ((3, "test"), (2, "other"), (1, "../test")):
+                rec["execution"] = f"pexecbatch --max-concurrency {cap} custom/{group}/batch-index.md"
+                with self.assertRaises(router.RoutingError):
+                    router.decide_route(assessment, repo_root=root)
 
     def test_safety_attributes_are_not_post_authorization_route_fields(self) -> None:
         assessment = routing_assessment()

@@ -45,10 +45,13 @@ conditions. Resolve only execution-local repository facts, implementation
 choices, and development-check mechanics. When the source is a
 `direct_execution_handoff`, load
 `../_pflow_shared/direct_route_contract.md` and require
-`python ../pplan/scripts/validate_direct_handoff.py <handoff>` to pass before
+`python .agents/skills/pplan/scripts/validate_direct_handoff.py <handoff>` to pass before
 using its immutable prompt, scope, or criterion/check projection. This is
 transport, digest, repository-base, and routing validation, not semantic
-task-definition validation. When
+task-definition validation. Check the bound recommendation before editing.
+If the recommendation or project policy requires verification and the
+invocation lacks `--verify`, stop and show the required command. Use the
+planned workflow for durable acceptance. When
 an isolated exact-candidate worktree is already available, use and validate the
 common `worker_assignment` and `worker_result` contracts. For a normal shared
 workspace review cycle, use the direct zero-history assignment/result

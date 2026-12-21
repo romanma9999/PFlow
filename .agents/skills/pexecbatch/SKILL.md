@@ -42,7 +42,7 @@ or integrated judge, or integrated audit.
 judge. Without the flag, it reuses its resident judge. The worker remains
 resident in either case.
 
-Effective safe concurrency remains the minimum of user cap,
+Effective concurrency is the minimum of the user cap, configured limit,
 independence-safe cap, and platform capacity, with live slot observation,
 deterministic waves, honest timing, and no semantic substitution. Parked roles
 do not poll and do not count as active work.

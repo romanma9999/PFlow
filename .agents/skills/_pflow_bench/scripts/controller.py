@@ -913,16 +913,6 @@ def _validate_planning_outputs(
         indexes = [path for path in artifacts if path.name == "batch-index.md"]
         if len(assessments) != 1 or len(indexes) != 1 or len(artifacts) != 2:
             raise BenchError("independent_batch must emit one batch index and one independence assessment")
-        command = [
-            sys.executable,
-            str(repository / ".agents/skills/pexecbatch/scripts/validate_batch_shape.py"),
-            indexes[0].relative_to(repository).as_posix(),
-            "--lint",
-            "--max-concurrency",
-            "1",
-            "--repo-root",
-            str(repository),
-        ]
         recommendation_parts = shlex.split(recommendation["execution"])
         if (
             len(recommendation_parts) != 4
@@ -932,6 +922,16 @@ def _validate_planning_outputs(
             or recommendation_parts[3] != indexes[0].relative_to(repository).as_posix()
         ):
             raise BenchError("batch routing recommendation does not bind the emitted batch index")
+        command = [
+            sys.executable,
+            str(repository / ".agents/skills/pexecbatch/scripts/validate_batch_shape.py"),
+            indexes[0].relative_to(repository).as_posix(),
+            "--lint",
+            "--max-concurrency",
+            recommendation_parts[2],
+            "--repo-root",
+            str(repository),
+        ]
         expected_execution = recommendation["execution"]
     if recommendation["execution"] != expected_execution:
         raise BenchError("routing recommendation does not bind the exact executable artifact")
