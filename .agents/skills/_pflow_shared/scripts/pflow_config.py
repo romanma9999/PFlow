@@ -15,6 +15,7 @@ EFFORTS = {"planner": "high", "plan_orchestrator": "high",
            "batch_orchestrator": "high", "executor": "medium", "judge": "xhigh"}
 SPEC_DEFAULTS = {"provider": "speckit", "constitution": ".specify/memory/constitution.md",
                  "task_source": "auto", "persistence": "living"}
+LEVELS = ("basic", "standard", "advanced")
 CAPS = ("multi_agent", "parallel_execution", "independent_context",
         "persistent_agents", "git_worktrees", "model_selection")
 DEFAULTS = {
@@ -121,6 +122,12 @@ def enforce(project, effective):
         if mode != "auto" and effective["capabilities"][key] != mode:
             raise ValueError(f"Cannot override project capability {key}")
     limits = project.get("execution", {})
+    ceiling = limits.get("level", "auto")
+    level = effective["execution"]["level"]
+    if ceiling != "auto" and (level == "auto" or LEVELS.index(level) > LEVELS.index(ceiling)):
+        raise ValueError(f"Cannot raise project execution.level above {ceiling}. Remove the local override.")
+    if limits.get("allow_fallback") is False and ceiling != "auto" and level != ceiling:
+        raise ValueError("Project forbids fallback from its required execution level")
     for key in ("max_concurrency", "max_repairs", "allow_fallback"):
         if key in limits and effective["execution"][key] > limits[key]:
             raise ValueError(f"Cannot raise project limit {key}")
@@ -263,7 +270,7 @@ def negotiate(config, observed):
     review = config["verification"]["independent_review"]
     independent = active["multi_agent"] and active["independent_context"] and review != "disabled"
     advanced = independent and active["persistent_agents"] and active["parallel_execution"] and active["git_worktrees"]
-    levels = ["basic", "standard", "advanced"]
+    levels = LEVELS
     available = 2 if advanced else 1 if independent else 0
     requested = execution["level"]
     desired = available if requested == "auto" else levels.index(requested)
@@ -275,6 +282,51 @@ def negotiate(config, observed):
     return {"level": level, "blockers": blockers, "available": active,
             "concurrency": execution["max_concurrency"] if level == "advanced" else 1,
             "unknown": [k for k in CAPS if k not in observed and policy[k] != "disabled"]}
+
+
+ROUTES = {
+    "direct": (),
+    "verify": ("judge",),
+    "single": ("plan_orchestrator", "executor", "judge"),
+    "independent_batch": ("batch_orchestrator", "plan_orchestrator", "executor", "judge"),
+}
+
+
+def execution_policy(config, observed, models=None, efforts=None, *, route=None, role=None):
+    """Return host eligibility separately from plan shape and user authorization."""
+    if not isinstance(observed, dict) or any(k not in CAPS or type(v) is not bool for k, v in observed.items()):
+        raise ValueError("Expected host observations as capability names with boolean values")
+    decision = negotiate(config, observed)
+    active = decision["available"]
+    roles = {name: role_settings(config, name, observed, models, efforts) for name in config["roles"]}
+    decision["roles"] = roles
+    requested = config["execution"]["level"]
+    decision["fallback"] = requested if requested not in ("auto", decision["level"]) else None
+    decision["unavailable"] = [k for k in CAPS if observed.get(k) is False]
+    reasons = {}
+    for mode, required in ROUTES.items():
+        issues = list(decision["blockers"])
+        if mode == "direct" and config["verification"]["independent_review"] == "required":
+            issues.append("Independent review required. Use verified execution.")
+        if required and decision["level"] == "basic":
+            issues.append("Requires standard execution with independent context")
+        if mode in ("single", "independent_batch"):
+            for key in ("persistent_agents", "git_worktrees"):
+                if not active[key]:
+                    issues.append(f"Confirm required capability {key}")
+        for name in required:
+            issues.extend(f"{name}: {msg}" for msg in roles[name]["blockers"])
+            if roles[name]["requested"]["model"] != "inherit" and models is None:
+                issues.append(f"{name}: confirm model inventory with --available-model")
+        reasons[mode] = issues
+    decision["route_blockers"] = reasons
+    decision["eligible_routes"] = [mode for mode, issues in reasons.items() if not issues]
+    if route:
+        decision["blockers"] = list(reasons[route])
+    else:
+        for name in ([role] if role else roles):
+            decision["blockers"].extend(f"{name}: {msg}" for msg in roles[name]["blockers"])
+    return decision
 
 
 def execution_settings(config):

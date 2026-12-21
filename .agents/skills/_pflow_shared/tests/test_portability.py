@@ -19,11 +19,36 @@ import yaml
 ROOT = Path(__file__).resolve().parents[4]
 SKILLS = ROOT / ".agents/skills"
 sys.path.insert(0, str(SKILLS / "_pflow_shared/scripts"))
-from pflow_config import CAPS, role_settings, execution_settings, negotiate, resolve
+from pflow_config import execution_policy, CAPS, role_settings, execution_settings, negotiate, resolve
 from execution_runtime import ExecutionValidationError, effective_worker_runtime, CONFIG
 
 
 class PortableTests(unittest.TestCase):
+    def test_level_ceiling_and_strict_fallback(self):
+        for ceiling, level in (("basic", "advanced"), ("standard", "auto"), ("advanced", "basic")):
+            project = {"version": 1, "execution": {"level": ceiling, "allow_fallback": False}}
+            for key in ("local", "overrides"):
+                with self.assertRaises(ValueError):
+                    resolve(self.repo, project=project, **{key: {"version": 1, "execution": {"level": level}}})
+
+    def test_route_readiness(self):
+        config = resolve(self.repo, project={"version": 1, "environment": {"platform": "generic"}})
+        self.assertEqual(["direct"], execution_policy(config, {})["eligible_routes"])
+        full = dict.fromkeys(CAPS, True)
+        for route in ("single", "independent_batch", "verify"):
+            self.assertFalse(execution_policy(config, full, route=route)["blockers"])
+            self.assertTrue(execution_policy(config, {}, route=route)["blockers"])
+        full["persistent_agents"] = False
+        self.assertEqual(["direct", "verify"], execution_policy(config, full)["eligible_routes"])
+        config["verification"]["independent_review"] = "required"
+        self.assertTrue(execution_policy(config, full, route="direct")["blockers"])
+
+    def test_missing_role_without_role_filter(self):
+        self.setup_command("--update", "--patch", '{"environment":{"platform":"copilot"}}')
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.setup_command("--validate", "--available-model", "gpt-6.2-sol")
+        self.setup_command("--validate", "--available-model", "gpt-6.2-sol", "--available-model", "claude-opus-5.5")
+
     def setUp(self):
         scratch = ROOT / ".runtime/tmp"
         scratch.mkdir(parents=True, exist_ok=True)

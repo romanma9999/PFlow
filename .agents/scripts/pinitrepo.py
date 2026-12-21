@@ -17,8 +17,8 @@ import yaml
 SOURCE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOURCE / ".agents/skills/_pflow_shared/scripts"))
 from copilot_profiles import profile_changes, profile_paths
-from pflow_config import (contained, execution_settings, merge, negotiate, python_path,
-                          read_settings, resolve, role_settings, specification_settings)
+from pflow_config import (contained, execution_settings, merge, execution_policy, ROUTES, python_path,
+                          read_settings, resolve, specification_settings)
 
 
 def inspect(root):
@@ -172,15 +172,15 @@ def run(args):
         raise ValueError("Expected host observations as capability names with boolean values")
     if not info["git_root"]:
         capabilities["git_worktrees"] = False
-    decision = negotiate(config, capabilities)
+    decision = execution_policy(config, capabilities, args.available_model, args.available_effort,
+                                route=args.route, role=args.role)
     report = {"environment": config["environment"]["platform"], "python": python_path(root, config=config),
               "discovery": info, "execution": decision, "features": config["features"]}
     if config["features"]["specifications"]:
         specs = specification_settings(config)
         report["specifications"] = {**specs, "constitution_present": contained(root, specs["constitution"]).is_file()}
     if args.role:
-        report["role"] = role_settings(config, args.role, capabilities, args.available_model, args.available_effort)
-        decision["blockers"].extend(report["role"]["blockers"])
+        report["role"] = decision["roles"][args.role]
     shell = config["environment"]["shell"]
     if shell != "auto" and not shutil.which(shell):
         decision["blockers"].append("Configured shell is unavailable")
@@ -205,7 +205,7 @@ def run(args):
             for role, setting in config["roles"].items():
                 if setting["model"] != shared["roles"][role]["model"]:
                     report.setdefault("profile_mismatches", []).append(role)
-                    if args.role == role and not decision["available"]["model_selection"]:
+                    if (args.role == role or role in ROUTES.get(args.route, ())) and not decision["available"]["model_selection"]:
                         decision["blockers"].append("Profile mismatch. Verify Copilot model selection.")
         if config["environment"]["platform"] == "codex":
             for role in ("plan_orchestrator", "batch_orchestrator", "judge", "executor"):
@@ -221,7 +221,7 @@ def run(args):
                               "effort": actual.get("model_reasoning_effort", "inherit")}
                     if pinned != config["roles"][role]:
                         report.setdefault("profile_mismatches", []).append(role)
-                        if args.role == role and not decision["available"]["model_selection"]:
+                        if (args.role == role or role in ROUTES.get(args.route, ())) and not decision["available"]["model_selection"]:
                             decision["blockers"].append("Profile mismatch. Run --update or verify host overrides.")
         if decision["blockers"]:
             raise ValueError(f"Missing required capabilities: {decision['blockers']}")
@@ -256,6 +256,7 @@ if __name__ == "__main__":
     parser.add_argument("--local-copilot", action="store_true",
                         help="Manage only ignored pflow-local-* agents from pflow.local.yml")
     parser.add_argument("--section")
+    parser.add_argument("--route", choices=ROUTES)
     parser.add_argument("--role", choices=["planner", "plan_orchestrator", "batch_orchestrator", "executor", "judge"])
     parser.add_argument("--available-model", action="append")
     parser.add_argument("--available-effort", action="append")
@@ -263,7 +264,7 @@ if __name__ == "__main__":
     parser.add_argument("--patch", help="Explicit project settings as a JSON mapping")
     try:
         args = parser.parse_args()
-        if (args.role or args.available_model or args.available_effort) and not args.validate:
+        if (args.role or args.route or args.available_model or args.available_effort) and not args.validate:
             parser.error("Use --validate for host role checks")
         if args.section and not args.show_config:
             parser.error("Use --show-config for sections")

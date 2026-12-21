@@ -99,3 +99,16 @@ fields. Never copy local files, verification commands or secrets into state.
 On resume validate stored settings before mutation. Restore the original
 configuration on mismatch. For legacy runs use their original layout and
 stored aliases, never infer new settings for a missing historical field.
+
+### Route preflight
+
+Keep the routing assessment unchanged. In previews distinguish its recommendation
+from host eligibility. Before launching or resuming any execution and immediately
+before dispatch, rerun the validation above with fresh observations and
+`--route direct|verify|single|independent_batch` as appropriate. Use verify
+for direct execution with an independent judge. Supply the actual model inventory
+for explicit pins and verify effort support, capacity, host permissions and
+worker overrides separately. Check every applicable role. Stop on a failing
+gate, unresolved requirements or a changed target. An eligible route grants
+no permission. For routing_validator.py --mode exec supply the same observations
+and inventory. Report fallback and cap scheduling at returned concurrency.

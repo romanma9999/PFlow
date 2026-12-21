@@ -19,6 +19,7 @@ if str(SHARED_SCRIPTS) not in sys.path:
 
 from json_schema_registry import SchemaRegistryError, build_validator  # noqa: E402
 from pflow_project import CONFIG
+from pflow_config import execution_policy
 from pflow_yaml import YamlSubsetError, safe_load  # noqa: E402
 
 
@@ -235,14 +236,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--single", action="store_true")
     parser.add_argument("--mode", choices=("normal", "dry-run", "exec"), default="normal")
     parser.add_argument("--require-route", choices=("direct", "single", "independent_batch"))
+    parser.add_argument("--observed", default="{}")
+    parser.add_argument("--available-model", action="append")
+    parser.add_argument("--available-effort", action="append")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
         document = read_document(_repo_file(args.assessment))
         route, reasons = decide_route(document, force_single=args.single)
         recommendation = dict(document["recommendation"])
+        policy = execution_policy(CONFIG, json.loads(args.observed), args.available_model,
+                                  args.available_effort, route=route)
+        if route == "direct" and document["formal_acceptance_requested"]:
+            policy["blockers"].append("Select a verified route for formal acceptance")
         valid = True
-    except RoutingError as exc:
+    except (RoutingError, ValueError) as exc:
+        policy = None
         route, reasons, recommendation, valid = None, [str(exc)], None, False
     result = {
         "mode": args.mode,
@@ -250,15 +259,19 @@ def main(argv: list[str] | None = None) -> int:
         "reasons": reasons,
         "recommendation": recommendation,
         "valid": valid,
+        "host_policy": policy,
+        "host_eligible": valid and not policy["blockers"],
     }
     if args.json:
         print(json.dumps(result, indent=2, sort_keys=True))
     else:
         print(f"Route: {route if route is not None else 'INVALID'}")
-        for reason in reasons:
+        for reason in reasons + (policy["blockers"] if policy else []):
             print(f"- {reason}")
     if not valid:
         return 2
+    if args.mode == "exec" and not result["host_eligible"]:
+        return 1
     return 1 if args.require_route and route != args.require_route else 0
 
 
