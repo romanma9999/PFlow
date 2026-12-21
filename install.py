@@ -33,7 +33,10 @@ def payload(root, codex):
                                      ".agents/scripts", "docs/examples"], cwd=SOURCE).decode()
     files = {".agents/pflow-requirements.txt": (SOURCE / "requirements.txt").read_bytes()}
     for name in paths.split("\0"):
-        if not name or name.split("/")[3:4] == ["tests"] or name.startswith(".agents/skills/_pflow_env/"):
+        if not name or name.startswith(".agents/skills/_pflow_env/"):
+            continue
+        if (name.split("/")[3:4] == ["tests"]
+                and not name.startswith(".agents/skills/_pflow_shared/tests/fixtures/speckit-to-pflow/")):
             continue
         target = name.replace("docs/examples/", ".agents/presets/")
         files[target] = contained(SOURCE, name).read_bytes()

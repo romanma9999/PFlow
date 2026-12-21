@@ -36,6 +36,9 @@ class InstallationTests(unittest.TestCase):
         self.assertTrue((self.root / "AGENTS.md").read_text().startswith("Existing instructions"))
         self.git("-c", "user.name=Test", "-c", "user.email=t@example.org", "commit", "--allow-empty", "-qm", "init")
         subprocess.run([sys.executable, "-B", ".agents/scripts/check_standalone.py"], cwd=self.root, check=True)
+        for script in ("_pflow_shared/scripts/validate_flowspec_workflow.py", "_pflow_bench/scripts/controller.py"):
+            args = ["validate"] if script.endswith("controller.py") else []
+            subprocess.run([sys.executable, "-B", ".agents/skills/" + script, *args], cwd=self.root, check=True)
         cmd = [sys.executable, "-B", ".agents/scripts/doctor.py", "--json"]
         before = set(self.root.rglob("*"))
         checks = json.loads(subprocess.check_output(cmd, cwd=self.root))
