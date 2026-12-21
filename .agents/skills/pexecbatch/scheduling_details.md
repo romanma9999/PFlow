@@ -1,8 +1,9 @@
 # Capacity-Aware Scheduling
 
 Compute safe effective capacity as `min(user cap, independence-safe cap,
-platform capacity)`, then planned concurrency as the minimum of that value and
-the live available-slot observation when it is observable. Apply
+platform capacity)`. For planned concurrency apply `concurrency_limit` from
+`pflow_config.py` to that value, the configured project maximum and observed
+live slots. Unknown slots add no cap. Apply
 platform backpressure without persisting role-phase capacity bookkeeping. Each
 child owns isolated mutable state and has at most one active resident role turn.
 Parked worker/judge roles do not poll or consume active capacity. The batch

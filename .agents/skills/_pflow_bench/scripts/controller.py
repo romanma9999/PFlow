@@ -31,6 +31,7 @@ SHARED_SCRIPTS = Path(__file__).resolve().parents[2] / "_pflow_shared/scripts"
 if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
 
+from pflow_config import concurrency_limit
 from pflow_project import CONFIG, PATHS
 from execution_runtime import WORKER_MODEL_ALIASES, WORKER_REASONING_EFFORTS
 
@@ -913,25 +914,25 @@ def _validate_planning_outputs(
         indexes = [path for path in artifacts if path.name == "batch-index.md"]
         if len(assessments) != 1 or len(indexes) != 1 or len(artifacts) != 2:
             raise BenchError("independent_batch must emit one batch index and one independence assessment")
+        recommendation_parts = shlex.split(recommendation["execution"])
+        if (
+            len(recommendation_parts) != 4
+            or recommendation_parts[:2] != ["pexecbatch", "--max-concurrency"]
+            or not recommendation_parts[2].isdigit()
+            or not 1 <= int(recommendation_parts[2]) <= CONFIG["execution"]["max_concurrency"]
+            or recommendation_parts[3] != indexes[0].relative_to(repository).as_posix()
+        ):
+            raise BenchError("batch routing recommendation must bind the emitted index within project limits")
         command = [
             sys.executable,
             str(repository / ".agents/skills/pexecbatch/scripts/validate_batch_shape.py"),
             indexes[0].relative_to(repository).as_posix(),
             "--lint",
             "--max-concurrency",
-            "1",
+            recommendation_parts[2],
             "--repo-root",
             str(repository),
         ]
-        recommendation_parts = shlex.split(recommendation["execution"])
-        if (
-            len(recommendation_parts) != 4
-            or recommendation_parts[:2] != ["pexecbatch", "--max-concurrency"]
-            or not recommendation_parts[2].isdigit()
-            or int(recommendation_parts[2]) < 1
-            or recommendation_parts[3] != indexes[0].relative_to(repository).as_posix()
-        ):
-            raise BenchError("batch routing recommendation does not bind the emitted batch index")
         expected_execution = recommendation["execution"]
     if recommendation["execution"] != expected_execution:
         raise BenchError("routing recommendation does not bind the exact executable artifact")
@@ -1034,11 +1035,20 @@ def next_action(run_root: Path, state: dict[str, Any]) -> dict[str, Any]:
             raise BenchError("peditjson runtime preflight did not pass before timed dispatch")
     configuration = _config(state, task["configuration_id"])["document"]
     repository = safe_join(REPO_ROOT, task["repository"])
-    requested_concurrency = (
-        configuration["max_concurrency"]
-        if task["phase"] == "execution_pending" and task.get("selected_route") == "independent_batch"
-        else 1
-    )
+    planning = None
+    requested_concurrency = 1
+    if task["phase"] == "execution_pending":
+        direct_simple = task["level"] == "simple"
+        if direct_simple and (
+            task["selected_route"] != "direct"
+            or task["planning_evidence"] is not None
+        ):
+            raise BenchError("simple mode must dispatch direct execution without planning evidence")
+        if not direct_simple:
+            planning = load_json(safe_join(REPO_ROOT, task["planning_evidence"]))
+            if task["selected_route"] == "independent_batch":
+                command = shlex.split(planning["routing_recommendation"]["execution"])
+                requested_concurrency = concurrency_limit(configuration["max_concurrency"], int(command[2]))
     capacity = _action_capacity(state, task, requested_concurrency)
     if capacity["planned"] == 0:
         append_event(
@@ -1092,21 +1102,10 @@ def next_action(run_root: Path, state: dict[str, Any]) -> dict[str, Any]:
         task["pflow_started_ns"] = time.perf_counter_ns()
         task["phase"] = "planning_dispatched"
     elif task["phase"] == "execution_pending":
-        direct_simple = task["level"] == "simple"
-        if direct_simple and (
-            task["selected_route"] != "direct"
-            or task["planning_evidence"] is not None
-        ):
-            raise BenchError("simple mode must dispatch direct execution without planning evidence")
         role, skill = ROUTE_EXECUTION[task["selected_route"]]
         worker_setting = configuration["roles"][
             "direct_executor" if direct_simple else "implementation_worker"
         ]
-        planning = (
-            None
-            if direct_simple
-            else load_json(safe_join(REPO_ROOT, task["planning_evidence"]))
-        )
         timeout_seconds = min(configuration["timeout_seconds"], load_json(_suite_snapshot(run_root) / task["case_path"])["timeout_seconds"])
         execution_constraints = [
             (
@@ -2334,7 +2333,7 @@ def _override_configuration(base: dict[str, Any], args: argparse.Namespace) -> d
             if effort is not None:
                 setting["effort"] = effort
     limits = CONFIG["execution"]
-    configuration["max_concurrency"] = min(configuration["max_concurrency"], limits["max_concurrency"])
+    configuration["max_concurrency"] = concurrency_limit(configuration["max_concurrency"], limits["max_concurrency"])
     params = configuration["execution_parameters"]
     params["semantic_repair_limit"] = min(params["semantic_repair_limit"], limits["max_repairs"])
     return configuration

@@ -19,46 +19,26 @@ the sole team manager, message router, and semantic owner of `run.json`,
 assignments, immutable results/verdicts, acceptance, and cleanup. It never
 implements code, edits a candidate, or defines judge evidence.
 
-Use the shared execution runtime's `parse_worker_runtime_invocation` to parse
-`--model` and `--effort` before state creation, mutation, or role spawn.
-Each flag is optional and may appear once; reject a missing value, duplicate,
-or unsupported value. `--model` accepts the configured executor ID and the
-legacy aliases `sol` and `terra`. `--effort` accepts `low`, `medium`, `high`,
-`xhigh`, `max`, and `ultra`. Use resolved executor defaults for new runs. Persist
-the selected aliases as `worker_model` and `worker_effort` in current cohesive
-state.
+Before mutation or dispatch call `parse_worker_runtime_invocation` with the
+new invocation and any resume state. It owns flag validation, configured
+defaults and legacy values. Persist `worker_model` and `worker_effort`.
+Omitted flags reuse durable settings. Reject conflicts before resuming.
 
-On resume, omitted flags reuse the durable worker settings. An explicitly
-supplied model or effort must equal the persisted value or the invocation fails
-before state mutation or role spawn. A legacy run missing either field has the
-effective defaults `worker_model=sol` and `worker_effort=medium`; the next
-current state write persists both explicitly.
+Follow `run_lifecycle_details.md` and the shared contracts in `../_pflow_shared/`:
 
-Load these contracts completely:
-
-- `../_pflow_shared/execution_architecture_contract.md`;
-- `../_pflow_shared/execution_evidence_contract.md`;
-- `../_pflow_shared/agent_isolation_contract.md`;
-- `../_pflow_shared/json_tooling_contract.md`;
-- `../_pflow_shared/workflow_state_contract.md`;
-- `../_pflow_shared/pain_store_contract.md`;
-- `../_pflow_shared/testing_design_principles.md` when verification is active;
-- `run_lifecycle_details.md` and `delegation_details.md`.
+- At startup use `execution_architecture_contract.md`, `workflow_state_contract.md`
+  and `json_tooling_contract.md`. Load `pain_store_contract.md` for enabled lessons.
+- Before dispatch use `delegation_details.md` and `agent_isolation_contract.md`.
+- Before checks or verdict handling use `execution_evidence_contract.md`.
 
 When the top-level assignment is a `pbench_role_dispatch`, also load
 `../_pflow_shared/pbench_dispatch_contract.md`. Respect the assigned work
 deadline and reserved finalization interval.
 
-Before creating or resuming state, resolve the invoking/main workspace's
-canonical absolute `PAIN_STORE_PATH` once and keep it only in transient
-orchestrator context. On resume, capture the repository-relative paths already
-present in `execution_run.material_events` as the invocation baseline; never
-inspect the store. Then validate Python, start one owner-scoped resident
-`peditjson` worker, verify ignored runtime roots, and create `impl/`. Persist
-current `state_version=2`, explicit `strict_judge`, `worker_model`,
-`worker_effort`, and `material_events` (`[]` when empty). Missing legacy
-`strict_judge` means `false`; missing legacy worker settings use the defaults
-above.
+Validate Python and ignored runtime roots. Follow the lifecycle's startup
+and resume steps. Use `state_version=2`, explicit `strict_judge` (legacy
+default `false`) and `material_events` (`[]` when empty). Omit pain-store
+context and operations throughout if lessons are disabled.
 
 Create one zero-history `pflow_executor` and one zero-history `pflow_judge`,
 then reuse/park those same logical roles throughout ordinary repairs. All
@@ -84,26 +64,16 @@ worker-result `material_events` array and mirror new events idempotently into
 orchestration friction it directly observes. Pain observations never alter
 candidate, repair, retry, audit, routing, verification, or acceptance behavior.
 
-The initial judge performs `initial_full`. A rejected candidate returns to the
-resident worker with the exact immutable verdict reference. A verified
-merge-free linear-descendant repair returns to the resident judge for `delta`.
-Delta evidence may accept a bounded repair, request another repair, require a
-complete audit, or terminate.
-
-Without `--strict-judge`, a required complete audit reuses the resident judge.
-With `--strict-judge`, close it and create a fresh independent judge with no
-prior verdict/findings/rationale. A failing fresh judge becomes resident. The
-flag never creates a general strict mode.
-
-Permit one durable-state reconstruction for a failed worker and one for a
-failed judge. A repeated failure of the reconstructed logical role terminates
-the run. Persist idempotent lifecycle transitions, separate retry/repair
-counters, role/timing evidence, and terminal outcome before cleanup.
+Follow the lifecycle for initial and delta audits, repair, reconstruction
+and termination. Only `--strict-judge` rotates the resident judge to a fresh
+independent judge on `FULL_AUDIT_REQUIRED`. A failing replacement becomes
+resident. Persist terminal outcome before cleanup.
 
 Accept only the current exact candidate through the immutable assignment plus
 schema-valid `judge_result` containing `PASS`/`ACCEPT`, validated by
 `scripts/validate_execution_evidence.py`.
 
+Lead with changes, checks, acceptance status, blockers and next action.
 Every accepted, failed, blocked, resumed, and batch-child summary includes the
 exact current-invocation `Pain files created` section. Subtract the invocation
 baseline, then render sorted unique repository-relative paths without scanning

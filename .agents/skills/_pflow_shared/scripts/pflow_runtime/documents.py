@@ -65,13 +65,19 @@ def file_digest(path: Path) -> str:
 
 
 def read_json(path: Path) -> dict[str, Any]:
+    return read_json_snapshot(path)[0]
+
+
+def read_json_snapshot(path: Path) -> tuple[dict[str, Any], bytes]:
+    """Keep the exact bytes used to parse a digest-bound document."""
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        data = path.read_bytes()
+        value = json.loads(data.decode("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ExecutionValidationError(f"Cannot read JSON {path}: {exc}") from exc
     if not isinstance(value, dict):
         raise ExecutionValidationError(f"JSON document must be an object: {path}")
-    return value
+    return value, data
 
 
 class SchemaStore:

@@ -6,12 +6,11 @@ requested scope in the main pass. Do not perform task-readiness review or
 reconstruct acceptance intent. Stop on ambiguous dirty state or an authority
 boundary.
 
-Before implementation, load the shared pain-store contract and resolve the
-invoking workspace's canonical absolute store path once. Keep qualifying owner
-observations transient until their solved/unresolved disposition is known,
-then perform one exclusive final create-new write. Aggregate only the returned
-path-only event; do not scan the store. A canonical write failure is a blocker
-and prevents later review or terminal verification.
+With lessons enabled, keep qualifying observations transient until their
+disposition is known. Follow the pain-store contract for one exclusive
+create-new write and return only the path event. A write failure blocks
+review and verification. With lessons disabled omit all store operations
+and launch context below. Keep required event arrays empty.
 
 ## Review/fix cycles
 
@@ -57,6 +56,8 @@ imply semantic acceptance. Genuine uncertainty selects `run`; generic caution
 and theoretical risk do not. A failed or blocked main pass makes no decision.
 `run` selects exactly one cycle, `skip` selects zero, and the choice is never
 reconsidered after the selected cycle.
+
+## Dispatch selected cycles
 
 Each selected cycle launches a distinct generic worker with zero history
 (`history_inherited=false`, `fork_turns=none`). Give it the

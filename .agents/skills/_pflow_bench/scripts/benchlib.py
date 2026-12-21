@@ -21,7 +21,7 @@ from jsonschema.validators import validator_for
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO_ROOT / ".agents/skills/_pflow_shared/scripts"))
-from pflow_config import interpreter
+from pflow_config import concurrency_limit, interpreter
 from pflow_project import PATHS, CONFIG, bind_schema
 
 BENCH_ROOT = Path(__file__).resolve().parents[1]
@@ -432,9 +432,8 @@ def capacity_snapshot(requested: int) -> dict[str, Any]:
     retained = optional_nonnegative("CODEX_AGENT_RETAINED")
     if available is None and total is not None and active is not None:
         available = max(0, total - active - (retained or 0))
-    schedulable = available if available is not None else total
-    planned = requested if schedulable is None else min(requested, schedulable)
-    degraded = schedulable is not None and planned < requested
+    planned = concurrency_limit(requested, CONFIG["execution"]["max_concurrency"], total, available)
+    degraded = planned < requested
     return {
         "requested": requested,
         "planned": planned,
@@ -446,10 +445,10 @@ def capacity_snapshot(requested: int) -> dict[str, Any]:
         "degraded": degraded,
         "reason": (
             "capacity_unobservable"
-            if schedulable is None
+            if total is None and available is None
             else (
                 "spawn_capacity_blocked"
-                if schedulable == 0
+                if planned == 0
                 else ("capacity_degraded" if degraded else "capacity_available")
             )
         ),

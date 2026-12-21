@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from pflow_config import concurrency_limit
 from pflow_project import CONFIG, WORKTREES
 
 from .assignments import _validate_run_folder
@@ -72,7 +73,7 @@ def validate_execution_run(
     retries = run["retry_accounting"]
     if retries["infrastructure_retries"] > retries["infrastructure_retry_limit"]:
         raise ExecutionValidationError("Infrastructure retry budget exceeded")
-    if retries["semantic_repair_limit"] > CONFIG["execution"]["max_repairs"] and "settings" in run:
+    if retries["semantic_repair_limit"] > CONFIG["execution"]["max_repairs"] and ("settings" in run or "state_version" in run):
         raise ExecutionValidationError("Repair budget exceeds configured limit")
     if retries["semantic_repairs"] > retries["semantic_repair_limit"]:
         raise ExecutionValidationError("Semantic repair budget exceeded")
@@ -169,8 +170,8 @@ def validate_batch_run(batch: dict[str, Any], *, repo_root: Path | None = None) 
     validate_schema(batch, "batch_run")
     strict_judge = effective_strict_judge(batch)
     batch_worker_runtime = effective_worker_runtime(batch)
-    if "settings" in batch and batch["concurrency"]["planned"] > CONFIG["execution"]["max_concurrency"]:
-        raise ExecutionValidationError("Batch exceeds configured concurrency")
+    # Unversioned runs without settings predate project limits.
+    limits = CONFIG["execution"] if "settings" in batch or "state_version" in batch else {}
     _validate_run_folder(batch["run_folder"], batch["batch_run_id"])
     short_id = hashlib.sha256(batch["batch_run_id"].encode("utf-8")).hexdigest()[:16]
     if batch["worktree_root"] != f"{WORKTREES}/{short_id}":
@@ -179,27 +180,25 @@ def validate_batch_run(batch: dict[str, Any], *, repo_root: Path | None = None) 
     retries = batch["retry_accounting"]
     if retries["infrastructure_retries"] > retries["infrastructure_retry_limit"]:
         raise ExecutionValidationError("Batch infrastructure retry budget exceeded")
-    if retries["semantic_repair_limit"] > CONFIG["execution"]["max_repairs"] and "settings" in batch:
+    if limits and retries["semantic_repair_limit"] > limits["max_repairs"]:
         raise ExecutionValidationError("Repair budget exceeds configured limit")
     if retries["semantic_repairs"] > retries["semantic_repair_limit"]:
         raise ExecutionValidationError("Batch semantic repair budget exceeded")
-    if caps["effective"] != min(
+    if caps["effective"] != concurrency_limit(
         caps["user_cap"], caps["independence_safe_cap"], caps["platform_capacity"]
     ):
         raise ExecutionValidationError("Effective concurrency is not the minimum safe capacity")
-    expected_planned = caps["effective"]
-    if caps["available_slots"] is not None:
-        expected_planned = min(expected_planned, caps["available_slots"])
+    expected_planned = concurrency_limit(
+        caps["effective"], limits.get("max_concurrency"), caps["available_slots"]
+    )
     if expected_planned < 1:
         raise ExecutionValidationError("A running batch requires at least one available fresh-agent slot")
     if caps["planned"] != expected_planned:
-        raise ExecutionValidationError("Planned concurrency must reflect effective safe capacity and observed available slots")
+        raise ExecutionValidationError("Planned concurrency must reflect effective capacity, project limits and available slots")
     if caps["achieved"] > caps["planned"]:
         raise ExecutionValidationError("Achieved concurrency exceeds planned concurrency")
     if caps["degraded"] != (caps["planned"] < caps["user_cap"]):
         raise ExecutionValidationError("Capacity degradation flag contradicts the recorded caps")
-    if caps["available_slots"] is not None and caps["planned"] > caps["available_slots"]:
-        raise ExecutionValidationError("Planned concurrency exceeds observed available slots")
     if caps["serialized"] != (caps["planned"] == 1 and len(batch["children"]) > 1):
         raise ExecutionValidationError("Serialized-capacity flag contradicts the batch plan")
     expected_waves = max(1, (len(batch["children"]) + caps["planned"] - 1) // caps["planned"])

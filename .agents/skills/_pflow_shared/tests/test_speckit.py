@@ -238,7 +238,10 @@ class SpecKitTests(unittest.TestCase):
             section = batch.split("## Batch Child Metadata")[1].split("## Scope Boundaries")[0]
             plan.write_text(plan.read_text() + "\n## Batch Child Metadata" + section)
         p.stage(group, "parallel", [group], apply=True)
-        self.assertEqual(2, p.verify("parallel")["waves"][0]["wave_safe_max_concurrency"])
+        p.limit = 1
+        wave = p.verify("parallel")["waves"][0]
+        self.assertEqual(2, wave["wave_safe_max_concurrency"])
+        self.assertEqual(1, wave["max_concurrency"])
         self.put(f"{base}/independence-assessment.yml", "safe_max_concurrency: 2\n")
         with self.assertRaises(CheckFailure):
             p.verify("parallel")

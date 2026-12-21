@@ -30,7 +30,9 @@ Load `_pflow_shared/flowspec_role_prelude.md`,
    copied cohesive plans, source order, and independence evidence.
 2. Execute waves sequentially. A wave starts only after every predecessor wave
    passes.
-3. For a multi-child wave, in one fresh isolated wave worker invoke:
+3. For a multi-child wave use the verified wave's `max_concurrency` as
+   `<wave-safe-max>`. Keep its independence proof unchanged if capacity
+   forces serialization. In one fresh isolated wave worker invoke:
 
 ```text
 !! pcreatebatch <wave-folder>

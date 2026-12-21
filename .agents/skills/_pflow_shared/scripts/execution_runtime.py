@@ -40,6 +40,7 @@ from pflow_runtime.documents import (
     file_digest,
     judge_verdict_payload,
     read_json,
+    read_json_snapshot,
     validate_schema,
 )
 from pflow_runtime.evidence import (

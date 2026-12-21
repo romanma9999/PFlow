@@ -8,36 +8,24 @@ argument-hint: "[--fix-cycles N] [--verify] <finalized-prompt-or-direct-handoff-
 
 Apply `_pflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below.
 
-Use this skill only when explicitly invoked. It is a lightweight, non-durable
-implementation surface: implement the task, run development checks, perform
-bounded fresh-agent review/fix cycles, and return direct evidence. Plain
+Use only when explicitly invoked. Implement the selected task, check it and
+report direct development evidence. Plain
 `pexec` never launches a judge. Explicit `--verify` permits exactly one fresh
-terminal `pverify` audit, but `pexec` never authors, paraphrases, upgrades, or
-durably accepts its semantic verdict.
+terminal `pverify` audit. Neither mode
+creates durable acceptance.
 
-Parse the invocation before resolving the source:
-
-```text
-pexec [--fix-cycles N] [--verify] <finalized-prompt-or-direct-handoff-or-cohesive-plan>
-```
-
+Parse options with `scripts/direct_execution_runtime.py` before resolving the source.
 An explicit `--fix-cycles N` accepts a non-negative integer and runs exactly
 that many additional sequential review/fix agents after the main pass; even a
 clean cycle does not shorten the request. When the option is omitted, use
 implicit auto mode: after a successful main pass and its development checks,
 the implementing agent records a `run` or `skip` decision and may select at
 most one cycle. Do not accept `auto` as a value or add another flag. `--verify`
-is boolean and defaults off. Reject missing, negative, fractional, duplicated,
-or otherwise invalid explicit values. The deterministic option,
-decision-evidence, and sequence checks live in
-`scripts/direct_execution_runtime.py`.
+is boolean and defaults off. Reject invalid or duplicate values.
 
-Load the applicable repository rules,
-`../_pflow_shared/role_ownership_contract.md`, and
-`../_pflow_shared/execution_evidence_contract.md`,
-`../_pflow_shared/pain_store_contract.md`, then
-`source_resolution_details.md`, `execution_loop_details.md`, and
-`evidence_reporting_details.md`. Treat the
+Load applicable repository rules, `source_resolution_details.md` and the
+relevant sections of `../_pflow_shared/role_ownership_contract.md` and
+`../_pflow_shared/execution_evidence_contract.md`. Treat the
 finalized task-definition projection in the selected source as authoritative.
 Do not review its readiness, reinterpret it, reconstruct it from repository
 state or conversation history, renumber criteria, or add acceptance
@@ -45,24 +33,25 @@ conditions. Resolve only execution-local repository facts, implementation
 choices, and development-check mechanics. When the source is a
 `direct_execution_handoff`, load
 `../_pflow_shared/direct_route_contract.md` and require
-`python ../pplan/scripts/validate_direct_handoff.py <handoff>` to pass before
+`python .agents/skills/pplan/scripts/validate_direct_handoff.py <handoff>` to pass before
 using its immutable prompt, scope, or criterion/check projection. This is
 transport, digest, repository-base, and routing validation, not semantic
-task-definition validation. When
-an isolated exact-candidate worktree is already available, use and validate the
-common `worker_assignment` and `worker_result` contracts. For a normal shared
-workspace review cycle, use the direct zero-history assignment/result
-projection in `execution_loop_details.md`; the resident worker schemas are not
-weakened or repurposed for a dirty shared workspace. Direct execution remains
-the owner of task decisions and all review cycles remain non-semantic.
+task-definition validation.
 
-Before the main pass, resolve the invoking workspace's absolute canonical
-`PAIN_STORE_PATH` once and keep it only in transient launch context. The direct
-owner records its own qualifying friction under the shared contract and passes
-the same path out of band to every fresh review/fix worker. Never serialize the
-path in an assignment/result or pass it to terminal `pverify`. A pain
-observation never changes cycle selection, retries, candidate
-materialization, or verification routing.
+## Load as needed
+
+- Follow the main pass in `execution_loop_details.md`. After successful
+  checks use its decision rule for implicit auto. Read worker dispatch and
+  result details only for selected cycles. Use the terminal verification
+  section only for `--verify`, after all selected cycles succeed.
+- When lessons are enabled, apply `../_pflow_shared/pain_store_contract.md`
+  qualification and canonical path rules at entry. Resolve `PAIN_STORE_PATH`
+  once and pass it only to eligible workers out of band. Load write details
+  on qualifying friction. A required write failure blocks further dispatch.
+  Disabled lessons skip store operations and use empty required event arrays.
+- Before returning, follow `evidence_reporting_details.md`. Lead with changes,
+  checks, blockers and residual risk. Preserve the exact separate terminal
+  verdict and the final `Pain files created` section even on failure.
 
 When directly executing a code task, also load
 `../_pflow_shared/lean_code_defaults.md` and apply its task-relevant guidance
@@ -76,22 +65,6 @@ For repeated JSON operations, one direct execution owner may reuse a resident
 worktree namespace. Supply an explicitly configured Python executable, keep the
 owner token inside the orchestrator boundary, and shut the worker down
 explicitly. One-shot generic JSON reads and edits may use the `peditjson` CLI.
-
-Return changed files, commands/checks, direct observations, blockers, and any
-remaining risk. For a direct handoff, include its digest and label the result
-`direct development evidence`. When `--verify` succeeds, append the exact
-immutable `pverify` verdict under a separate `terminal pverify verdict` label.
-Development evidence is never semantic acceptance, and a terminal verdict does
-not create durable `pexecplan` run state or acceptance.
-
-Every final response, including failed or blocked execution and terminal
-verification, ends with the exact sorted, unique current-invocation section
-`Pain files created: None` or `Pain files created:` followed by one
-repository-relative path per line. Build it only from owner-created paths and
-validated review-result `material_events`; never scan the store. A required
-canonical write failure blocks further direct review or verification. If an
-immutable terminal verdict already exists, preserve it exactly and report the
-separate operational write failure without changing the verdict.
 
 For a top-level `pbench_role_dispatch`, also load
 `../_pflow_shared/pbench_dispatch_contract.md`. Commit a clean exact direct

@@ -1,34 +1,45 @@
 # PFlow
 
-PFlow provides 22 repository-local AI skills for defining tasks, planning changes,
-executing work and reviewing results. Use them from a skill-aware host or load
-a [skill instruction file](.agents/skills/) manually in a compatible assistant.
+PFlow helps an AI assistant turn a request into a task, choose how to
+execute it and check the result. Use it for anything from a small code fix
+to work that needs independent review and a recoverable Git history.
 
-## Start without setup
+## First task
 
-Open the repository and ask the assistant to run this prompt.
+In the assistant, send one prompt at a time. These are skill prompts, not
+shell commands. If your host cannot discover the [22 skills](.agents/skill_discovery_manifest.json),
+give it [pcreate](.agents/skills/pcreate/SKILL.md) and access to the referenced contracts.
 
 ```text
-pcreate Add a validation check for empty project names and cover it with a test.
+pcreate Reject empty project names and add a regression test.
 ```
 
-If the host does not discover skills, give it [pcreate](.agents/skills/pcreate/SKILL.md)
-and access to the referenced contracts. Use `pclarify`, `prefine` and `pfinalize`
-to settle the task. `psimplify` can review code with the applicable project rules.
-These instruction-only uses need no configuration, Python or spec setup.
-Editing, running tests and saving files depend on the host's tools and permissions.
+Review the draft. If it already describes what you want, send `pfinalize`.
+These steps require no installation, Python or specification files.
+The assistant can return a finished prompt without editing the repository.
 
-After finalization, use `pplan --dry-run` to preview a route. With the required
-tools installed, follow the generated command for the chosen artifact.
+## Common workflows
 
-| Route | Command | Evidence |
-| --- | --- | --- |
-| Direct | `pexec` | Task-specific checks |
-| Cohesive | `pexecplan` | Dedicated worker and independent judge |
-| Independent batch | `pexecbatch` | Child checks and an integrated review |
+Choose the next step that matches your intent. Replace paths in angle
+brackets with the actual paths reported by the assistant.
 
-Use `pstate` to inspect durable state. See the [skill manifest](.agents/skill_discovery_manifest.json)
-and [configuration guide](docs/configuration.md) for supported roles, fallback and migration.
+| Goal | Next prompt |
+| --- | --- |
+| Resolve a question about empty names | `pclarify Treat whitespace-only names as empty too.` |
+| Get an optional readiness review | `prefine` |
+| Save the final prompt without starting work | `pfinalize --save` |
+| Make a small change directly after saving | `pfinalize --exec` |
+| Save and let PFlow choose a route | `pfinalize --plan` |
+| Preview the route after finalization | `pplan --dry-run` |
+| Choose a route and run it after finalization | `pplan --exec` |
+| Get one independent verdict on a saved task | `pexec --verify <saved-prompt.md>` |
+| Require a durable run with an independent judge | `pplan --single` followed by `pexecplan <plan.md>` |
+| Inspect a run without changing it | `pstate summarize <run.json>` or `pstate resume-point <run.json>` |
+
+**`pfinalize --exec` always takes the direct path.** Use `pplan --exec`
+when you want automatic routing. For a preview before execution, finalize
+with `--save`, preview with `pplan --dry-run`, then use `pplan` to create the
+artifact and follow its exact recommendation.
 
 ## Install
 
@@ -41,16 +52,9 @@ settings and runtime data from the copy. For Codex, include the [profiles](.code
 and merge [.codex/config.toml](.codex/config.toml) with your host settings.
 For [GitHub Copilot](docs/configuration.md#github-copilot), use the
 [Copilot preset](docs/examples/copilot.yml) or ask `pinitrepo configure this
-project for GitHub Copilot`. Setup generates five role profiles with Claude
-Opus for planning and review and GPT Sol for coordination and implementation.
-Both Copilot and generic installations can omit Codex files.
-
-For VS Code users with [different models on each computer](docs/configuration.md#different-models-on-each-computer),
-use the [Laguna and Gemma](docs/examples/copilot-laguna-gemma.yml) or
-[Opus and Sol](docs/examples/copilot-opus-sol.yml) personal preset. Confirm
-your provider's model IDs and run
-`python .agents/scripts/pinitrepo.py --local-copilot --update` from the project root. A host may require manually
-registering the skill entry points.
+project for GitHub Copilot`. Copilot and generic hosts can omit Codex files.
+See [personal model settings](docs/configuration.md#different-models-on-each-computer)
+for machine-specific profiles.
 
 For setup, validation and execution tools, use Python 3.11+ and the
 [dependencies](requirements.txt) in a trusted environment. Merge them into
@@ -75,25 +79,28 @@ configuration files and project commands before trusting them.
 The `pinitrepo` skill can guide setup and apply natural-language preferences.
 Run `pinitrepo --dry-run` first. Ordinary setup creates no specification tree.
 
-## Optional Spec Kit workflow
+## Execution and verification
 
-Use [Spec Kit](https://github.com/github/spec-kit) to define the feature,
-constitution and technical design. PFlow reads these files directly. It owns
-execution planning, staging, verification and recovery. Using the integration
-requires no extension or additional CLI. Ordinary tasks can skip this workflow.
+Editing and checking require the relevant host tools and permissions.
+Git-based execution needs an initial commit. Independent verdicts require
+an isolated reviewer. Durable execution also needs worktrees, resident
+roles and local worker transport. Check [host capabilities and fallback](docs/configuration.md)
+before relying on a specific guarantee.
 
-For an existing feature in `specs/001-login/`, enable specifications and use
-these prompts one at a time, reviewing each result before continuing.
+| Route | Command | Result |
+| --- | --- | --- |
+| Direct | `pexec <source>` | Development checks with no judge |
+| Direct with review | `pexec --verify <source>` | One independent terminal verdict without durable acceptance |
+| Cohesive | `pexecplan <plan.md>` | Durable worker and judge run with bounded repairs |
+| Independent batch | `pexecbatch --max-concurrency <limit> <batch-index.md>` | Independent child runs followed by integrated review |
 
-```text
-pcreatespecs 001-login --dry-run
-pcreatespecs 001-login
-pplanspecs login-v1 001-login --autoplan
-pexecspecs prompts/specexec/login-v1 --dry-run
-```
+Use `pexecplan resume <run.json>` or `pexecbatch resume <run.json>` with the
+matching run type. Check the resume point first. A terminal run may only
+need cleanup.
 
-See the [walkthrough and migration guide](docs/speckit.md) for execution,
-change handling and adoption in existing projects.
+For advanced workflows see the [configuration guide](docs/configuration.md),
+[optional Spec Kit walkthrough](docs/speckit.md), [benchmark instructions](.agents/skills/pbench/SKILL.md)
+and [verification coverage](docs/verification.md).
 
 ## Maintain the framework
 

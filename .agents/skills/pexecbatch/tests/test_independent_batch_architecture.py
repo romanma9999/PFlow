@@ -4,6 +4,7 @@ import copy
 import hashlib
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -16,6 +17,8 @@ for path in (SHARED_SCRIPTS, SHARED_TESTS, BATCH_SCRIPTS, PLAN_SCRIPTS):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+from pflow_project import CONFIG
+from pflow_config import execution_settings
 from execution_runtime import ExecutionValidationError, candidate_from_git, parse_worker_runtime_invocation, validate_batch_run  # noqa: E402
 from execution_test_helpers import (  # noqa: E402
     accepted_run,
@@ -195,6 +198,22 @@ class IndependentBatchArchitectureTests(unittest.TestCase):
         self.assertEqual(1, effective_concurrency(1, 8, 8))
         with self.assertRaises(BatchError):
             effective_concurrency(0, 2, 3)
+
+    def test_current_capacity_includes_project_limit_even_without_settings(self) -> None:
+        with patch.dict(CONFIG["execution"], max_concurrency=1):
+            batch = self._accepted_state()
+            for configured in (False, True):
+                if configured:
+                    batch["settings"] = execution_settings(CONFIG)
+                batch["concurrency"].update(planned=2, achieved=2)
+                with self.assertRaisesRegex(ExecutionValidationError, "project limits"):
+                    validate_batch_run(batch)
+                batch["concurrency"].update(planned=1, achieved=1)
+                validate_batch_run(batch)
+            batch.pop("settings")
+            batch.pop("state_version")
+            batch["concurrency"].update(planned=2, achieved=2)
+            validate_batch_run(batch)
 
     def test_live_available_slots_reduce_planned_concurrency_without_substitution(self) -> None:
         batch = self._accepted_state()

@@ -3,11 +3,29 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 from typing import Any
 
 from .candidates import candidate_key, repository_root
-from .documents import ExecutionValidationError, file_digest, read_json, validate_schema
+from .documents import ExecutionValidationError, file_digest, read_json_snapshot, validate_schema
+
+
+def canonical_digest(value: Any) -> str:
+    encoded = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def validate_receipt(evidence: dict[str, Any], candidate: dict[str, Any], expected_procedure: str) -> str | None:
+    """Reject malformed records and distinguish stale, well-formed records."""
+    validate_schema(evidence, "check_evidence")
+    if canonical_digest(evidence["executed_argv"]) != evidence["executed_command_digest"]:
+        raise ExecutionValidationError("Check evidence command digest mismatch")
+    if candidate_key(evidence["candidate_identity"]) != candidate_key(candidate):
+        return "stale_candidate"
+    if evidence["procedure_digest"] != expected_procedure:
+        return "stale_procedure"
+    return None
 
 
 def procedure_digest(procedure: str) -> str:
@@ -25,13 +43,11 @@ def check_evidence_reuse_reason(
 ) -> str | None:
     """Return None when exact evidence is reusable, otherwise a stable reason."""
     try:
-        validate_schema(evidence, "check_evidence")
+        stale = validate_receipt(evidence, candidate, expected_procedure_digest)
     except ExecutionValidationError:
         return "corrupt"
-    if candidate_key(evidence["candidate_identity"]) != candidate_key(candidate):
-        return "stale_candidate"
-    if evidence["procedure_digest"] != expected_procedure_digest:
-        return "stale_procedure"
+    if stale:
+        return stale
     if evidence["executed_command_digest"] != expected_command_digest:
         return "stale_procedure"
     if evidence["environment_fingerprint"] != environment_fingerprint:
@@ -73,15 +89,15 @@ def validate_check_evidence_reference(
     check: dict[str, Any],
 ) -> dict[str, Any]:
     path = _resolve_artifact(repo_root, run_folder, evidence_ref["artifact_ref"])
-    if file_digest(path) != evidence_ref["sha256"]:
+    evidence, data = read_json_snapshot(path)
+    if hashlib.sha256(data).hexdigest() != evidence_ref["sha256"]:
         raise ExecutionValidationError("Check evidence artifact digest mismatch")
-    evidence = read_json(path)
-    validate_schema(evidence, "check_evidence")
+    stale = validate_receipt(evidence, candidate, procedure_digest(check["procedure"]))
     if evidence["check_id"] != check["id"] or evidence["check_id"] != evidence_ref["check_id"]:
         raise ExecutionValidationError("Check evidence ID does not match its assignment")
-    if candidate_key(evidence["candidate_identity"]) != candidate_key(candidate):
+    if stale == "stale_candidate":
         raise ExecutionValidationError("Check evidence is bound to a different candidate")
-    if evidence["procedure_digest"] != procedure_digest(check["procedure"]):
+    if stale:
         raise ExecutionValidationError("Check evidence procedure is stale")
     if evidence["stage"] != check["stage"] or evidence["lifecycle"] != check["lifecycle"]:
         raise ExecutionValidationError("Check evidence stage or lifecycle contradicts the plan")

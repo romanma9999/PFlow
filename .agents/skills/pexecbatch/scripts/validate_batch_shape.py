@@ -13,6 +13,8 @@ SHARED_SCRIPTS = Path(__file__).resolve().parents[2] / "_pflow_shared" / "script
 if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
 
+from pflow_config import concurrency_limit
+from pflow_project import CONFIG
 from execution_runtime import (  # noqa: E402
     ExecutionValidationError,
     candidate_key,
@@ -49,9 +51,9 @@ FORBIDDEN_BATCH_KEYS = {"depends_on", "consumes", "produces", "forced_sequential
 
 def effective_concurrency(user_cap: int, independence_safe_cap: int, platform_capacity: int) -> int:
     values = (user_cap, independence_safe_cap, platform_capacity)
-    if any(not isinstance(value, int) or value < 1 for value in values):
+    if any(type(value) is not int or value < 1 for value in values):
         raise BatchError("Concurrency caps must be positive integers")
-    return min(values)
+    return concurrency_limit(*values)
 
 
 def schedule_child_dispatches(
@@ -200,7 +202,7 @@ def validate_batch_index_lint(index_path: Path, *, repo_root: Path, max_concurre
         index_path.resolve().relative_to(root)
     except ValueError as exc:
         raise BatchError("Batch index is outside the repository") from exc
-    if not isinstance(max_concurrency, int) or max_concurrency < 1:
+    if type(max_concurrency) is not int or max_concurrency < 1:
         raise BatchError("--max-concurrency must be a positive integer")
     index = _read_batch_index(index_path)
     unknown = set(index) - BATCH_KEYS
@@ -220,8 +222,9 @@ def validate_batch_index_lint(index_path: Path, *, repo_root: Path, max_concurre
         raise BatchError("Batch index requires at least two children")
     if not isinstance(safe_max, int) or isinstance(safe_max, bool) or safe_max < 2 or safe_max > len(children):
         raise BatchError("batch_safe_max_concurrency must be between 2 and the child count")
-    if max_concurrency > safe_max:
-        raise BatchError("Requested concurrency exceeds the independence-safe maximum")
+    limit = concurrency_limit(safe_max, CONFIG["execution"]["max_concurrency"])
+    if max_concurrency > limit:
+        raise BatchError(f"Requested concurrency exceeds the safe project limit. Use --max-concurrency {limit}")
 
     child_ids: list[str] = []
     normalized_children: list[dict[str, Any]] = []

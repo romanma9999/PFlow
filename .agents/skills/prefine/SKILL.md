@@ -8,12 +8,9 @@ argument-hint: "[--auto] [task definition, prompt text, or review focus]"
 
 When configured, apply the relevant sections of `_pflow_shared/portable.md`.
 
-Use this skill only when the first routed command token is `prefine` under
-`_pflow_shared/prompt_definition_core.md` Command Token Invocation.
-
-Do not invoke this skill from a `$` alias, generic review wording, or an
-implicit natural-language improvement request. The explicit command token is
-the only activation surface.
+Use only when the first routed command token is `prefine` under
+`_pflow_shared/prompt_definition_core.md`. The explicit command token is
+the only activation surface. Ignore `$` aliases and generic review requests.
 
 ## Behavior
 

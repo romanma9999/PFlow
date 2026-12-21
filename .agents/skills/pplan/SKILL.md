@@ -14,8 +14,8 @@ task-definition projection plus direct repository evidence. If no successful
 `pfinalize` prompt is available, stop and request `pfinalize`; never create or
 repair the task definition locally. Output exactly one direct-execution
 handoff, one saved cohesive plan, or one flat independent batch. Write only
-planning artifacts under `prompts/`; do not execute implementation work,
-create dependent multi-plan chains, or use complexity as a direct route
+planning artifacts under `prompts/`. Only `--exec` delegates execution. Never
+create dependent multi-plan chains or use complexity as a direct route
 selector or independence evidence.
 
 Derived reminder from `_pflow_shared/task_definition_handoff_contract.md`:
@@ -85,11 +85,7 @@ Parse flags before loading planning branches. Load
 `_pflow_shared/direct_route_contract.md` and
 `_pflow_shared/complexity_rating.md`, then construct the current-format
 context-continuity routing assessment for every permitted invocation. Keep this
-assessment distinct from the loading `context_profile`. Validate it with:
-
-```text
-python .agents/skills/pplan/scripts/routing_validator.py <routing-assessment.json>
-```
+assessment distinct from the loading `context_profile`.
 
 First retain the context-selected `base_route`. `--single` records
 `explicit_override: single`, selects one cohesive plan, and stops before
@@ -126,34 +122,47 @@ material, but do not preload a later branch.
 
 ## Routing
 
-Normal invocation automatically selects:
+Use `_pflow_shared/direct_route_contract.md` for continuity and assurance policy. Supply
+the assessment schema's evidence, risk, confidence, override, acceptance
+request, batch screen and proof path. Omit `base_route` and `selected_route`
+from the draft. Supply only `task_complexity` and `reason` in `recommendation`.
 
-- context-selected base route `direct` for `low` risk supported with `medium`
-  or `high` confidence;
-- context-selected base route `single` for `moderate`, `high`, or
-  conservatively uncertain context-continuity risk; or
-- `independent_batch` only when `routing_validator.py` composes the canonical
-  `independence_gate.py` and a complete repository-backed proof passes.
+```sh
+python .agents/skills/pplan/scripts/routing_validator.py <draft.json> --derive <artifact-path>
+python .agents/skills/pplan/scripts/routing_validator.py <routing-assessment.json> --json
+```
 
-`--single` prohibits decomposition. `--dry-run` reports the selected context
-profile, context-continuity assessment, retained base route, ephemeral
-selection/escalation evidence, proposed mode, repository evidence, child
-boundaries, recommendation, and validation result without writing. There is no
-explicit batch-selection flag.
+Use the first command's complete output for the retained assessment. Validate
+it with the second before handoff. Never repair an inconsistent saved assessment
+by treating it as a draft. Use the exact selected command for `--exec`.
+Normal, preview, execution and benchmark handbacks share this recommendation.
 
-Context-continuity risk is the only automatic direct-versus-single criterion.
-File count, task size, complexity, cross-component invariants, external or
-destructive state, verification breadth, and semantic-acceptance needs are not
-independent route vetoes. They may support the context-risk assessment only
-when they increase the working set, exploration, verification load, debugging
-duration, or likelihood or consequence of losing material context. Context
-pressure never creates multiple plans or child workstreams. If plausibility or
-complete batch proof fails, preserve the context-selected base route.
+For `--dry-run` pass `-` instead of a filename and supply the draft or
+assessment on standard input. Report the proposed route,
+context profile and risk, base route, evidence, escalation, child boundaries,
+recommendation and validation outcome without writing or executing anything.
 
-Retain `selected_route` and the complete recommendation in the validated
-assessment. Normal output, `--dry-run`, `--exec`, and pbench planning handbacks
-must expose the same projection. `--exec` follows the retained command without
-reconstructing or changing it.
+## Report
+
+Lead with the reason, assurance and next command. Include saved paths only
+after validation. Project the complete recommendation once. Direct example:
+
+```text
+Implementation plans: 0
+Recommended execution: pexec <handoff-path>
+Recommended model: <resolved planner model>
+Recommended reasoning effort: <resolved effort>
+Task complexity: <tier>
+Context-continuity risk: low
+Assessment confidence: <confidence>
+Assurance level: direct development evidence
+Reason: <repository-backed explanation>
+Decomposition: none
+```
+
+For single or batch use the actual plan count, command and derived fields.
+Include any `acceptance_advisory` verbatim. A direct result is development
+evidence. Only the judge can issue a semantic verdict.
 
 ## Direct output
 
@@ -170,28 +179,6 @@ python .agents/skills/pplan/scripts/validate_direct_handoff.py <handoff-path>
 
 Copy every finalized criterion ID and condition unchanged into the direct
 projection. Add only pplan-owned check IDs and concrete verification fields.
-
-Finish with the complete validated recommendation projection:
-
-```text
-Implementation plans: 0
-Recommended execution: pexec <handoff-path>
-Recommended model: <resolved planner model>
-Recommended reasoning effort: <configured planner effort or complexity default>
-Task complexity: <medium | hard | extra hard>
-Context-continuity risk: low
-Assessment confidence: <low | medium | high>
-Assurance level: direct development evidence
-Reason: <concise repository-backed explanation>
-Decomposition: none
-```
-
-If formal judge-backed acceptance was requested, preserve the direct route and
-add: `Advisory: plain pexec returns direct development evidence without a
-judge; explicitly select pexec --verify for one terminal immutable pverify
-verdict, or pexecplan/--single for durable acceptance.` Keep the normal
-recommendation as plain `pexec`. Never represent direct development evidence as
-accepted semantic PASS.
 
 ## Single output
 
@@ -210,21 +197,6 @@ or through its lossless prompt path and SHA-256 reference. Reuse its stable
 criterion IDs and conditions in the ledger; do not restate or paraphrase the
 same objective, scope, criteria, assumptions, or expected evidence elsewhere
 in the plan.
-
-Finish with the complete validated recommendation projection:
-
-```text
-Implementation plans: 1
-Recommended execution: pexecplan <plan-path>
-Recommended model: <resolved planner model>
-Recommended reasoning effort: <configured planner effort or complexity default>
-Task complexity: <medium | hard | extra hard>
-Context-continuity risk: <low | moderate | high>
-Assessment confidence: <low | medium | high>
-Assurance level: judge-backed acceptance
-Reason: <concise repository-backed explanation>
-Decomposition: none
-```
 
 When context pressure selected this route, state explicitly that the task
 remains one cohesive implementation unit and no decomposition was selected.
@@ -253,25 +225,6 @@ assessment is regenerated.
 Preserve the original finalized criteria for integrated acceptance. Any
 child-local criterion must identify the original finalized criterion IDs from
 which it is projected.
-
-Finish with the complete validated recommendation projection:
-
-```text
-Implementation plans: <child-count>
-Recommended execution: pexecbatch --max-concurrency <safe-max> <batch-index>
-Recommended model: <resolved planner model>
-Recommended reasoning effort: <configured planner effort or complexity default>
-Task complexity: <medium | hard | extra hard>
-Context-continuity risk: <low | moderate | high>
-Assessment confidence: <low | medium | high>
-Assurance level: judge-backed acceptance
-Reason: <concise repository-backed explanation>
-Decomposition: independent_batch
-```
-
-`--exec` follows the exact retained recommendation: `pexec` for direct output,
-`pexecplan` for single output, or `pexecbatch` for independent-batch output. Do
-not reconstruct the route from task semantics.
 
 ## Prohibited
 

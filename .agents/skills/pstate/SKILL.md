@@ -28,5 +28,8 @@ reactivates the resident judge by default and selects a fresh replacement only
 when effective `strict_judge=true`; an expired deadline selects terminal
 publication instead of further dispatch.
 
+Lead with phase, outcome, blockers and cleanup. For `resume-point` show the
+validated next action and owner. Preserve the source digest in JSON.
+
 Never write run state, continue execution, choose a transition, infer a verdict,
 or turn cleanup evidence into acceptance.

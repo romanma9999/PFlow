@@ -27,18 +27,11 @@ assignment after all implementation and review/fix work. Audit it exactly like
 any other complete exact-candidate assignment, return the immutable result, and
 do not repair or continue into a resident loop.
 
-For a full audit, assess every supplied criterion, required check, instruction,
-and artifact obligation against the exact detached candidate. For a delta audit,
-also validate the prior exact verdict/finding state and inspect the exact
-previous-to-current cumulative Git diff for finding resolution and relevant local
-regressions. A bounded repair may be accepted from sufficient delta evidence;
-request `FULL_AUDIT_REQUIRED` when delta evidence is insufficient.
-
-Consume assigned `check_evidence_refs` after validating their candidate,
-procedure, environment, and artifact bindings. Rerun only for a canonical
-missing, stale, corrupt, nondeterministic, insufficient, or disputed reason and
-record that reason. Only `ci` checks may remain explicitly deferred; never
-report a deferred check as passed.
+Use `procedure_details.md` for full and delta coverage. Follow
+`judge_runtime_contract.md` for receipt reuse and rerun rules. Verify command
+arguments against their digest. Require evidence of a matching environment
+before reuse. Request `FULL_AUDIT_REQUIRED` when delta evidence is insufficient.
+Use `reporting_details.md` for criterion, check and CI deferral reporting.
 
 Return one schema-valid `judge_result` containing the one canonical
 `judge_verdict` payload. Findings must include stable finding/criterion IDs,

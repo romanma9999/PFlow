@@ -10,7 +10,8 @@ from pathlib import Path
 
 from jsonschema.validators import validator_for
 
-from benchlib import BENCH_ROOT, REPO_ROOT, BenchError, load_json, path_digest, safe_join, schema_errors
+from benchlib import BENCH_ROOT, CONFIG, REPO_ROOT, BenchError, load_json, path_digest, safe_join, schema_errors
+from pflow_config import concurrency_limit
 
 
 def _oracle_behavior_ids(path: Path) -> list[str]:
@@ -116,6 +117,10 @@ def validate_case(case_path: Path) -> list[str]:
         assessment = load_json(fixture)
         recommendation = assessment["recommendation"]
         recommendation.update(planner_settings(recommendation["task_complexity"]))
+        if assessment["selected_route"] == "independent_batch":
+            command = recommendation["execution"].split()
+            command[2] = str(concurrency_limit(int(command[2]), CONFIG["execution"]["max_concurrency"]))
+            recommendation["execution"] = " ".join(command)
         try:
             actual, _ = decide_route(assessment)
             if actual != case["expected_route"]:

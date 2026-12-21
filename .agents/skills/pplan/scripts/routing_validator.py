@@ -18,6 +18,7 @@ if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
 
 from json_schema_registry import SchemaRegistryError, build_validator  # noqa: E402
+from pflow_config import concurrency_limit
 from pflow_project import CONFIG
 from pflow_yaml import YamlSubsetError, safe_load  # noqa: E402
 
@@ -38,7 +39,13 @@ REASONING_BY_COMPLEXITY = {
 DIRECT_COMMAND = re.compile(r"^pexec [^\s]+\.json$")
 SINGLE_COMMAND = re.compile(r"^pexecplan [^\s]+\.md$")
 BATCH_COMMAND = re.compile(
-    r"^pexecbatch --max-concurrency [1-9][0-9]* [^\s]*batch-index\.md$"
+    r"^pexecbatch --max-concurrency ([1-9][0-9]*) [^\s]*batch-index\.md$"
+)
+
+
+ADVISORY = (
+    "Plain pexec gives direct evidence. Select pexec --verify for one terminal "
+    "pverify verdict or pplan --single followed by pexecplan for durable acceptance."
 )
 
 
@@ -66,22 +73,40 @@ def _repo_file(raw: str) -> Path:
     return path
 
 
-def read_document(path: Path) -> dict[str, Any]:
+def read_document(path: Path | None) -> dict[str, Any]:
     try:
-        value = safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, YamlSubsetError) as exc:
+        data = sys.stdin.buffer.read() if path is None else path.read_bytes()
+    except OSError as exc:
+        raise RoutingError(f"unreadable routing assessment: {exc}") from exc
+    return parse_document(data)
+
+
+def parse_document(data: bytes) -> dict[str, Any]:
+    try:
+        value = safe_load(data.decode("utf-8"))
+    except (UnicodeError, YamlSubsetError) as exc:
         raise RoutingError(f"unreadable routing assessment: {exc}") from exc
     if not isinstance(value, dict):
         raise RoutingError("routing assessment must be a mapping")
     return value
 
 
-def validate_document(document: dict[str, Any]) -> list[str]:
+def validate_document(document: dict[str, Any], *, draft: bool = False) -> list[str]:
     """Return structural and repository-evidence errors without choosing a route."""
     try:
         validator = build_validator(ROUTING_SCHEMA)
     except SchemaRegistryError as exc:
         return [str(exc)]
+    if draft:
+        # Only the planning judgments and evidence belong in the draft.
+        schema = validator.schema
+        fields = dict(schema["properties"])
+        del fields["base_route"], fields["selected_route"]
+        inputs = fields["recommendation"]["properties"]
+        keys = ["task_complexity", "reason"]
+        fields["recommendation"] = dict(fields["recommendation"], required=keys,
+                                        properties={k: inputs[k] for k in keys})
+        validator = validator.evolve(schema=dict(schema, required=list(fields), properties=fields))
     errors = sorted(validator.iter_errors(document), key=lambda item: list(item.path))
     messages = [
         "$" + "".join(f"[{part!r}]" for part in error.path) + f": {error.message}"
@@ -109,36 +134,28 @@ def context_selected_base_route(document: dict[str, Any]) -> tuple[str, str]:
     return "single", f"{context['risk']} context-continuity risk selects the durable cohesive workflow"
 
 
-def _route_after_batch_proof(document: dict[str, Any], base_route: str) -> tuple[str, list[str]]:
+def _select_route(document: dict[str, Any], base: str) -> tuple[str, int | None, list[str]]:
     if document["explicit_override"] == "single":
-        return "single", ["single mode was explicitly required; decomposition was not considered"]
+        return "single", None, ["single mode was explicitly required; decomposition was not considered"]
 
-    plausibility = document["batch_plausibility"]
-    failed = [field for field in BATCH_FIELDS if plausibility[field] is not True]
+    failed = [key for key in BATCH_FIELDS if not document["batch_plausibility"][key]]
+    path = document["independence_assessment_path"]
     if failed:
-        return base_route, [
-            "batch plausibility was not established: " + ", ".join(failed),
-            f"retained context-selected base route: {base_route}",
-        ]
-
-    assessment_path = document["independence_assessment_path"]
-    if not assessment_path:
-        return base_route, [
-            "complete structured independence evidence is absent",
-            f"retained context-selected base route: {base_route}",
-        ]
-    try:
+        reasons = ["batch plausibility was not established: " + ", ".join(failed)]
+    elif not path:
+        reasons = ["complete structured independence evidence is absent"]
+    else:
         gate = _load_independence_gate()
-        assessment = gate.read_document(_repo_file(str(assessment_path)))
-        mode, reasons = gate.decide_mode(assessment)
-    except Exception as exc:  # The canonical gate supplies its own detailed failures.
-        return base_route, [
-            f"independence proof failed: {exc}",
-            f"retained context-selected base route: {base_route}",
-        ]
-    if mode == "independent_batch":
-        return mode, ["complete repository-backed independence proof passed"]
-    return base_route, list(reasons) + [f"retained context-selected base route: {base_route}"]
+        try:
+            proof = gate.read_document(_repo_file(path))
+            mode, reasons = gate.decide_mode(proof)
+        except (RoutingError, gate.IndependenceError) as exc:
+            reasons = [f"independence proof failed: {exc}"]
+        else:
+            if mode == "independent_batch":
+                limit = concurrency_limit(proof["safe_max_concurrency"], CONFIG["execution"]["max_concurrency"])
+                return mode, limit, ["complete repository-backed independence proof passed"]
+    return base, None, [*reasons, f"retained context-selected base route: {base}"]
 
 
 def planner_settings(complexity: str) -> dict[str, str]:
@@ -146,79 +163,62 @@ def planner_settings(complexity: str) -> dict[str, str]:
             "reasoning_effort": CONFIG["planner_effort_override"] or REASONING_BY_COMPLEXITY[complexity]}
 
 
-def _recommendation_errors(document: dict[str, Any], route: str) -> list[str]:
-    recommendation = document["recommendation"]
-    context = document["context_continuity"]
-    errors: list[str] = []
-    expected = {
-        **planner_settings(recommendation["task_complexity"]),
-        "context_continuity_risk": context["risk"],
-        "assessment_confidence": context["confidence"],
-        "assurance_level": (
-            "direct development evidence" if route == "direct" else "judge-backed acceptance"
-        ),
-        "decomposition": "independent_batch" if route == "independent_batch" else "none",
-    }
-    for field, value in expected.items():
-        if recommendation[field] != value:
-            errors.append(
-                f"recommendation.{field} must be {value!r} for the validated assessment"
-            )
-
-    command = recommendation["execution"]
-    command_pattern = {
-        "direct": DIRECT_COMMAND,
-        "single": SINGLE_COMMAND,
-        "independent_batch": BATCH_COMMAND,
-    }[route]
-    if not command_pattern.fullmatch(command):
-        errors.append(f"recommendation.execution does not match selected route {route}")
-
-    advisory = recommendation["acceptance_advisory"]
-    if route == "direct" and document["formal_acceptance_requested"]:
-        required_phrases = (
-            "plain pexec",
-            "pexec --verify",
-            "terminal",
-            "pverify",
-            "pexecplan",
-            "--single",
-            "durable",
-        )
-        lowered = advisory.lower() if isinstance(advisory, str) else ""
-        if not all(phrase in lowered for phrase in required_phrases):
-            errors.append(
-                "direct execution with requested formal acceptance requires the explicit verified-direct/durable-workflow advisory"
-            )
-    elif advisory is not None:
-        errors.append("recommendation.acceptance_advisory must be null when no direct-route advisory is required")
-    return errors
-
-
-def decide_route(
-    document: dict[str, Any],
-    *,
-    force_single: bool = False,
-) -> tuple[str, list[str]]:
-    """Validate the complete assessment and return its already-retained route."""
-    errors = validate_document(document)
+def _compose(
+    document: dict[str, Any], force_single: bool, artifact: str | None = None
+) -> tuple[dict[str, Any], list[str]]:
+    """Derive a draft or verify a persisted assessment without rewriting it."""
+    errors = validate_document(document, draft=artifact is not None)
     if errors:
         raise RoutingError("; ".join(errors))
     if force_single and document["explicit_override"] != "single":
         raise RoutingError("--single must be retained as explicit_override=single in the assessment")
 
-    base_route, base_reason = context_selected_base_route(document)
-    if document["base_route"] != base_route:
-        errors.append(
-            f"base_route must be {base_route!r} for the context-continuity assessment"
-        )
-    route, reasons = _route_after_batch_proof(document, base_route)
-    if document["selected_route"] != route:
-        errors.append(f"selected_route must be {route!r} after deterministic route composition")
-    errors.extend(_recommendation_errors(document, route))
+    base, base_reason = context_selected_base_route(document)
+    route, limit, reasons = _select_route(document, base)
+    context = document["context_continuity"]
+    given = document["recommendation"]
+    recommendation = {
+        **given,
+        **planner_settings(given["task_complexity"]),
+        "context_continuity_risk": context["risk"],
+        "assessment_confidence": context["confidence"],
+        "assurance_level": "direct development evidence" if route == "direct" else "judge-backed acceptance",
+        "decomposition": "independent_batch" if limit else "none",
+        "acceptance_advisory": ADVISORY if route == "direct" and document["formal_acceptance_requested"] else None,
+    }
+    if artifact is not None:
+        prefix = {"direct": "pexec", "single": "pexecplan",
+                  "independent_batch": f"pexecbatch --max-concurrency {limit}"}[route]
+        recommendation["execution"] = f"{prefix} {artifact}"
+    else:
+        for field, value in (("base_route", base), ("selected_route", route)):
+            if document[field] != value:
+                errors.append(f"{field} must be {value!r} for the validated assessment")
+        for field, value in recommendation.items():
+            if field == "acceptance_advisory" and value:
+                # Accept equivalent wording in previously retained recommendations.
+                terms = ("plain pexec", "pexec --verify", "terminal", "pverify", "pexecplan", "--single", "durable")
+                if all(term in (given[field] or "").lower() for term in terms):
+                    continue
+            if given[field] != value:
+                errors.append(f"recommendation.{field} must be {value!r} for the validated assessment")
+
+    pattern = {"direct": DIRECT_COMMAND, "single": SINGLE_COMMAND, "independent_batch": BATCH_COMMAND}[route]
+    match = pattern.fullmatch(recommendation["execution"])
+    if not match:
+        errors.append(f"recommendation.execution does not match selected route {route}")
+    elif limit and int(match[1]) > limit:
+        errors.append(f"recommendation.execution exceeds safe concurrency. Use --max-concurrency {limit}")
     if errors:
         raise RoutingError("; ".join(errors))
-    return route, [base_reason] + reasons
+    if artifact is not None:
+        document = dict(document, base_route=base, selected_route=route, recommendation=recommendation)
+    return document, [base_reason, *reasons]
+
+
+def decide_route(document: dict[str, Any], *, force_single: bool = False) -> tuple[str, list[str]]:
+    assessment, reasons = _compose(document, force_single)
+    return assessment["selected_route"], reasons
 
 
 def recommendation_projection(document: dict[str, Any], mode: str = "normal") -> dict[str, Any]:
@@ -231,16 +231,21 @@ def recommendation_projection(document: dict[str, Any], mode: str = "normal") ->
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("assessment")
+    parser.add_argument("assessment", help="Repository path or - for standard input")
+    parser.add_argument("--derive", metavar="ARTIFACT", help="Print a complete assessment from a draft and target path")
     parser.add_argument("--single", action="store_true")
     parser.add_argument("--mode", choices=("normal", "dry-run", "exec"), default="normal")
     parser.add_argument("--require-route", choices=("direct", "single", "independent_batch"))
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
-        document = read_document(_repo_file(args.assessment))
+        document = read_document(None if args.assessment == "-" else _repo_file(args.assessment))
+        if args.derive is not None:
+            assessment, _ = _compose(document, args.single, args.derive)
+            print(json.dumps(assessment, indent=2, sort_keys=True))
+            return int(bool(args.require_route and assessment["selected_route"] != args.require_route))
         route, reasons = decide_route(document, force_single=args.single)
-        recommendation = dict(document["recommendation"])
+        recommendation = document["recommendation"]
         valid = True
     except RoutingError as exc:
         route, reasons, recommendation, valid = None, [str(exc)], None, False

@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -91,13 +92,66 @@ def select_single(
 
 
 class ContextFirstRoutingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        (ROOT / ".runtime/tmp").mkdir(parents=True, exist_ok=True)
+
     def test_materialized_direct_handoff_fixture_validates(self) -> None:
-        scratch = ROOT / ".runtime/tmp"
-        scratch.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=scratch) as folder:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".runtime/tmp") as folder:
             repo = Path(folder)
             fixture = materialize_direct_handoff(repo)
             self.assertEqual([], handoff.validate_handoff(fixture, repo))
+
+    def test_direct_projection_relationships(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".runtime/tmp") as folder:
+            repo = Path(folder)
+            path = materialize_direct_handoff(repo)
+            for defect, expected in (
+                ("criterion", "duplicate criterion_id"), ("check", "duplicate check_id"),
+                ("missing", "unknown checks"), ("orphan", "not referenced"),
+                ("inventory", "run_scoped_check_ids"), ("scope", "present and absent"),
+            ):
+                with self.subTest(defect=defect):
+                    doc = json.loads(path.read_bytes())
+                    projection = doc["criteria_projection"]
+                    criteria = projection["acceptance_criteria"]
+                    checks = projection["required_checks"]
+                    if defect == "criterion":
+                        criteria[1]["id"] = criteria[0]["id"]
+                    elif defect == "check":
+                        checks[1]["id"] = checks[0]["id"]
+                    elif defect == "missing":
+                        criteria[0]["check_ids"] = ["missing"]
+                    elif defect == "orphan":
+                        criteria.pop()
+                    elif defect == "inventory":
+                        projection["run_scoped_check_ids"] = [checks[0]["id"]]
+                    else:
+                        doc["scope"]["required_absent"] = doc["scope"]["required_present"]
+                    doc["handoff_sha256"] = handoff.canonical_digest(doc)
+                    self.assertIn(expected, " ".join(handoff.validate_document(doc, path, repo)))
+
+    def test_failed_seal_preserves_draft_for_retry(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".runtime/tmp") as folder:
+            repo = Path(folder)
+            path = materialize_direct_handoff(repo)
+            doc = json.loads(path.read_bytes())
+            doc["handoff_sha256"] = "0" * 64
+            original = json.dumps(doc).encode()
+            path.write_bytes(original)
+            prompt = repo / doc["finalized_prompt"]["path"]
+            content = prompt.read_bytes()
+            prompt.write_bytes(b"changed")
+            command = [sys.executable, str(HANDOFF_PATH.with_name("seal_direct_handoff.py")),
+                       str(path), "--repo-root", str(repo)]
+            self.assertIn(b"prompt digest mismatch", subprocess.run(command, capture_output=True).stderr)
+            self.assertEqual(original, path.read_bytes())
+            prompt.write_bytes(content)
+            subprocess.run(command, check=True, capture_output=True)
+            sealed = path.read_bytes()
+            self.assertEqual([], handoff.validate_handoff(path, repo))
+            self.assertIn(b"refusing to reseal", subprocess.run(command, capture_output=True).stderr)
+            self.assertEqual(sealed, path.read_bytes())
 
     def test_low_context_risk_selects_direct(self) -> None:
         route, _ = router.decide_route(routing_assessment())
@@ -196,6 +250,41 @@ class ContextFirstRoutingTests(unittest.TestCase):
         route, reasons = router.decide_route(assessment)
         self.assertEqual("direct", route)
         self.assertTrue(any("retained context-selected base route: direct" in item for item in reasons))
+
+    def test_derive_and_validate_share_route_and_limits(self) -> None:
+        batch = json.loads((ROOT / ".agents/skills/_pflow_bench/cases/extra-hard/routing-assessment.json").read_bytes())
+        with patch.dict(router.CONFIG["execution"], max_concurrency=1):
+            with self.assertRaisesRegex(router.RoutingError, "safe concurrency"):
+                router.decide_route(batch)
+            direct = routing_assessment()
+            direct["formal_acceptance_requested"] = True
+            single = routing_assessment()
+            single["explicit_override"] = "single"
+            for doc, artifact, command in (
+                (batch, "batch-index.md", "pexecbatch --max-concurrency 1"),
+                (single, "plan.md", "pexecplan"),
+                (direct, "handoff.json", "pexec"),
+            ):
+                draft = {k: v for k, v in doc.items() if k not in {"base_route", "selected_route"}}
+                draft["recommendation"] = {k: doc["recommendation"][k] for k in ("reason", "task_complexity")}
+                result, _ = router._compose(draft, False, artifact)
+                self.assertEqual(f"{command} {artifact}", router.recommendation_projection(result)["execution"])
+                with self.assertRaises(router.RoutingError):
+                    router.decide_route(draft)
+        batch["recommendation"]["execution"] = "pexecbatch --max-concurrency 99 batch-index.md"
+        with self.assertRaisesRegex(router.RoutingError, "safe concurrency"):
+            router.decide_route(batch)
+
+    def test_dry_run_can_derive_and_validate_without_files(self) -> None:
+        draft = routing_assessment()
+        del draft["selected_route"], draft["base_route"]
+        draft["recommendation"] = {"task_complexity": "hard", "reason": "Bounded scope"}
+        command = [sys.executable, "-B", str(ROUTER_PATH), "-", "--mode", "dry-run"]
+        result = subprocess.run(command + ["--derive", "prompts/task.json"],
+                                input=json.dumps(draft), text=True, capture_output=True, check=True)
+        check = subprocess.run(command + ["--json"], input=result.stdout,
+                               text=True, capture_output=True, check=True)
+        self.assertEqual("pexec prompts/task.json", json.loads(check.stdout)["recommendation"]["execution"])
 
     def test_proven_independence_selects_batch_from_single_base(self) -> None:
         fixture = ROOT / ".agents/skills/_pflow_bench/cases/extra-hard/routing-assessment.json"
