@@ -1,6 +1,140 @@
 # Configuring PFlow
 
-## First run
+## Choose one configuration
+
+Run `pinitrepo` in your assistant or `python -B .agents/scripts/pinitrepo.py wizard`
+in a terminal. Pick a client and a model profile, review the effective roles
+and files, then confirm. The choice remains active for this Git checkout until
+you change it. Selecting a different model in an editor does not switch PFlow.
+
+| Configuration | Client | Default profile |
+| --- | --- | --- |
+| `codex-openai` | Codex | `openai` |
+| `vscode-codex-openai` | VS Code with Codex | `openai` |
+| `copilot-desktop` | GitHub Copilot desktop app for Windows | `anthropic-openai` |
+| `vscode-copilot` | VS Code with GitHub Copilot | `anthropic-openai` |
+| `vscode-copilot-openweight` | VS Code with GitHub Copilot and a custom provider | `laguna-gemma` |
+| `generic` | Other compatible assistants | `inherit` |
+
+All entries offer `inherit` for client selection. The mixed profile assigns
+Anthropic to planning and review and OpenAI to coordination and implementation.
+The cloud Copilot configurations also offer `openai` and `anthropic` separately.
+The bundled cloud IDs are starting values. Verify them in your client or
+override them with `--model openai=ID` or `--model anthropic=ID`.
+
+### Commands
+
+Use these as assistant prompts. In a shell replace `pinitrepo` with
+`python -B .agents/scripts/pinitrepo.py`. On Windows the interpreter can be
+`.venv\\Scripts\\python.exe`.
+
+```text
+pinitrepo list
+pinitrepo use copilot-desktop --profile inherit --dry-run
+pinitrepo use copilot-desktop --profile inherit
+pinitrepo show
+pinitrepo models
+pinitrepo models --profile anthropic-openai
+pinitrepo doctor
+pinitrepo validate
+pinitrepo update --dry-run
+```
+
+`show` reports effective settings. `models` alone returns role assignments.
+`doctor` reports blockers and unknowns. `validate` exits unsuccessfully on
+blockers and checks all roles unless you specify `--role`. Repeat
+`--available-model ID` for each model in the actual inventory. These commands
+cannot query an editor session from a separate Python process. Supply
+verified capabilities with `--observed` and check actual dispatch separately.
+A successful file check alone cannot establish agent isolation, model
+access or residency. Select the private agents shown in the report. Codex
+uses the current session for planning and four `pflow_local_*` TOML agents.
+Copilot uses five `pflow-local-*` agents in its agent picker.
+
+### Open-weight models
+
+Configure your provider through **Chat: Manage Language Models** in VS Code.
+Use the [runtime IDs for the selected harness](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference).
+Check tool calling, account policy, endpoint reachability and delegated
+model selection. Keep credentials in the client. Replace all example IDs.
+
+```text
+pinitrepo use vscode-copilot-openweight --profile laguna-nemotron-gemma --model laguna=local/laguna-s2.1 --model nemotron=local/nemotron --model gemma=local/gemma4:31b --dry-run
+```
+
+After review repeat without `--dry-run`. Laguna plans and coordinates,
+Nemotron implements, and Gemma reviews. The `laguna-gemma` profile also
+uses Laguna for implementation. Single-model choices are `laguna`, `gemma`
+and `nemotron`. The preset limits execution to sequential work, requests
+compact instructions and inherits effort. Verify a separate review context
+before relying on standard execution. Model assignments are examples,
+without comparative benchmark results.
+
+### Storage and switching
+
+Keep shared policy in `pflow.yml`. The wizard creates version 2 settings
+for new projects and preserves existing version 1 project files. The
+ignored `pflow.local.yml` holds the one active choice, for example
+
+```yaml
+version: 2
+configuration: vscode-copilot-openweight
+model_profile: laguna-nemotron-gemma
+models:
+  laguna: local/laguna-s2.1
+  nemotron: local/nemotron
+  gemma: local/gemma4:31b
+```
+
+The selection takes precedence over platform hints and legacy model defaults.
+Shared checks, required review and execution ceilings remain in force.
+`model_ids` remembers inactive bindings per configuration. `legacy_models`
+preserves old personal role preferences during migration. Neither affects
+active execution. Use `models --profile NAME` to change roles or
+`models --model ALIAS=ID` to change an assigned ID. After a manual edit run
+`update` to reconcile generated files. Preserve comments by editing commented
+YAML directly. Use `reset` to return to generic operation with no selection.
+
+Switches check unfinished run files, preserve shared profiles, and replace or
+remove only recognized private agents. Finish or recover active runs before
+changing settings. The active selection is part of the resume fingerprint.
+Never copy personal files into isolated review worktrees. New clones need a
+fresh selection. An unselected version 2 project defaults to generic operation.
+
+### Extend the catalog
+
+Copy a [configuration](../.agents/configurations) and, if needed, a
+[model profile](../.agents/model-profiles) to new `.yml` files. Each file's
+`id` must match its filename stem. Catalog records have their own version 1
+format. Use `codex`, `copilot` or `generic` as the adapter. An entirely new
+agent API needs an adapter implementation. For example, add
+`.agents/model-profiles/team.yml` with
+
+```yaml
+version: 1
+id: team
+default: main
+roles: {judge: reviewer}
+```
+
+Then add `.agents/configurations/team-editor.yml` with
+
+```yaml
+version: 1
+id: team-editor
+name: Team editor
+host: vscode
+adapter: copilot
+model_profiles: [team, inherit]
+defaults: {model_profile: team, context_mode: standard}
+execution: {level: standard}
+```
+
+Run `pinitrepo list` to check the catalog, then preview
+`pinitrepo use team-editor --model main=provider/main --model reviewer=provider/review --dry-run`.
+Share only the definitions. All clients use the same skill tree.
+
+## Legacy setup and common flags
 
 Use the `pinitrepo` skill or run `python -B .agents/scripts/pinitrepo.py` in the
 project. The helper inspects root and source files, Git, existing instructions,
@@ -9,7 +143,7 @@ Review inferred frameworks and tool availability with the host.
 
 | Option | Behavior |
 | --- | --- |
-| No flags | Create missing settings and reconcile managed sections |
+| No flags | Wizard in a terminal, legacy setup for noninteractive scripts |
 | `--dry-run` | Preview changed paths and capability decisions without writing |
 | `--update` | Reconcile configuration after changes, including native role settings |
 | `--validate` | Read-only check of configuration, selected runtime and reported capabilities |
@@ -43,7 +177,7 @@ out of both configuration files. The output can contain paths and command argume
 ## Files and precedence
 
 Copy one of the following to `pflow.yml`, or start with the small generated file.
-Each file requires integer `version: 1`. Settings follow the
+These legacy examples use `version: 1`. Catalog settings use `version: 2`. Settings follow the
 [JSON Schema](../.agents/skills/_pflow_shared/config.schema.json).
 
 - [Spec Kit](examples/speckit.yml) enables feature import with a required project constitution.
@@ -77,7 +211,7 @@ assignments or publish private settings to isolated reviewers.
 | specifications | Shared Spec Kit source selection, constitution and task policy. See the [migration guide](speckit.md). |
 | features | Specifications, benchmarks and lessons_learned. Disable activation without deleting existing records. |
 
-## Models and integrations
+## Version 1 models and integrations
 
 The reference Codex aliases are defined in [one resolver](../.agents/skills/_pflow_shared/scripts/pflow_config.py).
 Use a shared default ID and run `--update` to refresh the three pinned profiles.
@@ -96,6 +230,8 @@ Report only capabilities actually observed. Test mismatches before enabling a ne
 No other vendor's native integration is certified.
 
 ## GitHub Copilot
+
+This section describes the older version 1 preset. For new installations use [the wizard](#choose-one-configuration).
 
 For a new installation, copy [the Copilot example](examples/copilot.yml)
 to `pflow.yml` and run `python -B .agents/scripts/pinitrepo.py --update`.

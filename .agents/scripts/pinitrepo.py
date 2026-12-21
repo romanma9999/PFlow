@@ -7,7 +7,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import tomllib
 
 sys.dont_write_bytecode = True
@@ -16,7 +15,9 @@ import yaml
 
 SOURCE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOURCE / ".agents/skills/_pflow_shared/scripts"))
-from copilot_profiles import profile_changes, profile_paths
+from copilot_profiles import check_ignored, profile_changes, profile_paths
+import configuration as active
+from pflow_catalog import catalog
 from pflow_config import (contained, execution_settings, merge, negotiate, python_path,
                           read_settings, resolve, role_settings, specification_settings)
 
@@ -75,7 +76,7 @@ def managed(original, body, comment):
     return original.split(begin)[0] + block + original.split(end)[1]
 
 
-def setup(root, settings, project, info, patch):
+def setup(root, settings, project, info, patch, *, native=True):
     changes = {}
     def old(name):
         target = contained(root, name)
@@ -90,7 +91,7 @@ def setup(root, settings, project, info, patch):
             raise ValueError("Preserve comments: edit the requested YAML keys directly, then run --update")
         update("pflow.yml", yaml.safe_dump(project, sort_keys=False))
     paths = settings["paths"]
-    rules = ["/pflow.local.yml", "/.github/agents/pflow-local-*.agent.md",
+    rules = ["/pflow.local.yml", active.CODEX, "/.github/agents/pflow-local-*.agent.md",
              "/.codex/python-runtime.json", "__pycache__/",
              f"/{paths['runtime']}/", f"/{paths['prompts']}/.pflow/",
              f"/{paths['prompts']}/**/runs/", f"/{paths['lessons']}/*.md"]
@@ -101,6 +102,8 @@ def setup(root, settings, project, info, patch):
     if settings["features"]["specifications"]:
         guide += "\nUse Spec Kit feature documents as read-only sources. Follow the FlowSpec contract for staging."
     update(instruction, managed(old(instruction), guide, "<!-- {} -->"))
+    if not native:
+        return changes
     if settings["environment"]["platform"] == "codex":
         for filename in ("README.md", "pflow-executor.toml", "pflow-judge.toml",
                          "pflow-plan-orchestrator.toml", "pflow-batch-orchestrator.toml"):
@@ -141,14 +144,18 @@ def setup(root, settings, project, info, patch):
 
 def run(args):
     root = args.root.resolve(strict=True)
+    if args.command == "list":
+        configs, profiles = catalog(root)
+        return {"configurations": configs, "model_profiles": profiles}
     project = read_settings(root / "pflow.yml")
     sources = ["pflow.yml"] if project else []
     info = {} if args.show_config else inspect(root)
     preview = not (args.show_config or args.validate)
+    selecting = args.command in ("use", "models", "wizard", "reset")
     if args.local_copilot and (args.patch or not (args.dry_run or args.update or args.validate)):
         raise ValueError("Use --local-copilot with --dry-run, --update or --validate and no shared patch")
     if not project and preview and not args.local_copilot:
-        project = {"version": 1, "features": {"specifications": info["spec_metadata"], "benchmarks": False},
+        project = {"version": 2 if selecting else 1, "features": {"specifications": info["spec_metadata"], "benchmarks": False},
                    "paths": {"lessons": ".runtime/pflow/lessons"}}
         if info["rules"]:
             project["rules"] = info["rules"]
@@ -159,7 +166,11 @@ def run(args):
         if not isinstance(patch, dict):
             raise ValueError("Expected a JSON object")
         project = merge(project, patch)
-    local = read_settings(root / "pflow.local.yml")
+    previous = read_settings(root / "pflow.local.yml")
+    local = active.selection(root, previous, args) if selecting else previous
+    selected = "configuration" in local
+    if selected and args.local_copilot:
+        raise ValueError("Use models or update for a catalog configuration")
     config = resolve(root, project=project, local=local)
     if args.show_config:
         if args.section == "specifications":
@@ -187,15 +198,32 @@ def run(args):
     if config["features"]["specifications"]:
         specs = specification_settings(config)
         report["specifications"] = {**specs, "constitution_present": contained(root, specs["constitution"]).is_file()}
-    if args.role:
-        report["role"] = role_settings(config, args.role, capabilities, args.available_model, args.available_effort)
-        decision["blockers"].extend(report["role"]["blockers"])
+    if selected:
+        for key in ("configuration", "model_profile", "host", "context_mode"):
+            report[key] = config[key]
+        if not info["git_root"]:
+            raise ValueError("Configuration selection requires a Git project root")
+    if args.validate or selected:
+        roles = [args.role] if args.role else config["roles"]
+        report["roles"] = {}
+        for role in roles:
+            request = role_settings(config, role, capabilities, args.available_model, args.available_effort)
+            report["roles"][role] = request
+            decision["blockers"].extend(request["blockers"])
+        if args.role:
+            report["role"] = report["roles"][args.role]
     shell = config["environment"]["shell"]
     if shell != "auto" and not shutil.which(shell):
         decision["blockers"].append("Configured shell is unavailable")
     copilot = config["environment"]["platform"] == "copilot"
     personal = args.local_copilot or (args.validate and copilot and
                                       any((root / name).exists() for name in profile_paths(True).values()))
+    if selected:
+        personal = False
+        if copilot:
+            report["copilot_agents"] = profile_paths(True)
+        if config["environment"]["platform"] == "codex":
+            report["codex_agents"] = {role: "pflow_local_" + role for role in config["roles"] if role != "planner"}
     if personal:
         if not copilot or not local:
             raise ValueError("Personal Copilot agents need pflow.local.yml and the Copilot platform")
@@ -204,7 +232,14 @@ def run(args):
         report["copilot_agents"] = profile_paths(True)
         changes = profile_changes(root, config, local=True)
     if args.validate:
-        if personal:
+        if selected:
+            agents = active.private_agents(config)
+            check_ignored(root, agents)
+            for name, expected in agents.items():
+                path = contained(root, name)
+                if not path.is_file() or path.read_text(encoding="utf-8") != expected:
+                    decision["blockers"].append(f"Missing or stale {name}. Run update.")
+        elif personal:
             for name in changes:
                 decision["blockers"].append(f"Missing or stale {name}. Run --local-copilot --update.")
         elif copilot and project.get("environment", {}).get("platform") == "copilot":
@@ -216,7 +251,7 @@ def run(args):
                     report.setdefault("profile_mismatches", []).append(role)
                     if args.role == role and not decision["available"]["model_selection"]:
                         decision["blockers"].append("Profile mismatch. Verify Copilot model selection.")
-        if config["environment"]["platform"] == "codex":
+        if not selected and config["environment"]["platform"] == "codex":
             for role in ("plan_orchestrator", "batch_orchestrator", "judge", "executor"):
                 profile = contained(root, ".codex/agents/pflow-" + role.replace("_", "-") + ".toml")
                 if not profile.is_file():
@@ -230,37 +265,48 @@ def run(args):
                               "effort": actual.get("model_reasoning_effort", "inherit")}
                     if pinned != config["roles"][role]:
                         report.setdefault("profile_mismatches", []).append(role)
-                        if args.role == role and not decision["available"]["model_selection"]:
-                            decision["blockers"].append("Profile mismatch. Run --update or verify host overrides.")
+                        if args.role in (None, role):
+                            decision["blockers"].append(f"Codex profile mismatch for {role}. Reconcile the pinned settings.")
+        if args.command == "doctor":
+            report["status"] = "blocked" if decision["blockers"] else (
+                "unverified" if decision["unknown"] or any(r["notes"] for r in report["roles"].values()) else "configured")
+            return report
         if decision["blockers"]:
             blockers = ". ".join(dict.fromkeys(decision["blockers"]))
             unknown = ", ".join(decision["unknown"])
             hint = f". Verify {unknown} and supply known values via --observed" if unknown else ""
             raise ValueError(f"Cannot validate {decision['requested_level']} execution: {blockers}{hint}")
         return report
-    # Never write local preferences into tracked native profiles.
-    if not personal:
+    private = None
+    if selected:
+        changes = setup(root, config, project, info, args.patch, native=False)
+        private = active.plan(root, project, previous, local, config, changes)
+        if ".gitignore" not in changes:
+            check_ignored(root, private)
+        if any(r["blockers"] for r in report["roles"].values()):
+            raise ValueError(". ".join(dict.fromkeys(decision["blockers"])))
+    elif not personal:
         shared = resolve(root, project=project, local={})
         changes = setup(root, shared, project, info, args.patch)
     report["changes"] = list(changes)
     report["dry_run"] = args.dry_run
-    if not args.dry_run:
-        for name, content in changes.items():
-            dest = contained(root, name)
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as temp:
-                temp.write(content.encode())
-            try:
-                if dest.exists():
-                    shutil.copymode(dest, temp.name)
-                os.replace(temp.name, dest)
-            finally:
-                Path(temp.name).unlink(missing_ok=True)
+    snapshot = {name: (root / name).read_bytes() if (root / name).exists() else None for name in changes}
+    if args.command == "wizard" and not args.dry_run:
+        print(json.dumps(report, indent=2))
+        if input("Apply configuration? [y/N] ").lower() not in ("y", "yes"):
+            report["dry_run"] = True
+    if not report["dry_run"]:
+        active.apply(root, changes, private, config, snapshot)
     return report
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", nargs="?", choices=["wizard", "list", "use", "models", "show",
+                                                      "validate", "doctor", "update", "reset"])
+    parser.add_argument("name", nargs="?", help="Configuration ID for use")
+    parser.add_argument("--profile", help="Model profile ID")
+    parser.add_argument("--model", action="append", default=[], metavar="ALIAS=ID")
     mode = parser.add_mutually_exclusive_group()
     for flag in ("dry-run", "update", "validate", "show-config"):
         mode.add_argument("--" + flag, action="store_true")
@@ -275,10 +321,28 @@ if __name__ == "__main__":
     parser.add_argument("--patch", help="Explicit project settings as a JSON mapping")
     try:
         args = parser.parse_args()
-        if (args.role or args.available_model or args.available_effort) and not args.validate:
+        if not args.command and sys.stdin.isatty() and not any((
+                args.update, args.validate, args.show_config, args.dry_run, args.local_copilot, args.patch)):
+            args.command = "wizard"
+        if args.command and (args.validate or args.show_config or args.update or args.patch or args.local_copilot):
+            parser.error("Use either a command or legacy mode flags")
+        if (args.command == "use") != bool(args.name):
+            parser.error("Use pinitrepo use NAME")
+        if (args.model or args.profile) and args.command not in ("use", "models"):
+            parser.error("Use --model and --profile with use or models")
+        if args.command in ("validate", "doctor"):
+            args.validate = True
+        if args.command == "show":
+            args.show_config = True
+        if args.command == "models" and not (args.profile or args.model):
+            args.show_config, args.section = True, "roles"
+            args.command = "show"
+        if args.role and not args.validate:
+            parser.error("Use --role with validate or doctor")
+        if (args.available_model or args.available_effort) and not args.validate and args.command not in ("use", "models", "wizard"):
             parser.error("Use --validate for host role checks")
         if args.section and not args.show_config:
             parser.error("Use --show-config for sections")
         print(json.dumps(run(args), indent=2))
-    except (ValueError, OSError, KeyError) as error:
+    except (ValueError, OSError, KeyError, EOFError) as error:
         parser.error(str(error))

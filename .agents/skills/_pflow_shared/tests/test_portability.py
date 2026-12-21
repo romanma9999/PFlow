@@ -224,8 +224,142 @@ class PortableTests(unittest.TestCase):
         self.assert_setup_error("no shared patch", *args, "--patch", '{"version":1}')
         self.assertFalse((self.repo / "pflow.yml").exists())
 
+    def test_catalog_profiles_and_single_checkout_selection(self):
+        catalog = self.setup_command("list")
+        self.assertEqual({"codex-openai", "vscode-codex-openai", "vscode-copilot",
+                          "copilot-desktop", "vscode-copilot-openweight", "generic"},
+                         set(catalog["configurations"]))
+        self.write("pflow.yml", "version: 1\nenvironment: {platform: codex}\nexecution: {max_concurrency: 2}\n")
+        self.write(".codex/agents/pflow-judge.toml", "unchanged")
+        self.write(".github/agents/team.agent.md", "unchanged")
+        self.setup_command("use", "codex-openai", "--dry-run")
+        self.assertFalse((self.repo / "pflow.local.yml").exists())
+        digests = set()
+        for key, entry in catalog["configurations"].items():
+            args = ("use", key, "--profile", "inherit")
+            report = self.setup_command(*args)
+            self.assertEqual(entry["adapter"], report["environment"])
+            self.assertEqual(entry["host"], report["host"])
+            self.assertEqual([], self.setup_command(*args, "--dry-run")["changes"])
+            with patch.dict(os.environ, {"PFLOW_PLATFORM": "copilot"}):
+                config = resolve(self.repo)
+            self.assertEqual(key, config["configuration"])
+            digests.add(execution_settings(config)["settings_sha256"])
+            self.assertEqual(2 if entry["adapter"] != "copilot" else 1, config["execution"]["max_concurrency"])
+            self.assertTrue(all(v["model"] == "inherit" for v in config["roles"].values()))
+            self.assertEqual({"generic": 0, "copilot": 5, "codex": 4}[entry["adapter"]],
+                             len(list(self.repo.rglob("pflow-local-*"))))
+            self.assertEqual(5, len(self.setup_command("validate")["roles"]))
+        self.assertEqual(6, len(digests))
+        self.setup_command("reset")
+        self.assertIsNone(resolve(self.repo)["configuration"])
+        self.assertEqual("generic", resolve(self.repo)["environment"]["platform"])
+        self.assertFalse(list(self.repo.rglob("pflow-local-*")))
+        for name in (".codex/agents/pflow-judge.toml", ".github/agents/team.agent.md"):
+            self.assertEqual("unchanged", (self.repo / name).read_text())
+
+    def test_openweight_inventory_and_switching(self):
+        args = ("use", "vscode-copilot-openweight", "--profile", "laguna-nemotron-gemma")
+        self.assert_setup_error("verified provider IDs", *args)
+        self.assertFalse((self.repo / ".gitignore").exists())
+        args += ("--model", "laguna=local/Laguna-S-2.1", "--model", "gemma=Gemma 4 (local)",
+                 "--model", "nemotron=local/nemotron")
+        self.setup_command(*args)
+        roles = self.setup_command("models")
+        self.assertEqual("local/nemotron", roles["executor"]["model"])
+        self.assertEqual("Gemma 4 (local)", roles["judge"]["model"])
+        self.assertEqual("local/Laguna-S-2.1", roles["plan_orchestrator"]["model"])
+        self.assertEqual("compact", resolve(self.repo)["context_mode"])
+        self.assert_setup_error("Unavailable model", "validate", "--available-model", "local/nemotron")
+        self.assertEqual("blocked", self.setup_command("doctor", "--available-model", "other")["status"])
+        self.assertEqual("unverified", self.setup_command("doctor")["status"])
+        self.setup_command("models", "--profile", "gemma")
+        self.assertEqual("Gemma 4 (local)", resolve(self.repo)["roles"]["executor"]["model"])
+        self.setup_command("use", "codex-openai", "--model", "openai=my-openai")
+        agent = self.repo / ".codex/agents/pflow-local-judge.toml"
+        self.assertEqual("my-openai", tomllib.loads(agent.read_text())["model"])
+        self.assertNotIn("gemma", resolve(self.repo)["model_ids"])
+        self.setup_command("use", "vscode-copilot-openweight", "--profile", "laguna-nemotron-gemma")
+        self.assertEqual(roles, resolve(self.repo)["roles"])
+        self.assertNotIn("local", subprocess.check_output(["git", "status", "--short"], cwd=self.repo, text=True))
+
+    def test_catalog_extension_and_policy(self):
+        self.write(".agents/model-profiles/new.yml", "version: 1\nid: new\ndefault: example\nroles: {}\n")
+        entry = {"version": 1, "id": "new-client", "name": "New client", "host": "editor",
+                 "adapter": "generic", "model_profiles": ["new"], "models": {"example": "provider/test"},
+                 "defaults": {"context_mode": "standard", "model_profile": "new"}}
+        self.write(".agents/configurations/new-client.yml", yaml.safe_dump(entry))
+        self.setup_command("use", "new-client")
+        self.assertEqual("provider/test", resolve(self.repo)["roles"]["executor"]["model"])
+        self.assert_setup_error("choose a profile", "models", "--profile", "openai")
+        self.write("pflow.yml", "version: 2\nexecution: {level: advanced, allow_fallback: false}")
+        self.assert_setup_error("without fallback", "use", "copilot-desktop")
+        self.assertEqual("new-client", resolve(self.repo)["configuration"])
+        self.write(".agents/configurations/new-client.yml", yaml.safe_dump({**entry, "adapter": "bad"}))
+        self.assert_setup_error("adapter", "list")
+
+    def test_switch_guard_and_conflict(self):
+        self.setup_command("use", "copilot-desktop")
+        self.write("prompts/work/runs/r1/run.json", '{"phase":"working"}')
+        self.assert_setup_error("Unfinished", "use", "generic")
+        self.write("prompts/work/runs/r1/run.json", '{"phase":"terminal"}')
+        name = ".github/agents/pflow-local-judge.agent.md"
+        self.write(name, "custom")
+        self.assert_setup_error("custom edits", "use", "generic")
+        self.assertEqual("custom", (self.repo / name).read_text())
+        self.assertEqual("copilot-desktop", resolve(self.repo)["configuration"])
+        self.assertEqual("blocked", self.setup_command("doctor")["status"])
+
+    def test_refuses_tracked_private_file_and_rolls_back_setup(self):
+        self.write("pflow.local.yml", "version: 1\n")
+        subprocess.run(["git", "add", "-f", "pflow.local.yml"], cwd=self.repo, check=True)
+        self.assert_setup_error("untracked and ignored", "use", "copilot-desktop")
+        self.assertEqual("version: 1\n", (self.repo / "pflow.local.yml").read_text())
+        self.assertFalse((self.repo / "pflow.yml").exists())
+        self.assertFalse((self.repo / ".gitignore").exists())
+
+    def test_wizard_confirmation_and_reconcile(self):
+        command = [sys.executable, "-B", str(ROOT / ".agents/scripts/pinitrepo.py"), "wizard"]
+        for confirm in ("no", "yes"):
+            result = subprocess.run(command, cwd=self.repo, input="1\n1\nmy-provider\n" + confirm + "\n",
+                                    text=True, capture_output=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertIn("Apply configuration?", result.stdout)
+            self.assertEqual(confirm == "yes", (self.repo / "pflow.local.yml").exists())
+        settings = yaml.safe_load((self.repo / "pflow.local.yml").read_text())
+        self.assertEqual("my-provider", settings["models"]["openai"])
+        settings["models"]["openai"] = "another"
+        self.write("pflow.local.yml", yaml.safe_dump(settings))
+        self.assert_setup_error("Missing or stale", "validate")
+        self.setup_command("update")
+        self.assertEqual("another", self.setup_command("validate")["roles"]["judge"]["requested"]["model"])
+
+    def test_selected_runtime_and_aliases(self):
+        self.setup_command("use", "vscode-copilot-openweight", "--profile", "laguna-nemotron-gemma",
+                           "--model", "laguna=local/planner", "--model", "gemma=local/reviewer",
+                           "--model", "nemotron=local/worker")
+        scripts = self.repo / ".agents/skills/_pflow_shared/scripts"
+        shutil.copytree(SKILLS / "_pflow_shared/scripts", scripts)
+        shutil.copy(SKILLS / "_pflow_shared/config.schema.json", scripts.parent)
+        for folder in ("configurations", "model-profiles"):
+            shutil.copytree(ROOT / ".agents" / folder, self.repo / ".agents" / folder)
+        code = f"""
+import sys
+sys.path.insert(0, {str(scripts)!r})
+from pflow_runtime.roles import parse_worker_runtime_invocation, worker_spawn_parameters, CONFIG
+from pflow_config import execution_settings
+request = parse_worker_runtime_invocation([])
+assert request.worker_model == "nemotron"
+params = worker_spawn_parameters(dict(worker_model=request.worker_model, worker_effort=request.worker_effort,
+                                      settings=execution_settings(CONFIG)))
+assert params["model"] == "local/worker", params
+assert params["agent_type"] == "pflow-local-executor"
+assert "reasoning_effort" not in params
+"""
+        subprocess.run([sys.executable, "-B", "-c", code], cwd=self.repo, check=True)
+
     def test_configuration_errors(self):
-        for body in ["[", "version: 2", "version: 1\nversion: 1", "unknown: 1",
+        for body in ["[", "version: 3", "version: 1\nversion: 1", "unknown: 1",
                      "version: 1\ninvalid: true", "version: 1\nmodels: {judge: {effort: extreme}}",
                      "version: 1\nexecution: {max_concurrency: false}",
                      "version: 1\npaths: {prompts: ../escape}",

@@ -15,3 +15,4 @@ __pycache__/
 
 /pflow.local.yml
 /.github/agents/pflow-local-*.agent.md
+/.codex/agents/pflow-local-*.toml

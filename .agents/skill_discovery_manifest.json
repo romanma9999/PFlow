@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-21T19:30:47+00:00",
+  "generated_at_utc": "2026-12-21T20:27:05+00:00",
   "skill_count": 22,
   "skills": [
     {
@@ -11,12 +11,12 @@
       "size_bytes": 2351
     },
     {
-      "argument_hint": "simple|hard|extra-hard|all|compare|tune [options] [--model <sol|terra>] [--effort <low|medium|high|xhigh|max|ultra>]",
+      "argument_hint": "simple|hard|extra-hard|all|compare|tune [options] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]",
       "description": "Explicitly run the isolated pflow correctness/performance benchmark controller and dispatch its requested roles.",
       "name": "pbench",
       "path": ".agents/skills/pbench/SKILL.md",
-      "sha256": "26594ec81126d51db373184fae80624476017b3ef3a058713d63abd212e51351",
-      "size_bytes": 6929
+      "sha256": "a1d8256ba6a20526d9f5399631d0527104c1d3bb1618a6bd1b009119f81ef37a",
+      "size_bytes": 6941
     },
     {
       "argument_hint": "[clarifications]",
@@ -75,20 +75,20 @@
       "size_bytes": 4903
     },
     {
-      "argument_hint": "<batch-index> | resume <run.json> [--max-concurrency <positive-int>] [--strict-judge] [--model <sol|terra>] [--effort <low|medium|high|xhigh|max|ultra>]",
+      "argument_hint": "<batch-index> | resume <run.json> [--max-concurrency <positive-int>] [--strict-judge] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]",
       "description": "Schedule a validated independent batch as resident-role cohesive child runs, integrate exact commits, and require a separate integrated audit.",
       "name": "pexecbatch",
       "path": ".agents/skills/pexecbatch/SKILL.md",
-      "sha256": "bd92342f8712668f544427d232e3f6095d740009a36a1190d386d333e42dfbcb",
-      "size_bytes": 2697
+      "sha256": "bc44075b5506a068c360345969c015b956bab5399f10549bcdc6047f110ef077",
+      "size_bytes": 2700
     },
     {
-      "argument_hint": "<cohesive-plan-path> | resume <run.json> [--strict-judge] [--model <sol|terra>] [--effort <low|medium|high|xhigh|max|ultra>]",
+      "argument_hint": "<cohesive-plan-path> | resume <run.json> [--strict-judge] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]",
       "description": "Execute one cohesive plan through resident worker/judge repair cycles, exact Git candidates, and durable owner-scoped acceptance.",
       "name": "pexecplan",
       "path": ".agents/skills/pexecplan/SKILL.md",
-      "sha256": "2b2bd41ecb60641126828baa685cd4c59a00f4913daea74448dfccf0e50b8216",
-      "size_bytes": 4812
+      "sha256": "8ccb59cac09d0f22bf2360e1ca829ca34df6f597524c0332ed2cb7ba4b9080c7",
+      "size_bytes": 4815
     },
     {
       "argument_hint": "<prompts/specexec-folder> [--dry-run] | resume <run-folder-or-prompts/specexec-folder> | wave <wave-id> <prompts/specexec-folder> [--dry-run] | chunk <chunk-id> <prompts/specexec-folder> [--dry-run]",
@@ -107,12 +107,12 @@
       "size_bytes": 5471
     },
     {
-      "argument_hint": "[--update | --validate | --show-config | --dry-run] [--local-copilot] [configuration request]",
+      "argument_hint": "[list | use NAME | models | show | validate | doctor | update | reset] [--profile ID] [--model ALIAS=ID] [--dry-run]",
       "description": "Inspect, initialize or validate PFlow settings, host integrations and optional Spec Kit feature discovery.",
       "name": "pinitrepo",
       "path": ".agents/skills/pinitrepo/SKILL.md",
-      "sha256": "f7b857f8fd1f4b74db9c2d8e3099a3584da7b7abc15dedd20ce4e06fbff8a18a",
-      "size_bytes": 4821
+      "sha256": "70bfabe7f096365bc215c1ffb22a9e26de5f9020008fb46b3ae228972b2ba020",
+      "size_bytes": 4939
     },
     {
       "argument_hint": "[optional notes] [--single] [--dry-run] [--exec] [--plan-group <subpath>] [--plan-prefix <slug>]",

@@ -3,7 +3,10 @@
   "additionalProperties": false,
   "properties": {
     "version": {
-      "const": 1,
+      "enum": [
+        1,
+        2
+      ],
       "type": "integer"
     },
     "environment": {
@@ -78,142 +81,7 @@
         }
       }
     },
-    "models": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "default": {
-          "type": "string",
-          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
-        },
-        "planner": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "model": {
-              "type": "string",
-              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
-            },
-            "effort": {
-              "enum": [
-                "low",
-                "medium",
-                "high",
-                "xhigh",
-                "max",
-                "ultra",
-                "inherit"
-              ]
-            }
-          }
-        },
-        "orchestrator": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "model": {
-              "type": "string",
-              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
-            },
-            "effort": {
-              "enum": [
-                "low",
-                "medium",
-                "high",
-                "xhigh",
-                "max",
-                "ultra",
-                "inherit"
-              ]
-            }
-          }
-        },
-        "plan_orchestrator": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "model": {
-              "type": "string",
-              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
-            },
-            "effort": {
-              "enum": [
-                "low",
-                "medium",
-                "high",
-                "xhigh",
-                "max",
-                "ultra",
-                "inherit"
-              ]
-            }
-          }
-        },
-        "batch_orchestrator": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "model": {
-              "type": "string",
-              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
-            },
-            "effort": {
-              "enum": [
-                "low",
-                "medium",
-                "high",
-                "xhigh",
-                "max",
-                "ultra",
-                "inherit"
-              ]
-            }
-          }
-        },
-        "executor": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "model": {
-              "type": "string",
-              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
-            },
-            "effort": {
-              "enum": [
-                "low",
-                "medium",
-                "high",
-                "xhigh",
-                "max",
-                "ultra",
-                "inherit"
-              ]
-            }
-          }
-        },
-        "judge": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "model": {
-              "type": "string",
-              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
-            },
-            "effort": {
-              "enum": [
-                "low",
-                "medium",
-                "high",
-                "xhigh",
-                "max",
-                "ultra",
-                "inherit"
-              ]
-            }
-          }
-        }
-      }
-    },
+    "models": {},
     "execution": {
       "type": "object",
       "additionalProperties": false,
@@ -355,10 +223,351 @@
           "const": "living"
         }
       }
+    },
+    "configuration": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/slug"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "model_profile": {
+      "$ref": "#/$defs/slug"
+    },
+    "model_ids": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/slug"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/ids"
+      }
+    },
+    "legacy_models": {
+      "$ref": "#/$defs/legacyModels"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "required": [
     "version"
+  ],
+  "$defs": {
+    "ids": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/slug"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "pattern": "^[a-zA-Z0-9][^\\x00-\\x1f\\x7f]*$"
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "default": {
+          "$ref": "#/$defs/slug"
+        },
+        "roles": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "planner": {
+              "$ref": "#/$defs/slug"
+            },
+            "plan_orchestrator": {
+              "$ref": "#/$defs/slug"
+            },
+            "batch_orchestrator": {
+              "$ref": "#/$defs/slug"
+            },
+            "executor": {
+              "$ref": "#/$defs/slug"
+            },
+            "judge": {
+              "$ref": "#/$defs/slug"
+            }
+          }
+        }
+      },
+      "required": [
+        "version",
+        "id",
+        "default",
+        "roles"
+      ]
+    },
+    "configuration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "host": {
+          "$ref": "#/$defs/slug"
+        },
+        "adapter": {
+          "enum": [
+            "generic",
+            "codex",
+            "copilot"
+          ]
+        },
+        "model_profiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/slug"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "defaults": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model_profile": {
+              "$ref": "#/$defs/slug"
+            },
+            "context_mode": {
+              "enum": [
+                "compact",
+                "standard"
+              ]
+            }
+          },
+          "required": [
+            "model_profile",
+            "context_mode"
+          ]
+        },
+        "models": {
+          "$ref": "#/$defs/ids"
+        },
+        "capabilities": {
+          "$ref": "#/properties/capabilities"
+        },
+        "execution": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "level": {
+              "$ref": "#/properties/execution/properties/level"
+            },
+            "max_concurrency": {
+              "$ref": "#/properties/execution/properties/max_concurrency"
+            }
+          },
+          "required": []
+        }
+      },
+      "required": [
+        "version",
+        "id",
+        "name",
+        "host",
+        "adapter",
+        "model_profiles",
+        "defaults"
+      ]
+    },
+    "legacyModels": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
+        },
+        "planner": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra",
+                "inherit"
+              ]
+            }
+          }
+        },
+        "orchestrator": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra",
+                "inherit"
+              ]
+            }
+          }
+        },
+        "plan_orchestrator": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra",
+                "inherit"
+              ]
+            }
+          }
+        },
+        "batch_orchestrator": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra",
+                "inherit"
+              ]
+            }
+          }
+        },
+        "executor": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra",
+                "inherit"
+              ]
+            }
+          }
+        },
+        "judge": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_.+/@-]{0,127}$"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra",
+                "inherit"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+    }
+  },
+  "dependentRequired": {
+    "model_profile": [
+      "configuration"
+    ],
+    "model_ids": [
+      "configuration"
+    ],
+    "legacy_models": [
+      "configuration"
+    ]
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "configuration"
+        ]
+      },
+      "then": {
+        "properties": {
+          "version": {
+            "const": 2
+          },
+          "models": {
+            "$ref": "#/$defs/ids"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "models": {
+            "$ref": "#/$defs/legacyModels"
+          }
+        }
+      }
+    }
   ]
 }

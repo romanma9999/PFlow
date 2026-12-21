@@ -12,8 +12,8 @@ from .documents import ExecutionValidationError
 
 
 _EXECUTOR = CONFIG["roles"]["executor"]
-WORKER_MODEL_ALIASES = dict(ALIASES)
-DEFAULT_WORKER_MODEL = next((k for k, v in ALIASES.items() if v == _EXECUTOR["model"]), _EXECUTOR["model"])
+WORKER_MODEL_ALIASES = dict(CONFIG.get("model_ids", ALIASES))
+DEFAULT_WORKER_MODEL = next((k for k, v in WORKER_MODEL_ALIASES.items() if v == _EXECUTOR["model"]), _EXECUTOR["model"])
 WORKER_MODEL_ALIASES.setdefault(DEFAULT_WORKER_MODEL, _EXECUTOR["model"])
 DEFAULT_WORKER_EFFORT = _EXECUTOR["effort"]
 WORKER_REASONING_EFFORTS = (
@@ -49,6 +49,9 @@ def worker_runtime_config(
         raise ExecutionValidationError(
             f"Unsupported worker model {model!r}; expected one of: {supported}"
         )
+    if (CONFIG.get("configuration") and CONFIG["environment"]["platform"] == "copilot"
+            and WORKER_MODEL_ALIASES[model] != _EXECUTOR["model"]):
+        raise ExecutionValidationError("Copilot executor is pinned. Change its model with pinitrepo models.")
     if not isinstance(effort, str) or effort not in WORKER_REASONING_EFFORTS:
         supported = ", ".join(WORKER_REASONING_EFFORTS)
         raise ExecutionValidationError(
@@ -165,8 +168,12 @@ def resolve_resume_worker_runtime(
 def worker_spawn_parameters(state: dict[str, Any]) -> dict[str, str]:
     """Project the zero-history runtime arguments for creation or reconstruction."""
     effective = effective_worker_runtime(state)
+    agent = "pflow_executor"
+    if CONFIG.get("configuration"):
+        agent = {"codex": "pflow_local_executor", "copilot": "pflow-local-executor"}.get(
+            CONFIG["environment"]["platform"], agent)
     params = {
-        "agent_type": "pflow_executor",
+        "agent_type": agent,
         "fork_turns": "none",
         "model": effective["worker_runtime_model"],
         "reasoning_effort": effective["worker_effort"],

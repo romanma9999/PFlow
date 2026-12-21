@@ -1,7 +1,7 @@
 ---
 name: pexecbatch
 description: Schedule a validated independent batch as resident-role cohesive child runs, integrate exact commits, and require a separate integrated audit.
-argument-hint: "<batch-index> | resume <run.json> [--max-concurrency <positive-int>] [--strict-judge] [--model <sol|terra>] [--effort <low|medium|high|xhigh|max|ultra>]"
+argument-hint: "<batch-index> | resume <run.json> [--max-concurrency <positive-int>] [--strict-judge] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]"
 ---
 
 # Independent Batch Execution

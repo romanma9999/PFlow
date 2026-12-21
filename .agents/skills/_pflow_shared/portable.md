@@ -33,6 +33,22 @@ relevant fields into context. Reuse the result for the invocation.
   Check definitions cannot waive acceptance criteria. Missing required tools
   or checks are blockers. Use the configured shell only for trusted shell tasks.
 
+## Selected configuration
+
+When `configuration` is present in the effective settings, apply only
+that checkout selection. A null selection uses generic operation until
+the user selects again. Check the actual host against `host` and
+`environment.platform` before dispatch. If mismatched, offer `pinitrepo`.
+Use `codex_agents` or `copilot_agents` returned by validation for all
+native role names, including reconstruction and verification. These map
+the logical roles in workflow instructions to private agents. Codex planning
+uses the current session. Never substitute a shared role for a private one.
+For compact context load only mandatory contracts and current assignment
+evidence. Keep handoffs short and structured. Preserve every safety check.
+For worker overrides use only resolved worker aliases, including legacy
+sol and terra in version 1. Change pinned Copilot roles through pinitrepo.
+Verify requested IDs in the actual client, including delegated turns.
+
 ## Dispatch gate
 
 Before execution inspect available tools, authorization, clean context creation,

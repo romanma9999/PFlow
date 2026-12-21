@@ -1,7 +1,7 @@
 ---
 name: pexecplan
 description: Execute one cohesive plan through resident worker/judge repair cycles, exact Git candidates, and durable owner-scoped acceptance.
-argument-hint: "<cohesive-plan-path> | resume <run.json> [--strict-judge] [--model <sol|terra>] [--effort <low|medium|high|xhigh|max|ultra>]"
+argument-hint: "<cohesive-plan-path> | resume <run.json> [--strict-judge] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]"
 ---
 
 # Cohesive Plan Execution

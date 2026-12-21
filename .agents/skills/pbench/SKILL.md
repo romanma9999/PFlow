@@ -1,7 +1,7 @@
 ---
 name: pbench
 description: Explicitly run the isolated pflow correctness/performance benchmark controller and dispatch its requested roles.
-argument-hint: "simple|hard|extra-hard|all|compare|tune [options] [--model <sol|terra>] [--effort <low|medium|high|xhigh|max|ultra>]"
+argument-hint: "simple|hard|extra-hard|all|compare|tune [options] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]"
 ---
 
 # pbench
@@ -27,9 +27,9 @@ python .agents/skills/_pflow_bench/scripts/controller.py validate
 Supported user forms are:
 
 ```text
-pbench simple|hard|extra-hard|all [--candidate <git-ref>] [--repetitions <n>] [--timeout-seconds <n>] [--max-concurrency <n>] [--model <sol|terra>] [--effort <low|medium|high|xhigh|max|ultra>]
-pbench compare --matrix <file> [--baseline-result <result>] [--model <sol|terra>] [--effort <low|medium|high|xhigh|max|ultra>]
-pbench tune --search-space <file> [--baseline-result <result>] [--model <sol|terra>] [--effort <low|medium|high|xhigh|max|ultra>]
+pbench simple|hard|extra-hard|all [--candidate <git-ref>] [--repetitions <n>] [--timeout-seconds <n>] [--max-concurrency <n>] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]
+pbench compare --matrix <file> [--baseline-result <result>] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]
+pbench tune --search-space <file> [--baseline-result <result>] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]
 ```
 
 Parse `--model` and `--effort` before controller state creation or role

@@ -204,7 +204,7 @@ class CurrentExecutionArchitectureTests(unittest.TestCase):
         executor = (REPO_ROOT / ".codex/agents/pflow-executor.toml").read_text(encoding="utf-8")
         judge = (REPO_ROOT / ".codex/agents/pflow-judge.toml").read_text(encoding="utf-8")
         self.assertIn("[--strict-judge]", plan_help)
-        self.assertIn("[--model <sol|terra>]", plan_help)
+        self.assertIn("[--model <worker-alias>]", plan_help)
         self.assertIn("[--effort <low|medium|high|xhigh|max|ultra>]", plan_help)
         self.assertIn("[--strict-judge]", batch_help)
         self.assertIn("resident", executor.lower())

@@ -1,0 +1,5 @@
+version: 1
+id: laguna-gemma
+default: laguna
+roles:
+  judge: gemma

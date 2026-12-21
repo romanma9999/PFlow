@@ -44,17 +44,21 @@ artifact and follow its exact recommendation.
 ## Install
 
 Use this checkout directly, or copy the complete `.agents/skills/` tree including
-both underscore-prefixed directories and `.agents/scripts/` to the root of your
+both underscore-prefixed directories, `.agents/scripts/`, `.agents/configurations/`
+and `.agents/model-profiles/` to the root of your
 Git project. For a new project run `git init`. In an existing project, review
 collisions, preserve unrelated files and merge the applicable guidance from
 [AGENTS.md](AGENTS.md). Keep LF line endings for fixtures. Exclude caches, local
 settings and runtime data from the copy. For Codex, include the [profiles](.codex/agents)
 and merge [.codex/config.toml](.codex/config.toml) with your host settings.
-For [GitHub Copilot](docs/configuration.md#github-copilot), use the
-[Copilot preset](docs/examples/copilot.yml) or ask `pinitrepo configure this
-project for GitHub Copilot`. Copilot and generic hosts can omit Codex files.
-See [personal model settings](docs/configuration.md#different-models-on-each-computer)
-for machine-specific profiles.
+Copilot and generic hosts can omit Codex files. Exclude all generated
+`pflow-local-*` profiles when copying an installation.
+
+Run **`pinitrepo`** in your assistant to [select one configuration](docs/configuration.md#choose-one-configuration)
+for this checkout. Choose Codex, VS Code with Codex, the GitHub Copilot
+Windows app, VS Code with Copilot using hosted or open-weight models, or
+a generic host. Use `pinitrepo list` for choices and `pinitrepo doctor` for
+diagnostics. Keep personal model bindings in ignored `pflow.local.yml`.
 
 For setup, validation and execution tools, use Python 3.11+ and the
 [dependencies](requirements.txt) in a trusted environment. Merge them into
@@ -64,8 +68,7 @@ existing dependency management or install from this checkout.
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-python -B .agents/scripts/pinitrepo.py --dry-run
-python -B .agents/scripts/pinitrepo.py
+python -B .agents/scripts/pinitrepo.py wizard
 python -B .agents/scripts/pinitrepo.py --validate
 python -B .agents/scripts/refresh_skill_discovery.py refresh
 python .agents/scripts/check_standalone.py

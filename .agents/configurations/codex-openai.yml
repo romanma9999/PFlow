@@ -1,0 +1,15 @@
+version: 1
+id: codex-openai
+name: "Codex — OpenAI"
+host: codex
+adapter: codex
+model_profiles:
+- openai
+- inherit
+defaults:
+  model_profile: openai
+  context_mode: standard
+execution:
+  level: auto
+models:
+  openai: gpt-6.2-sol

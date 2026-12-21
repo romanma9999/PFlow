@@ -1,0 +1,18 @@
+version: 1
+id: copilot-desktop
+name: GitHub Copilot Desktop (Windows)
+host: copilot-desktop
+adapter: copilot
+model_profiles:
+- anthropic-openai
+- openai
+- anthropic
+- inherit
+defaults:
+  model_profile: anthropic-openai
+  context_mode: standard
+execution:
+  level: standard
+models:
+  openai: gpt-6.2-sol
+  anthropic: claude-opus-5.5

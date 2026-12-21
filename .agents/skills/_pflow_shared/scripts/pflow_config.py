@@ -69,9 +69,11 @@ def read_settings(path):
     return value
 
 
-def validate(value, source):
+def validate(value, source, definition=None):
     from jsonschema import Draft202012Validator
     validator = Draft202012Validator(json.loads(SCHEMA.read_text(encoding="utf-8")))
+    if definition:
+        validator = validator.evolve(schema=validator.schema["$defs"][definition])
     for error in validator.iter_errors(value):
         raise ValueError(f"{source} {error.json_path}: {error.message}")
 
@@ -151,7 +153,14 @@ def resolve(root=ROOT, *, project=None, local=None, overrides=None):
             validate(layer, source)
     if "paths" in local or (overrides and "paths" in overrides):
         raise ValueError("Keep shared artifact paths in pflow.yml")
+    if "configuration" in project or "configuration" in (overrides or {}):
+        raise ValueError("Keep the active configuration in pflow.local.yml")
     data = merge(merge(merge(DEFAULTS, project), local), overrides or {})
+    if project.get("version") == 2 and "configuration" not in local and data["environment"]["platform"] == "auto":
+        data["environment"] = {**data["environment"], "platform": "generic"}
+    if "configuration" in local:
+        from pflow_catalog import activate
+        activate(root, data, local)
     enforce(project, data)
     if "specifications" in local or "specifications" in (overrides or {}):
         raise ValueError("Keep specification sources in shared pflow.yml")
@@ -181,18 +190,23 @@ def resolve(root=ROOT, *, project=None, local=None, overrides=None):
     models = data.pop("models")
     copilot = env["platform"] == "copilot"
     aliases = COPILOT_ALIASES if copilot else ALIASES
-    if copilot and not any("level" in layer.get("execution", {}) for layer in (project, local, overrides or {})):
+    selected = "configuration" in local
+    if copilot and not selected and not any(
+            "level" in layer.get("execution", {}) for layer in (project, local, overrides or {})):
         data["execution"] = {**data["execution"], "level": "standard"}
     roles = {}
     for role, effort in EFFORTS.items():
         common = models.get("orchestrator", {}) if role.endswith("_orchestrator") else {}
         default = "inherit" if env["platform"] == "generic" else "sol"
+        if selected and (env["platform"] == "generic" or models.get(role, {}).get("model") == "inherit"):
+            effort = "inherit"
         if copilot:
             effort = "inherit"
             if role in ("planner", "judge"):
                 default = "opus"
         setting = {"model": models.get("default", default), "effort": effort, **common, **models.get(role, {})}
-        setting["model"] = aliases.get(setting["model"], setting["model"])
+        if not selected:
+            setting["model"] = aliases.get(setting["model"], setting["model"])
         if data["capabilities"]["model_selection"] == "disabled":
             if "model" in models.get(role, {}) or "model" in common or "default" in models:
                 if setting["model"] != "inherit":
@@ -202,9 +216,9 @@ def resolve(root=ROOT, *, project=None, local=None, overrides=None):
     if env["shell"] != "auto" and not env["shell"].strip():
         raise ValueError("Invalid shell")
     data["roles"] = roles
-    data["planner_effort_override"] = (roles["planner"]["effort"] if copilot or
-                                       data["capabilities"]["model_selection"] == "disabled"
-                                       else models.get("planner", {}).get("effort"))
+    planner = roles["planner"]
+    inherit = copilot or (selected and planner["effort"] == "inherit") or data["capabilities"]["model_selection"] == "disabled"
+    data["planner_effort_override"] = planner["effort"] if inherit else models.get("planner", {}).get("effort")
     caps = data["capabilities"]
     review = data["verification"]["independent_review"]
     if review == "required" and (data["execution"]["level"] == "basic" or
