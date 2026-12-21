@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .assignments import _require_unique_ids, validate_judge_assignment
+from .assignments import _require_unique_ids, _validate_judge_assignment
 from .candidates import candidate_key, validate_candidate_git
 from .documents import ExecutionValidationError, file_digest, judge_verdict_payload, read_json
-from .evidence import _resolve_artifact
+from .evidence import _resolve_artifact, reuse_ineligibility
 
 
 def validate_judge_exchange(
@@ -18,7 +18,7 @@ def validate_judge_exchange(
     repo_root: Path | None = None,
     require_checkout: bool = False,
 ) -> None:
-    validate_judge_assignment(
+    receipts = _validate_judge_assignment(
         assignment,
         repo_root=repo_root,
         require_checkout=require_checkout,
@@ -91,6 +91,12 @@ def validate_judge_exchange(
                 raise ExecutionValidationError(
                     "Reused judge evidence is not an assigned immutable check record"
                 )
+            receipt = receipts.get(item["check_id"])
+            if receipt is None:
+                raise ExecutionValidationError("Reusing check evidence requires repository verification")
+            reason = reuse_ineligibility(receipt)
+            if reason:
+                raise ExecutionValidationError(f"Cannot reuse check {item['check_id']}: {reason}")
         if item["execution"] == "deferred" and check_by_id[item["check_id"]]["stage"] != "ci":
             raise ExecutionValidationError("Only CI-stage checks may be deferred")
     complete_audit = assignment["audit_type"] in {

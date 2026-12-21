@@ -232,6 +232,39 @@ class PortableTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve(self.repo)
 
+    def test_shared_execution_level_bounds_personal_and_invocation_preferences(self):
+        full = dict.fromkeys(CAPS, True)
+        for source in ("local", "overrides"):
+            for shared, requested, fallback, expected in (
+                ("standard", "auto", True, "standard"),
+                ("basic", "advanced", True, None),
+                ("advanced", "basic", False, None),
+                ("advanced", "standard", True, "standard"),
+                ("auto", "advanced", True, "advanced"),
+            ):
+                with self.subTest(source=source, shared=shared, requested=requested):
+                    project = {"version": 1, "execution": {"level": shared, "allow_fallback": fallback}}
+                    layer = {source: {"version": 1, "execution": {"level": requested}}}
+                    if expected is None:
+                        with self.assertRaisesRegex(ValueError, "execution.level"):
+                            resolve(self.repo, project=project, **layer)
+                    else:
+                        config = resolve(self.repo, project=project, **layer)
+                        self.assertEqual(expected, negotiate(config, full)["level"])
+
+    def test_readme_generic_copy_install(self):
+        for directory in ("scripts", "skills"):
+            shutil.copytree(ROOT / ".agents" / directory, self.repo / ".agents" / directory,
+                            ignore=shutil.ignore_patterns("__pycache__"))
+        install = (ROOT / "README.md").read_text(encoding="utf-8").split("## Install")[1].split("## ")[0]
+        refresh = "python -B .agents/scripts/refresh_skill_discovery.py refresh"
+        self.assertIn(refresh, install)
+        for args in (["pinitrepo.py", "--dry-run"], ["pinitrepo.py"], ["pinitrepo.py", "--validate"],
+                     ["refresh_skill_discovery.py", "refresh"], ["check_standalone.py"]):
+            subprocess.run([sys.executable, "-B", ".agents/scripts/" + args[0], *args[1:]],
+                           cwd=self.repo, check=True, stdout=subprocess.DEVNULL)
+        self.assertFalse((self.repo / ".codex").exists())
+
     def test_negotiation(self):
         full = dict.fromkeys(CAPS, True)
         config = resolve(self.repo)

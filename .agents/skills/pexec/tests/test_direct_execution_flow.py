@@ -5,6 +5,7 @@ import hashlib
 import sys
 import unittest
 import uuid
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -32,6 +33,7 @@ from direct_execution_runtime import (  # noqa: E402
     validate_review_cycle_assignment,
     validate_review_cycle_result,
     validate_terminal_verification,
+    workspace_fingerprint,
 )
 from execution_runtime import candidate_from_git  # noqa: E402
 from execution_test_helpers import (  # noqa: E402
@@ -679,6 +681,48 @@ class DirectExecutionFlowTests(unittest.TestCase):
                 prior_role_instance_ids=[],
                 require_checkout=False,
             )
+
+    def test_failed_candidate_creation_can_retry_with_same_run_id(self) -> None:
+        repo = self.fresh_repo()
+        (repo.root / ".git/info/exclude").write_text(".runtime/\nprompts/\n", encoding="utf-8")
+        options = dict(base_commit=repo.base, run_id="retry")
+        with self.assertRaisesRegex(DirectExecutionValidationError, "missing.txt"):
+            materialize_exact_candidate(repo.root, task_owned_paths=["missing.txt"], **options)
+        with patch("direct_execution_runtime.candidate_from_git", side_effect=RuntimeError("late failure")):
+            with self.assertRaisesRegex(RuntimeError, "late failure"):
+                materialize_exact_candidate(repo.root, task_owned_paths=["tracked.txt"], **options)
+        result = materialize_exact_candidate(repo.root, task_owned_paths=["tracked.txt"], **options)
+        with self.assertRaisesRegex(DirectExecutionValidationError, "already exists"):
+            materialize_exact_candidate(repo.root, task_owned_paths=["tracked.txt"], **options)
+        cleanup_exact_candidate(repo.root, result, verdict_reference_durable=True)
+
+    def test_rollback_retains_dirty_checkout_and_reports_cleanup_failure(self) -> None:
+        repo = self.fresh_repo()
+        (repo.root / ".git/info/exclude").write_text(".runtime/\nprompts/\n", encoding="utf-8")
+        short = hashlib.sha256(b"dirty").hexdigest()[:16]
+        checkout = repo.root / "prompts/.pflow/wt" / short / "judge"
+
+        def interrupt(*args, **kwargs):
+            (checkout / "untracked").write_bytes(b"preserve me")
+            raise RuntimeError("interrupted")
+
+        with patch("direct_execution_runtime.candidate_from_git", side_effect=interrupt):
+            with self.assertRaisesRegex(RuntimeError, "interrupted") as failure:
+                materialize_exact_candidate(
+                    repo.root, base_commit=repo.base, task_owned_paths=["tracked.txt"], run_id="dirty"
+                )
+        self.assertIn("Dirty candidate checkout", failure.exception.__notes__[0])
+        self.assertEqual(b"preserve me", (checkout / "untracked").read_bytes())
+
+    def test_workspace_fingerprint_tracks_executable_bit(self) -> None:
+        repo = self.fresh_repo()
+        path = repo.root / "tracked.txt"
+        mode = path.stat().st_mode
+        before = workspace_fingerprint(repo.root, ["tracked.txt"])
+        path.chmod(mode ^ 0o100)
+        if (path.stat().st_mode ^ mode) & 0o100 == 0:
+            self.skipTest("Executable bit unavailable")
+        self.assertNotEqual(before, workspace_fingerprint(repo.root, ["tracked.txt"]))
 
     def test_exact_candidate_materialization_preserves_head_index_and_unrelated_work(self) -> None:
         repo = self.fresh_repo()

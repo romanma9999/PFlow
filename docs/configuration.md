@@ -50,7 +50,9 @@ Precedence from highest to lowest is supported invocation flags, personal
 `pflow.local.yml`, shared `pflow.yml`, host defaults and built-ins. Nested
 maps merge by key. Lists replace. Shared required review, full checks,
 existing named commands, rules, capability restrictions and execution limits
-cannot be weakened locally. Artifact paths are shared. Host permissions and
+cannot be weakened locally. An explicit shared execution level sets the maximum.
+Personal and invocation-level `auto` respect that ceiling. A lower level is allowed
+only when the project permits fallback. Artifact paths are shared. Host permissions and
 workflow safety checks always apply. Local files are ignored after setup.
 Keep local preferences in the invoking workspace. Do not copy them into
 assignments or publish private settings to isolated reviewers.

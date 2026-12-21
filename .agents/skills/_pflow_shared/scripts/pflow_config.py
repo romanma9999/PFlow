@@ -17,6 +17,7 @@ SPEC_DEFAULTS = {"provider": "speckit", "constitution": ".specify/memory/constit
                  "task_source": "auto", "persistence": "living"}
 CAPS = ("multi_agent", "parallel_execution", "independent_context",
         "persistent_agents", "git_worktrees", "model_selection")
+LEVELS = ("basic", "standard", "advanced")
 DEFAULTS = {
     "version": 1,
     "environment": {"platform": "auto", "python": "auto", "shell": "auto"},
@@ -121,6 +122,15 @@ def enforce(project, effective):
         if mode != "auto" and effective["capabilities"][key] != mode:
             raise ValueError(f"Cannot override project capability {key}")
     limits = project.get("execution", {})
+    ceiling = limits.get("level", "auto")
+    if ceiling != "auto":
+        requested = effective["execution"]["level"]
+        if requested == "auto":
+            effective["execution"]["level"] = ceiling
+        elif LEVELS.index(requested) > LEVELS.index(ceiling):
+            raise ValueError(f"execution.level exceeds project limit {ceiling}")
+        elif requested != ceiling and not limits.get("allow_fallback", True):
+            raise ValueError(f"Project requires execution.level {ceiling} without fallback")
     for key in ("max_concurrency", "max_repairs", "allow_fallback"):
         if key in limits and effective["execution"][key] > limits[key]:
             raise ValueError(f"Cannot raise project limit {key}")
@@ -263,13 +273,12 @@ def negotiate(config, observed):
     review = config["verification"]["independent_review"]
     independent = active["multi_agent"] and active["independent_context"] and review != "disabled"
     advanced = independent and active["persistent_agents"] and active["parallel_execution"] and active["git_worktrees"]
-    levels = ["basic", "standard", "advanced"]
     available = 2 if advanced else 1 if independent else 0
     requested = execution["level"]
-    desired = available if requested == "auto" else levels.index(requested)
+    desired = available if requested == "auto" else LEVELS.index(requested)
     if desired > available and not execution["allow_fallback"]:
         blockers.append(requested)
-    level = levels[min(desired, available)]
+    level = LEVELS[min(desired, available)]
     if level == "basic" and review == "required":
         blockers.append("independent review")
     return {"level": level, "blockers": blockers, "available": active,

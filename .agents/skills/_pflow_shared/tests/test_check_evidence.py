@@ -53,7 +53,7 @@ class CheckEvidenceTests(unittest.TestCase):
     def tearDown(self) -> None:
         remove_test_path(self.root)
 
-    def run_evidence(self, *extra: str) -> subprocess.CompletedProcess[str]:
+    def run_evidence(self, *extra: str, code: str = "print('candidate verified')") -> subprocess.CompletedProcess[str]:
         command = [
             sys.executable,
             str(RUNNER),
@@ -83,7 +83,7 @@ class CheckEvidenceTests(unittest.TestCase):
             "--",
             sys.executable,
             "-c",
-            "print('candidate verified')",
+            code,
         ]
         return subprocess.run(
             command,
@@ -92,6 +92,84 @@ class CheckEvidenceTests(unittest.TestCase):
             text=True,
             check=False,
         )
+
+    def test_failed_receipt_cannot_support_a_reused_pass(self) -> None:
+        failed = self.run_evidence(code="raise SystemExit(1)")
+        self.assertEqual(1, failed.returncode, failed.stderr)
+        path = self.root / self.output
+        receipt = read_json(path)
+        self.assertEqual("failed", receipt["status"])
+        assignment = judge_assignment(
+            receipt["candidate_identity"], self.run_id, self.short_id,
+            base_tree=git(self.root, "rev-parse", f"{self.base}^{{tree}}"),
+        )
+        assignment["check_evidence_refs"] = [
+            {"check_id": "check-1", "artifact_ref": self.output, "sha256": file_digest(path)}
+        ]
+        assignment["assignment_digest"] = document_digest(assignment, omit=("assignment_digest",))
+        verdict = judge_result(assignment)
+        check = verdict["verdict_payload"]["check_results"][0]
+        check.update(execution="rerun", rerun_reason="insufficient", evidence_ref=self.output)
+        validate_judge_exchange(assignment, verdict, repo_root=self.root)
+        check.update(execution="reused", rerun_reason=None)
+        with self.assertRaises(ExecutionValidationError):
+            validate_judge_exchange(assignment, verdict, repo_root=self.root)
+
+    def test_reuse_requires_matching_request_and_intact_logs(self) -> None:
+        self.assertEqual(0, self.run_evidence().returncode)
+        path = self.root / self.output
+        original = path.read_bytes()
+        log = self.root / read_json(path)["stdout"]["path"]
+        for extra in (("--nondeterministic",), ("--stage", "ci"), ("--check-id", "other"),
+                      ("--lifecycle", "none"), ("--produced-artifact", self.run_folder + "/report")):
+            with self.subTest(extra=extra):
+                result = self.run_evidence("--reuse-from", self.output, *extra)
+                self.assertEqual(2, result.returncode, result.stdout)
+                self.assertIn("fresh", result.stderr)
+                self.assertEqual(original, path.read_bytes())
+        log.write_bytes(b"x" * log.stat().st_size)
+        self.assertEqual(2, self.run_evidence("--reuse-from", self.output).returncode)
+        log.unlink()
+        fresh = self.run_folder + "/evidence/retry.json"
+        result = self.run_evidence("--reuse-from", self.output, "--output", fresh)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("WROTE", result.stdout)
+        self.assertEqual(original, path.read_bytes())
+
+    def test_reuse_verifies_produced_artifact_bytes(self) -> None:
+        report = self.run_folder + "/report.txt"
+        code = f"from pathlib import Path; Path({report!r}).write_text('OK')"
+        args = ("--produced-artifact", report)
+        first = self.run_evidence(*args, code=code)
+        self.assertEqual(0, first.returncode, first.stderr)
+        reuse = (*args, "--reuse-from", self.output)
+        self.assertIn("REUSED", self.run_evidence(*reuse, code=code).stdout)
+        (self.root / report).write_text("NO", encoding="utf-8")
+        result = self.run_evidence(*reuse, code=code)
+        self.assertEqual(2, result.returncode)
+        self.assertIn("RERUN_REQUIRED", result.stdout)
+        self.assertEqual(b"NO", (self.root / report).read_bytes())
+
+    def test_existing_receipt_or_log_blocks_execution(self) -> None:
+        path = self.root / self.output
+        path.parent.mkdir(parents=True)
+        for existing in (path, path.with_suffix(".stdout.txt"), path.with_suffix(".stderr.txt")):
+            with self.subTest(existing=existing):
+                existing.write_bytes(b"previous attempt")
+                result = self.run_evidence(code="open('ran', 'w').close()")
+                self.assertEqual(2, result.returncode)
+                self.assertFalse((self.root / "ran").exists())
+                self.assertEqual(b"previous attempt", existing.read_bytes())
+                existing.unlink()
+
+    def test_clean_checkout_switch_cannot_publish_evidence(self) -> None:
+        result = self.run_evidence(code=(
+            f"import subprocess; subprocess.run(['git', 'checkout', '--detach', '{self.base}'], check=True)"
+        ))
+        self.assertEqual(self.base, git(self.root, "rev-parse", "HEAD"))
+        self.assertEqual(2, result.returncode)
+        self.assertIn("HEAD", result.stderr)
+        self.assertFalse((self.root / self.output).exists())
 
     def test_runner_binds_outputs_to_exact_candidate_and_reuses_once(self) -> None:
         first = self.run_evidence()
@@ -214,6 +292,8 @@ class CheckEvidenceTests(unittest.TestCase):
         check_result = verdict["verdict_payload"]["check_results"][0]
         check_result["evidence_ref"] = self.output
         check_result["execution"] = "reused"
+        with self.assertRaisesRegex(ExecutionValidationError, "repository verification"):
+            validate_judge_exchange(assignment, verdict)
         validate_judge_exchange(assignment, verdict, repo_root=self.root)
         self.assertEqual("ACCEPT", verdict["verdict_payload"]["decision"])
 

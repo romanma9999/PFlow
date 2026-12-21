@@ -616,7 +616,8 @@ def workspace_fingerprint(repo_root: Path, task_owned_paths: Sequence[str]) -> s
             if entry.is_symlink():
                 digest.update(b"link\0" + os.readlink(entry).encode("utf-8") + b"\0")
             elif entry.is_file():
-                digest.update(b"file\0" + hashlib.sha256(entry.read_bytes()).digest())
+                mode = b"100755" if entry.stat().st_mode & 0o100 else b"100644"
+                digest.update(mode + b"\0" + hashlib.sha256(entry.read_bytes()).digest())
             else:
                 digest.update(b"dir\0")
     return digest.hexdigest()
@@ -668,6 +669,8 @@ def materialize_exact_candidate(
     runtime = root / PATHS["runtime"] / "tmp/pexec" / short_id
     checkout = root / WORKTREES / short_id / "judge"
     candidate_ref = f"refs/pflow/pexec-verification/{short_id}"
+    if runtime.resolve() != runtime or checkout.resolve() != checkout:
+        raise DirectExecutionValidationError("Candidate paths must not traverse symlinks")
     if runtime.exists() or checkout.exists():
         raise DirectExecutionValidationError("Candidate materialization namespace already exists")
     if _git(root, "show-ref", "--verify", "--quiet", candidate_ref, allowed_returncodes={0, 1}).returncode == 0:
@@ -680,45 +683,66 @@ def materialize_exact_candidate(
             raise DirectExecutionValidationError(f"Runtime path is not ignored: {relative}")
 
     runtime.mkdir(parents=True)
-    temporary_index = runtime / "candidate.index"
-    environment = os.environ.copy()
-    environment["GIT_INDEX_FILE"] = str(temporary_index)
-    _git(root, "read-tree", head_before, env=environment)
-    _git(root, "add", "-A", "--", *paths, env=environment)
-    tree = _git(root, "write-tree", env=environment).stdout.strip()
-    if tree == _git(root, "rev-parse", f"{head_before}^{{tree}}").stdout.strip():
-        candidate_commit = head_before
-    else:
-        candidate_commit = _git(
-            root,
-            "commit-tree",
-            tree,
-            "-p",
-            head_before,
-            env=environment,
-            input_text="pexec terminal verification candidate\n",
-        ).stdout.strip()
-    _git(root, "update-ref", candidate_ref, candidate_commit)
-    checkout.parent.mkdir(parents=True, exist_ok=True)
-    _git(root, "worktree", "add", "--detach", str(checkout), candidate_commit)
+    created_runtime = runtime.stat()
+    created_ref = None
+    created_checkout = None
+    try:
+        temporary_index = runtime / "candidate.index"
+        environment = os.environ.copy()
+        environment["GIT_INDEX_FILE"] = str(temporary_index)
+        _git(root, "read-tree", head_before, env=environment)
+        _git(root, "add", "-A", "--", *paths, env=environment)
+        tree = _git(root, "write-tree", env=environment).stdout.strip()
+        if tree == _git(root, "rev-parse", f"{head_before}^{{tree}}").stdout.strip():
+            candidate_commit = head_before
+        else:
+            candidate_commit = _git(
+                root,
+                "commit-tree",
+                tree,
+                "-p",
+                head_before,
+                env=environment,
+                input_text="pexec terminal verification candidate\n",
+            ).stdout.strip()
+        _git(root, "update-ref", "--no-deref", candidate_ref, candidate_commit, "")
+        created_ref = candidate_commit
+        checkout.parent.mkdir(parents=True, exist_ok=True)
+        _git(root, "worktree", "add", "--detach", str(checkout), candidate_commit)
 
-    if _git(root, "rev-parse", "HEAD^{commit}").stdout.strip() != head_before:
-        raise DirectExecutionValidationError("Candidate materialization moved the user branch")
-    if _git(root, "write-tree").stdout.strip() != index_tree_before:
-        raise DirectExecutionValidationError("Candidate materialization changed the user index")
-    if _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all").stdout != status_before:
-        raise DirectExecutionValidationError("Candidate materialization disturbed pre-existing work")
-    if workspace_fingerprint(root, paths) != fingerprint:
-        raise DirectExecutionValidationError("Candidate materialization changed implementation files")
+        created_checkout = checkout.stat()
+        if _git(root, "rev-parse", "HEAD^{commit}").stdout.strip() != head_before:
+            raise DirectExecutionValidationError("Candidate materialization moved the user branch")
+        if _git(root, "write-tree").stdout.strip() != index_tree_before:
+            raise DirectExecutionValidationError("Candidate materialization changed the user index")
+        if _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all").stdout != status_before:
+            raise DirectExecutionValidationError("Candidate materialization disturbed pre-existing work")
+        if workspace_fingerprint(root, paths) != fingerprint:
+            raise DirectExecutionValidationError("Candidate materialization changed implementation files")
 
-    candidate = candidate_from_git(root, base_commit=base, candidate_commit=candidate_commit)
-    return CandidateMaterialization(
-        candidate_identity=candidate,
-        candidate_ref=candidate_ref,
-        checkout_path=checkout.relative_to(root).as_posix(),
-        runtime_path=runtime.relative_to(root).as_posix(),
-        workspace_fingerprint=fingerprint,
-    )
+        candidate = candidate_from_git(root, base_commit=base, candidate_commit=candidate_commit)
+        return CandidateMaterialization(
+            candidate_identity=candidate,
+            candidate_ref=candidate_ref,
+            checkout_path=checkout.relative_to(root).as_posix(),
+            runtime_path=runtime.relative_to(root).as_posix(),
+            workspace_fingerprint=fingerprint,
+        )
+    except BaseException as error:
+        try:
+            if not os.path.samestat(created_runtime, runtime.lstat()):
+                raise DirectExecutionValidationError("Candidate runtime directory was replaced")
+            if created_checkout is not None:
+                if not os.path.samestat(created_checkout, checkout.lstat()):
+                    raise DirectExecutionValidationError("Candidate checkout was replaced")
+                _remove_checkout(root, checkout, candidate_ref, candidate_commit)
+            if created_ref is not None:
+                _git(root, "update-ref", "--no-deref", "-d", candidate_ref, created_ref)
+            if _remove_runtime(runtime) != "removed":
+                raise DirectExecutionValidationError(f"Unexpected files retained in {runtime}")
+        except (OSError, DirectExecutionValidationError) as cleanup_error:
+            error.add_note(f"Candidate rollback incomplete: {cleanup_error}")
+        raise
 
 
 def cleanup_exact_candidate(
@@ -748,13 +772,20 @@ def cleanup_exact_candidate(
         or len({checkout_match.group(1), runtime_match.group(1), ref_match.group(1)}) != 1
     ):
         raise DirectExecutionValidationError("Candidate cleanup coordinates are inconsistent")
-    checkout = (root / checkout_relative).resolve()
-    runtime = (root / runtime_relative).resolve()
-    for path in (checkout, runtime):
-        try:
-            path.relative_to(root)
-        except ValueError as exc:
-            raise DirectExecutionValidationError("Candidate cleanup path escapes the repository") from exc
+    checkout = root / checkout_relative
+    runtime = root / runtime_relative
+    _remove_checkout(root, checkout, ref, candidate_commit)
+    _git(root, "update-ref", "--no-deref", "-d", ref, candidate_commit)
+    return {
+        "checkout": "removed",
+        "candidate_ref": "removed",
+        "runtime": _remove_runtime(runtime),
+    }
+
+
+def _remove_checkout(root: Path, checkout: Path, ref: str, candidate_commit: str) -> None:
+    if checkout.resolve() != checkout:
+        raise DirectExecutionValidationError("Candidate checkout path changed before cleanup")
     if not checkout.is_dir():
         raise DirectExecutionValidationError("Candidate checkout is missing during cleanup")
     if _git(checkout, "rev-parse", "HEAD^{commit}").stdout.strip() != candidate_commit:
@@ -765,17 +796,15 @@ def cleanup_exact_candidate(
         raise DirectExecutionValidationError("Candidate ref changed before cleanup")
 
     _git(root, "worktree", "remove", str(checkout))
-    _git(root, "worktree", "prune")
-    _git(root, "update-ref", "-d", ref, candidate_commit)
+
+
+def _remove_runtime(runtime: Path) -> str:
+    if runtime.resolve() != runtime:
+        raise DirectExecutionValidationError("Candidate runtime path changed before cleanup")
     temporary_index = runtime / "candidate.index"
-    if temporary_index.is_file():
+    if temporary_index.is_file() and not temporary_index.is_symlink():
         temporary_index.unlink()
-    runtime_disposition = "retained"
     if runtime.is_dir() and not any(runtime.iterdir()):
         runtime.rmdir()
-        runtime_disposition = "removed"
-    return {
-        "checkout": "removed",
-        "candidate_ref": "removed",
-        "runtime": runtime_disposition,
-    }
+        return "removed"
+    return "retained"

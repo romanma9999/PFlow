@@ -36,6 +36,11 @@ def check_evidence_reuse_reason(
         return "stale_procedure"
     if evidence["environment_fingerprint"] != environment_fingerprint:
         return "stale_environment"
+    return reuse_ineligibility(evidence)
+
+
+def reuse_ineligibility(evidence: dict[str, Any]) -> str | None:
+    """Both callers have already validated the receipt and its candidate binding."""
     if evidence["status"] != "passed" or evidence["exit_status"] != 0:
         return "insufficient"
     if not evidence["deterministic"] or not evidence["reuse_eligible"]:
@@ -80,10 +85,14 @@ def validate_check_evidence_reference(
         raise ExecutionValidationError("Check evidence procedure is stale")
     if evidence["stage"] != check["stage"] or evidence["lifecycle"] != check["lifecycle"]:
         raise ExecutionValidationError("Check evidence stage or lifecycle contradicts the plan")
+    validate_evidence_outputs(repo_root, run_folder, evidence)
+    return evidence
+
+
+def validate_evidence_outputs(repo_root: Path, run_folder: str, evidence: dict[str, Any]) -> None:
     for artifact in (evidence["stdout"], evidence["stderr"], *evidence["produced_artifacts"]):
         artifact_path = _resolve_artifact(repo_root, run_folder, artifact["path"])
         if artifact_path.stat().st_size != artifact["size_bytes"]:
             raise ExecutionValidationError("Check evidence artifact size mismatch")
         if file_digest(artifact_path) != artifact["sha256"]:
             raise ExecutionValidationError("Check evidence output digest mismatch")
-    return evidence

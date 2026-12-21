@@ -63,6 +63,7 @@ python -m pip install -r requirements.txt
 python -B .agents/scripts/pinitrepo.py --dry-run
 python -B .agents/scripts/pinitrepo.py
 python -B .agents/scripts/pinitrepo.py --validate
+python -B .agents/scripts/refresh_skill_discovery.py refresh
 python .agents/scripts/check_standalone.py
 ```
 

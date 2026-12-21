@@ -218,6 +218,14 @@ def validate_judge_assignment(
     repo_root: Path | None = None,
     require_checkout: bool = False,
 ) -> None:
+    _validate_judge_assignment(assignment, repo_root=repo_root, require_checkout=require_checkout)
+
+
+def _validate_judge_assignment(
+    assignment: dict[str, Any], *, repo_root: Path | None, require_checkout: bool,
+) -> dict[str, dict[str, Any]]:
+    """Return verified receipts by check ID for the verdict validator."""
+    receipts = {}
     validate_schema(assignment, "judge_assignment")
     validate_assignment_digest(assignment)
     _require_unique_ids(assignment["acceptance_criteria"], "Acceptance criterion")
@@ -290,13 +298,16 @@ def validate_judge_assignment(
     if repo_root is not None:
         validate_candidate_git(candidate, repo_root)
         for evidence_ref in assignment["check_evidence_refs"]:
-            validate_check_evidence_reference(
+            receipt = validate_check_evidence_reference(
                 repo_root,
                 run_folder=assignment["run_folder"],
                 evidence_ref=evidence_ref,
                 candidate=candidate,
                 check=known_checks[evidence_ref["check_id"]],
             )
+            if receipt["run_id"] != assignment["run_id"]:
+                raise ExecutionValidationError("Check evidence belongs to a different run")
+            receipts[receipt["check_id"]] = receipt
         observed_base_tree = _git(
             repository_root(repo_root),
             "rev-parse",
@@ -343,3 +354,4 @@ def validate_judge_assignment(
             candidate["candidate_commit"],
             detached=True,
         )
+    return receipts
