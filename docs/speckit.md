@@ -143,3 +143,37 @@ python -B .agents/skills/_pflow_shared/scripts/speckit.py --root .agents/skills/
 The last command only previews the bundled feature. The tests create
 temporary repositories and synthetic plans. They do not dispatch models,
 run the Specify CLI or certify live host integrations.
+
+## Optional task completion updates
+
+The default is disabled. Set `specifications.task_sync` in shared pflow.yml
+before execution. Use `manual` for approval of each preview, or `automatic`
+to authorize pexecspecs to apply eligible updates after verified completion.
+Machine-local overrides cannot authorize edits. Task source must include
+numbered checkboxes. Existing runs lacking a bound judge assignment cannot
+synchronize. There is no background watcher.
+
+The [SpecExec contract](../.agents/skills/_pflow_shared/specexec_contract.md)
+defines the exact judge instruction and integrated batch requirements.
+For a verified chunk, preview a task update with the original stage digest
+and the project-relative path of its accepted run.
+
+```sh
+python -B .agents/skills/_pflow_shared/scripts/speckit.py sync-tasks login-v1 001-login 001-login prompts/login/runs/run1/run.json --expected-sha256 DIGEST --task T001
+```
+
+Repeat --task for other verified IDs from the same chunk. For a child, add
+--batch with the accepted parent run path. Review the planned IDs, candidate,
+judge digest and before/after hashes. In manual mode obtain explicit approval
+and repeat with `--apply --authorize APPROVAL_DIGEST`. In automatic mode use
+`--apply`. The operation changes only the checkbox bytes. Already checked
+tasks need no change. A checkmark never serves as evidence.
+
+Keep the feature's `task-progress-*.json` journal alongside its FlowSpec
+index and commit it with tasks.md. It records candidate and judge references
+and the raw hashes for each authorized update. For stage verification PFlow
+reverses just those recorded edits in memory and checks the original byte
+digest. Status reports the live task digest and synchronized IDs. Other edits
+still require normal reconciliation. If interrupted between journal and source
+publication, inspect both against the recorded hashes and restore a consistent
+pair from version control before retrying. Never restamp an existing stage.

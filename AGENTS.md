@@ -35,3 +35,12 @@
 - Keep tests independent of machine paths, personal settings and Git history. Use temporary repositories for commit-dependent cases. Prefer reproducible scripts, stable paths and explicit seeds or versions when results depend on them.
 - After changing a skill entry point, run `python .agents/scripts/refresh_skill_discovery.py refresh`. Run `python .agents/scripts/check_standalone.py` and the affected tests. Run the full suite for shared runtime, discovery or cross-role changes.
 - Before reporting completion, check the requested scope against the result. Verify delivered files at their final paths. Inspect archive contents and record file size and SHA-256 for integrity checks. Report skipped checks and remaining limitations.
+
+## Installation and recovery checks
+
+- Keep the pflow skill a thin router. Execution policy belongs to the shared
+  configuration resolver. Inspect state through pstate and run Doctor read-only.
+- Test install and upgrade changes in separate Git roots. Use the original
+  receipt and preserve host rules, personal settings and existing profiles.
+- Treat Spec Kit sources as read-only except for explicitly authorized,
+  evidence-bound checkbox updates through the SpecExec contract.

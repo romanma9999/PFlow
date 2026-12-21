@@ -1,6 +1,6 @@
 # PFlow
 
-PFlow provides 22 repository-local AI skills for defining tasks, planning changes,
+PFlow provides 23 repository-local AI skills for defining tasks, planning changes,
 executing work and reviewing results. Use them from a skill-aware host or load
 a [skill instruction file](.agents/skills/) manually in a compatible assistant.
 
@@ -30,49 +30,77 @@ tools installed, follow the generated command for the chosen artifact.
 Use `pstate` to inspect durable state. See the [skill manifest](.agents/skill_discovery_manifest.json)
 and [configuration guide](docs/configuration.md) for supported roles, fallback and migration.
 
-## Install
+## Quick start in another project
 
-Use this checkout directly, or copy the complete `.agents/skills/` tree including
-both underscore-prefixed directories and `.agents/scripts/` to the root of your
-Git project. For a new project run `git init`. In an existing project, review
-collisions, preserve unrelated files and merge the applicable guidance from
-[AGENTS.md](AGENTS.md). Keep LF line endings for fixtures. Exclude caches, local
-settings and runtime data from the copy. For Codex, include the [profiles](.codex/agents)
-and merge [.codex/config.toml](.codex/config.toml) with your host settings.
-For [GitHub Copilot](docs/configuration.md#github-copilot), use the
-[Copilot preset](docs/examples/copilot.yml) or ask `pinitrepo configure this
-project for GitHub Copilot`. Setup generates five role profiles with Claude
-Opus for planning and review and GPT Sol for coordination and implementation.
-Both Copilot and generic installations can omit Codex files.
-
-For VS Code users with [different models on each computer](docs/configuration.md#different-models-on-each-computer),
-use the [Laguna and Gemma](docs/examples/copilot-laguna-gemma.yml) or
-[Opus and Sol](docs/examples/copilot-opus-sol.yml) personal preset. Confirm
-your provider's model IDs and run
-`python .agents/scripts/pinitrepo.py --local-copilot --update` from the project root. A host may require manually
-registering the skill entry points.
-
-For setup, validation and execution tools, use Python 3.11+ and the
-[dependencies](requirements.txt) in a trusted environment. Merge them into
-existing dependency management or install from this checkout.
+Use a trusted Git checkout of PFlow with Python 3.11+ and Git. Start at
+the PFlow checkout root. Replace `../my-project` with a separate Git root.
+For a new project run `git init ../my-project` first.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-python -B .agents/scripts/pinitrepo.py --dry-run
-python -B .agents/scripts/pinitrepo.py
+python install.py --target ../my-project --dry-run
+python install.py --target ../my-project
+python install.py --target ../my-project --check
+cd ../my-project
+python -B .agents/scripts/check_standalone.py
 python -B .agents/scripts/pinitrepo.py --validate
-python .agents/scripts/check_standalone.py
+python -B .agents/scripts/doctor.py
 ```
 
-On Windows use `py -3 -m venv .venv` then substitute `.venv/Scripts/python.exe`
-for `python`. Keep the virtual environment out of Git. Commit the installation
-and create an initial project commit before Git-based execution. Review
-configuration files and project commands before trusting them.
+On Windows use `py -3 -m venv .venv` and the resulting Python executable
+in `.venv/Scripts`. Keep it out of Git. Add `--codex` to the install preview
+and install commands for optional native Codex profiles. Generic and Copilot
+hosts need no Codex files. Doctor flags an empty Git history until you review
+and commit the installation. It cannot observe live agent tools on its own.
 
-The `pinitrepo` skill can guide setup and apply natural-language preferences.
-Run `pinitrepo --dry-run` first. Ordinary setup creates no specification tree.
+Try these prompts one at a time in your assistant. Skip the configuration
+request when using another host.
+
+```text
+pinitrepo Configure this project for GitHub Copilot in VS Code.
+pflow doctor
+pflow Add a test for empty project names and implement the validation.
+pflow Show current progress
+pstate history
+```
+
+`pflow` delegates to existing skills and preserves their authorization rules.
+Use `pstate active`, `pstate blocked` or `pstate last` for narrower views.
+Only durable runs appear. Use `pflow resume` to inspect a recovery point first.
+If discovery is unavailable, load [pflow](.agents/skills/pflow/SKILL.md)
+manually. See [configuration](docs/configuration.md) for host setup and both
+[personal Copilot presets](docs/configuration.md#different-models-on-each-computer).
+
+### Upgrading and troubleshooting
+
+From a trusted newer PFlow checkout run the preview, review the changed files
+and apply the upgrade. Recheck the target with Doctor.
+
+```sh
+python install.py --target ../my-project --upgrade --dry-run
+python install.py --target ../my-project --upgrade
+python install.py --target ../my-project --check
+```
+
+The installer uses Git's tracked file list, excludes framework tests,
+caches and personal files, and installs runtime dependencies as a list in
+`.agents/pflow-requirements.txt`. Setup adds bounded sections to the project's
+instructions and ignores. The version in `.agents/pflow-install.json` is a
+content digest. Keep this receipt in Git. An upgrade replaces managed runtime
+files only if they still match the receipt or the incoming version. Preserve
+custom edits separately and reconcile conflicts before retrying. Existing
+Codex profiles remain host-managed. Obsolete files are left for review.
+
+After interruption, inspect the diff and rerun the preview from the same
+checkout. Ordinary write failures roll back the changed files. After a hard
+stop, review any partial edits, then rerun and verify. For older manual installs
+without receipts, review conflicting files individually. A manual copy needs
+both `.agents/skills/` and `.agents/scripts/`, the discovery manifest at
+`.agents/skill_discovery_manifest.json`, and the required Python dependencies.
+Run pinitrepo setup and verify the installation. Review host guidance in
+[AGENTS.md](AGENTS.md) before incorporating any project-specific rules.
 
 ## Optional Spec Kit workflow
 

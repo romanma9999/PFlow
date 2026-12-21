@@ -255,3 +255,55 @@ legacy runs on their original layout and role aliases. Review dry-run changes
 before upgrading. If settings are rejected, fix the indicated key, duplicate
 mapping, conflicting root or unavailable capability. Recreate missing Codex
 profiles from a full source checkout with `--root PATH --update`.
+
+## Check host readiness
+
+Run `python -B .agents/scripts/doctor.py --json` for automation. It inspects
+files, dependencies, Git, configuration, role preferences, recorded blockers
+and optional specifications without launching agents. BLOCKED returns a
+nonzero status. UNKNOWN requires host confirmation. WARNING indicates something
+to review and SKIPPED identifies an inactive feature. Supply repeated
+`--available-model ID` to compare all roles with an inventory. A supplied
+inventory can expose a mismatch but cannot prove a successful launch.
+
+Use `pinitrepo.py --validate --route single` with fresh `--observed` JSON and
+the actual model and effort inventory before dispatch. Other route names are
+`direct`, `verify` and `independent_batch`. Dry-run routing can recommend a
+plan even when host_eligible is false. Execution stops until the requirements
+are met. A project level of basic or standard caps local settings, including
+auto. Remove a conflicting override. A host default can still be changed.
+A strict no-fallback project with an explicit level requires that level.
+Never infer authorization, isolation or independent acceptance from these checks.
+
+## Personal setup examples
+
+For an initialized Git project, use the following commands from the project
+root. Make sure the provider IDs in the preview match your advertised choices.
+Use the exact same arguments when applying a reviewed preview.
+
+```sh
+python -B .agents/scripts/pinitrepo.py --local-copilot --personal-preset copilot-opus-sol --dry-run
+python -B .agents/scripts/pinitrepo.py --local-copilot --personal-preset copilot-opus-sol --update
+python -B .agents/scripts/pinitrepo.py --local-copilot --validate
+python -B .agents/scripts/pinitrepo.py --show-config --section origins
+python -B .agents/scripts/pinitrepo.py --show-config --section roles
+```
+
+On the other computer substitute `copilot-laguna-gemma`. These presets
+merge into ignored personal settings. Keys outside the preset are retained.
+Add `--personal-patch` with a JSON mapping to override model IDs or preferences,
+for example `'{"capabilities":{"parallel_execution":"disabled"}}'` in a POSIX
+shell. Keep project paths in shared configuration. Origins shows explicit
+keys and the highest layer that set each. Effective role outputs also reflect
+aliases, inherited defaults and policy constraints.
+
+## Recovery and configuration changes
+
+New runs use version 2 settings fingerprints. A change to paths.reports
+leaves the execution identity unchanged. Batch validation checks the original
+planned concurrency against the current maximum. Restoring capacity never
+enlarges a recorded plan. Other effective changes, including models, checks
+and isolation policy, require restoring the original settings or starting
+a fresh run. Legacy fingerprints retain their exact original comparison.
+Never rewrite historical settings to bypass a mismatch. Review active runs
+before upgrading. Recheck host readiness even after a successful state check.
