@@ -246,9 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         route, reasons = decide_route(document, force_single=args.single)
         recommendation = dict(document["recommendation"])
         policy = execution_policy(CONFIG, json.loads(args.observed), args.available_model,
-                                  args.available_effort, route=route)
-        if route == "direct" and document["formal_acceptance_requested"]:
-            policy["blockers"].append("Select a verified route for formal acceptance")
+                                  args.available_effort, route=route, formal=document["formal_acceptance_requested"])
         valid = True
     except (RoutingError, ValueError) as exc:
         policy = None

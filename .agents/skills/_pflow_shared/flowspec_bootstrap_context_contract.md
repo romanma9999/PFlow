@@ -21,7 +21,7 @@ An explicitly configured constitution is required. Report a missing default.
 Read it and reconcile governing rules before import, planning or verification.
 A contradictory instruction, unresolved constitution exception, unclear
 acceptance condition, duplicate identity or ambiguous ownership blocks the
-affected work. Explain conflicts with source locations. Never edit the source
+affected work. Explain conflicts with source locations. Outside authorized SpecExec task synchronization, never edit the source
 or infer approval. Return specification questions to the Spec Kit owner.
 
 - spec.md owns feature behavior. Index numbered FR, NFR and SC entries,

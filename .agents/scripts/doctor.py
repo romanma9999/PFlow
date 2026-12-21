@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / ".agents/skills/_pflow_shared/scripts"))
 
 
-def diagnose():
+def diagnose(models=None):
     checks = []
 
     def report(name, status, detail):
@@ -38,8 +38,7 @@ def diagnose():
     except (ImportError, ValueError, OSError, TypeError) as exc:
         report("discovery", "BLOCKED", f"{exc}. Check the installation.")
     try:
-        from pinitrepo import run
-        from pflow_config import contained, resolve, execution_policy
+        from pflow_config import contained
         receipt = contained(ROOT, ".agents/pflow-install.json")
         if receipt.exists():
             files = json.loads(receipt.read_bytes())["files"]
@@ -65,6 +64,8 @@ def diagnose():
     except (ValueError, OSError) as exc:
         report("git", "BLOCKED", str(exc))
     try:
+        from pflow_config import resolve, execution_policy, contained
+        from pinitrepo import argument_parser, run
         config = resolve(ROOT)
         report("configuration", "PASS", config["environment"]["platform"])
         for key, name in config["paths"].items():
@@ -73,10 +74,20 @@ def diagnose():
                 path = path.parent
             if not os.access(path, os.R_OK | os.X_OK | (0 if key == "specs" else os.W_OK)):
                 report(key, "BLOCKED", f"Check permissions for {name}")
-        policy = execution_policy(config, {})
+        policy = execution_policy(config, {}, models)
+        if models is not None:
+            report("inventory", "UNKNOWN", "Supplied model list only. Confirm availability at dispatch.")
         report("host", "UNKNOWN", f"Confirm host capabilities {policy['unknown']} before dispatch")
         for name, role in policy["roles"].items():
-            report(name, "UNKNOWN", f"Verify role and {role['requested']['model']} with your host")
+            if role["blockers"]:
+                report(name, "BLOCKED", f"{role['blockers']}. Review model IDs in pinitrepo.")
+            else:
+                report(name, "UNKNOWN", f"Verify role and {role['requested']['model']} with your host")
+        sys.path.insert(0, str(ROOT / ".agents/skills/pstate/scripts"))
+        from state_semantics import history
+        problems = history(ROOT, "blocked")
+        report("recovery", "WARNING" if problems else "PASS",
+               f"{len(problems)} blocked, failed or invalid runs. Inspect pstate blocked.")
         if config["features"]["specifications"]:
             from speckit import Project
             project = Project(ROOT)
@@ -90,11 +101,9 @@ def diagnose():
                        f"{status['state']}. See pstate specs {feature}")
         else:
             report("specs", "SKIPPED", "Spec Kit disabled")
-        run(argparse.Namespace(root=ROOT, validate=True, local_copilot=False, show_config=False,
-                               patch=None, personal_patch=None, personal_preset=None, observed="{}", role=None, route=None,
-                               available_model=None, available_effort=None))
+        run(argument_parser().parse_args(["--root", str(ROOT), "--validate"]))
         report("setup", "PASS", "Static profile and interpreter checks passed")
-    except (ImportError, OSError, ValueError, KeyError, TypeError, NameError) as exc:
+    except (ImportError, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         report("setup", "BLOCKED", f"{exc}. Review pinitrepo --validate and host observations.")
     return checks
 
@@ -102,8 +111,9 @@ def diagnose():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--available-model", action="append", help="Compare against supplied inventory")
     args = parser.parse_args()
-    checks = diagnose()
+    checks = diagnose(args.available_model)
     if args.json:
         print(json.dumps(checks, indent=2))
     else:

@@ -292,7 +292,7 @@ ROUTES = {
 }
 
 
-def execution_policy(config, observed, models=None, efforts=None, *, route=None, role=None):
+def execution_policy(config, observed, models=None, efforts=None, *, route=None, role=None, formal=False):
     """Return host eligibility separately from plan shape and user authorization."""
     if not isinstance(observed, dict) or any(k not in CAPS or type(v) is not bool for k, v in observed.items()):
         raise ValueError("Expected host observations as capability names with boolean values")
@@ -306,7 +306,7 @@ def execution_policy(config, observed, models=None, efforts=None, *, route=None,
     reasons = {}
     for mode, required in ROUTES.items():
         issues = list(decision["blockers"])
-        if mode == "direct" and config["verification"]["independent_review"] == "required":
+        if mode == "direct" and (formal or config["verification"]["independent_review"] == "required"):
             issues.append("Independent review required. Use verified execution.")
         if required and decision["level"] == "basic":
             issues.append("Requires standard execution with independent context")

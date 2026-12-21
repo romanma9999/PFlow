@@ -91,6 +91,27 @@ def select_single(
 
 
 class ContextFirstRoutingTests(unittest.TestCase):
+    def test_preview_keeps_shape_while_exec_enforces_host(self):
+        scratch = ROOT / ".runtime/tmp"
+        scratch.mkdir(exist_ok=True, parents=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as folder:
+            path = Path(folder) / "assessment.json"
+            document = routing_assessment()
+            select_single(document)
+            path.write_text(json.dumps(document))
+            command = [sys.executable, "-B", str(ROUTER_PATH), str(path.relative_to(ROOT)), "--json"]
+            preview = json.loads(subprocess.check_output(command + ["--mode", "dry-run"], cwd=ROOT))
+            self.assertEqual("single", preview["route"])
+            self.assertFalse(preview["host_eligible"])
+            blocked = subprocess.run(command + ["--mode", "exec"], cwd=ROOT, capture_output=True)
+            self.assertEqual(1, blocked.returncode)
+            observations = dict.fromkeys(("multi_agent", "independent_context", "persistent_agents",
+                                          "git_worktrees", "model_selection"), True)
+            allowed = json.loads(subprocess.check_output(command + ["--mode", "exec", "--observed",
+                                 json.dumps(observations), "--available-model", "gpt-6.2-sol"], cwd=ROOT))
+            self.assertTrue(allowed["host_eligible"])
+            self.assertEqual(preview["recommendation"], allowed["recommendation"])
+
     def test_materialized_direct_handoff_fixture_validates(self) -> None:
         scratch = ROOT / ".runtime/tmp"
         scratch.mkdir(parents=True, exist_ok=True)

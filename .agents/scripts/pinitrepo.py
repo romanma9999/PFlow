@@ -200,22 +200,25 @@ def run(args):
         if args.section == "origins":
             return origins(project, local)
         if args.section == "specifications":
-            return specification_settings(config)
+            return {"task_sync": "disabled", **specification_settings(config)}
         if args.section == "settings":
             return execution_settings(config)
         return config[args.section] if args.section else config
     capabilities = json.loads(args.observed)
-    if not isinstance(capabilities, dict) or any(type(v) is not bool or k not in config["capabilities"]
-                                               for k, v in capabilities.items()):
+    if not isinstance(capabilities, dict):
         raise ValueError("Expected host observations as capability names with boolean values")
-    if not info["git_root"]:
+    if capabilities.get("git_worktrees") is True:
+        capabilities["git_worktrees"] = bool(info["git_root"] and
+            subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=root, capture_output=True).returncode == 0
+            and subprocess.run(["git", "worktree", "list"], cwd=root, capture_output=True).returncode == 0)
+    elif not info["git_root"] and "git_worktrees" not in capabilities:
         capabilities["git_worktrees"] = False
     decision = execution_policy(config, capabilities, args.available_model, args.available_effort,
                                 route=args.route, role=args.role)
     report = {"environment": config["environment"]["platform"], "python": python_path(root, config=config),
               "discovery": info, "execution": decision, "features": config["features"]}
     if config["features"]["specifications"]:
-        specs = specification_settings(config)
+        specs = {"task_sync": "disabled", **specification_settings(config)}
         report["specifications"] = {**specs, "constitution_present": contained(root, specs["constitution"]).is_file()}
     if args.role:
         report["role"] = decision["roles"][args.role]
@@ -294,7 +297,7 @@ def run(args):
     return report
 
 
-if __name__ == "__main__":
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     for flag in ("dry-run", "update", "validate", "show-config"):
@@ -311,6 +314,11 @@ if __name__ == "__main__":
     parser.add_argument("--available-effort", action="append")
     parser.add_argument("--observed", default="{}", help="Verified host capabilities as JSON")
     parser.add_argument("--patch", help="Explicit project settings as a JSON mapping")
+    return parser
+
+
+if __name__ == "__main__":
+    parser = argument_parser()
     try:
         args = parser.parse_args()
         if (args.role or args.route or args.available_model or args.available_effort) and not args.validate:
