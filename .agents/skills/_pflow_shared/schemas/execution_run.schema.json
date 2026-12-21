@@ -33,7 +33,7 @@
     "state_version": { "const": 2 },
     "strict_judge": { "type": "boolean", "default": false },
     "settings": { "type": "object", "required": ["settings_sha256", "roles"], "additionalProperties": false, "properties": {
-      "settings_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "roles": {"type": "object"}
+      "version": {"const": 2}, "settings_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "roles": {"type": "object"}
     }},
     "worker_model": { "type": "string", "minLength": 1, "default": "sol" },
     "worker_effort": { "enum": ["low", "medium", "high", "xhigh", "max", "ultra", "inherit"], "default": "medium" },

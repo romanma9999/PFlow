@@ -24,6 +24,21 @@ from execution_runtime import ExecutionValidationError, effective_worker_runtime
 
 
 class PortableTests(unittest.TestCase):
+    def test_recovery_policy(self):
+        from copy import deepcopy
+        legacy = execution_settings(CONFIG, legacy=True)
+        effective_worker_runtime({"settings": legacy})
+        changed = deepcopy(CONFIG)
+        changed["paths"]["reports"] = "new-reports"
+        effective_worker_runtime({"settings": execution_settings(changed)})
+        with self.assertRaises(ExecutionValidationError):
+            effective_worker_runtime({"settings": execution_settings(changed, legacy=True)})
+        changed["execution"]["max_concurrency"] = 1
+        effective_worker_runtime({"settings": execution_settings(changed)})
+        changed["execution"]["max_repairs"] = 0
+        with self.assertRaises(ExecutionValidationError):
+            effective_worker_runtime({"settings": execution_settings(changed)})
+
     def test_level_ceiling_and_strict_fallback(self):
         for ceiling, level in (("basic", "advanced"), ("standard", "auto"), ("advanced", "basic")):
             project = {"version": 1, "execution": {"level": ceiling, "allow_fallback": False}}

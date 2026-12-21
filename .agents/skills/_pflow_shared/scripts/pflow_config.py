@@ -329,8 +329,18 @@ def execution_policy(config, observed, models=None, efforts=None, *, route=None,
     return decision
 
 
-def execution_settings(config):
+def execution_settings(config, *, legacy=False):
     """Persist a fingerprint instead of local files, commands or credential values."""
     from hashlib import sha256
-    encoded = json.dumps(config, sort_keys=True, separators=(",", ":")).encode()
-    return {"settings_sha256": sha256(encoded).hexdigest(), "roles": config["roles"]}
+    identity = config
+    if not legacy:
+        # Report destinations have no execution effect. Batch validation checks
+        # the immutable plan against live capacity, including any reduced cap.
+        identity = {**config, "paths": dict(config["paths"]), "execution": dict(config["execution"])}
+        del identity["paths"]["reports"]
+        del identity["execution"]["max_concurrency"]
+    encoded = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
+    settings = {"settings_sha256": sha256(encoded).hexdigest(), "roles": config["roles"]}
+    if not legacy:
+        settings["version"] = 2
+    return settings
