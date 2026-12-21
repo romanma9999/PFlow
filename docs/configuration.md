@@ -2,137 +2,133 @@
 
 ## Choose one configuration
 
-Run `pinitrepo` in your assistant or `python -B .agents/scripts/pinitrepo.py wizard`
-in a terminal. Pick a client and a model profile, review the effective roles
-and files, then confirm. The choice remains active for this Git checkout until
-you change it. Selecting a different model in an editor does not switch PFlow.
+Enter **`pinitrepo`** in your assistant. Choose where you run PFlow and
+which models to use. Review the assignments and confirm. Later,
+`pinitrepo` defaults to keeping the current selection.
 
-| Configuration | Client | Default profile |
+- **`pinitrepo show`** displays the active selection and requested roles.
+- **`pinitrepo doctor`** checks core files, native profiles and the host
+  capabilities reported to PFlow.
+
+In a terminal use `python -B .agents/scripts/pinitrepo.py wizard`, `show`
+or `doctor`. On Windows you can use `.venv/Scripts/python.exe` as the interpreter.
+
+| Environment | Default for a new selection | Other choices |
 | --- | --- | --- |
-| `codex-openai` | Codex | `openai` |
-| `vscode-codex-openai` | VS Code with Codex | `openai` |
-| `copilot-desktop` | GitHub Copilot desktop app for Windows | `anthropic-openai` |
-| `vscode-copilot` | VS Code with GitHub Copilot | `anthropic-openai` |
-| `vscode-copilot-openweight` | VS Code with GitHub Copilot and a custom provider | `laguna-gemma` |
-| `generic` | Other compatible assistants | `inherit` |
+| Codex | OpenAI | Current model, custom |
+| VS Code + Codex | OpenAI | Current model, custom |
+| GitHub Copilot Desktop (Windows) | Anthropic + OpenAI | OpenAI, Anthropic, current model, custom |
+| VS Code + GitHub Copilot | Current model | OpenAI, Anthropic, mixed, open-weight, custom |
+| Generic assistant | Current model | Custom |
 
-All entries offer `inherit` for client selection. The mixed profile assigns
-Anthropic to planning and review and OpenAI to coordination and implementation.
-The cloud Copilot configurations also offer `openai` and `anthropic` separately.
-The bundled cloud IDs are starting values. Verify them in your client or
-override them with `--model openai=ID` or `--model anthropic=ID`.
-
-### Commands
-
-Use these as assistant prompts. In a shell replace `pinitrepo` with
-`python -B .agents/scripts/pinitrepo.py`. On Windows the interpreter can be
-`.venv\\Scripts\\python.exe`.
-
-```text
-pinitrepo list
-pinitrepo use copilot-desktop --profile inherit --dry-run
-pinitrepo use copilot-desktop --profile inherit
-pinitrepo show
-pinitrepo models
-pinitrepo models --profile anthropic-openai
-pinitrepo doctor
-pinitrepo validate
-pinitrepo update --dry-run
-```
-
-`show` reports effective settings. `models` alone returns role assignments.
-`doctor` reports blockers and unknowns. `validate` exits unsuccessfully on
-blockers and checks all roles unless you specify `--role`. Repeat
-`--available-model ID` for each model in the actual inventory. These commands
-cannot query an editor session from a separate Python process. Supply
-verified capabilities with `--observed` and check actual dispatch separately.
-A successful file check alone cannot establish agent isolation, model
-access or residency. Select the private agents shown in the report. Codex
-uses the current session for planning and four `pflow_local_*` TOML agents.
-Copilot uses five `pflow-local-*` agents in its agent picker.
+In the mixed profile Anthropic plans and reviews. OpenAI coordinates and
+implements. The current model option (`inherit`) lets the client choose.
+For custom assignments supply a default model ID and optional overrides by
+role. Check the model actually selected in your client and each delegated
+turn. The bundled cloud IDs are starting values. Keep credentials in the
+client. PFlow never needs API keys in its YAML files.
 
 ### Open-weight models
 
-Configure your provider through **Chat: Manage Language Models** in VS Code.
-Use the [runtime IDs for the selected harness](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference).
-Check tool calling, account policy, endpoint reachability and delegated
-model selection. Keep credentials in the client. Replace all example IDs.
+In VS Code use **Chat: Manage Language Models** to configure your provider
+and verify tool calling. Pick **VS Code + GitHub Copilot**, then
+**Open-weight models**. Supply the exact [runtime IDs for your harness](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference).
 
-```text
-pinitrepo use vscode-copilot-openweight --profile laguna-nemotron-gemma --model laguna=local/laguna-s2.1 --model nemotron=local/nemotron --model gemma=local/gemma4:31b --dry-run
-```
+| Profile | Planning and coordination | Implementation | Review |
+| --- | --- | --- | --- |
+| Laguna + Gemma | Laguna | Laguna | Gemma |
+| Laguna + Nemotron + Gemma | Laguna | Nemotron | Gemma |
+| Laguna, Gemma or Nemotron | Selected model | Same model | Same model in a fresh context |
 
-After review repeat without `--dry-run`. Laguna plans and coordinates,
-Nemotron implements, and Gemma reviews. The `laguna-gemma` profile also
-uses Laguna for implementation. Single-model choices are `laguna`, `gemma`
-and `nemotron`. The preset limits execution to sequential work, requests
-compact instructions and inherits effort. Verify a separate review context
-before relying on standard execution. Model assignments are examples,
-without comparative benchmark results.
+These are example assignments. The presets request compact instructions,
+sequential execution and client-controlled effort. Independent review
+requires verified isolation. Strict execution also needs resident agents,
+worktrees and local worker transport.
 
-### Storage and switching
+### Shared and personal files
 
-Keep shared policy in `pflow.yml`. The wizard creates version 2 settings
-for new projects and preserves existing version 1 project files. The
-ignored `pflow.local.yml` holds the one active choice, for example
+First-time setup creates shared project settings, ignore rules and a bounded
+instruction section. Keep team policy in `pflow.yml`. Only the current
+selection in ignored `pflow.local.yml` affects execution. For example, after
+using two clients your personal file might contain
 
 ```yaml
 version: 2
-configuration: vscode-copilot-openweight
-model_profile: laguna-nemotron-gemma
-models:
-  laguna: local/laguna-s2.1
-  nemotron: local/nemotron
-  gemma: local/gemma4:31b
+active: vscode-copilot
+preferences:
+  codex:
+    profile: openai
+  vscode-copilot:
+    profile: laguna-nemotron-gemma
+    models:
+      laguna: local/laguna-s2.1
+      nemotron: local/nemotron
+      gemma: local/gemma4:31b
 ```
 
-The selection takes precedence over platform hints and legacy model defaults.
-Shared checks, required review and execution ceilings remain in force.
-`model_ids` remembers inactive bindings per configuration. `legacy_models`
-preserves old personal role preferences during migration. Neither affects
-active execution. Use `models --profile NAME` to change roles or
-`models --model ALIAS=ID` to change an assigned ID. After a manual edit run
-`update` to reconcile generated files. Preserve comments by editing commented
-YAML directly. Use `reset` to return to generic operation with no selection.
+The IDs above are placeholders. A switch reconciles private agent files and
+remembers each environment's profile and bindings. Codex planning uses the
+current session and four private `pflow_local_*` roles. Copilot has five
+`pflow-local-*` agents. Keep personal files out of Git and isolated review
+worktrees. A fresh checkout needs a fresh selection.
 
-Switches check unfinished run files, preserve shared profiles, and replace or
-remove only recognized private agents. Finish or recover active runs before
-changing settings. The active selection is part of the resume fingerprint.
-Never copy personal files into isolated review worktrees. New clones need a
-fresh selection. An unselected version 2 project defaults to generic operation.
+Finish or recover unfinished runs before changing settings. Setup checks
+old and proposed prompt directories and retains previous ignore rules.
+Review retired directories before manually removing old rules. Existing
+execution fingerprints must still match on resume.
 
-### Extend the catalog
+### Advanced commands and automation
 
-Copy a [configuration](../.agents/configurations) and, if needed, a
-[model profile](../.agents/model-profiles) to new `.yml` files. Each file's
-`id` must match its filename stem. Catalog records have their own version 1
-format. Use `codex`, `copilot` or `generic` as the adapter. An entirely new
-agent API needs an adapter implementation. For example, add
-`.agents/model-profiles/team.yml` with
+Replace `pinitrepo` in these examples with `python -B .agents/scripts/pinitrepo.py`
+in a shell. Commands print readable summaries in a terminal. Use `--json`
+for machine-readable output or `--text` for a summary when piping.
 
-```yaml
-version: 1
-id: team
-default: main
-roles: {judge: reviewer}
+```text
+pinitrepo init --dry-run
+pinitrepo list
+pinitrepo use codex
+pinitrepo use vscode-codex
+pinitrepo use copilot-desktop --profile anthropic-openai
+pinitrepo use vscode-copilot --profile laguna-nemotron-gemma --model laguna=local/laguna-s2.1 --model nemotron=local/nemotron --model gemma=local/gemma4:31b --dry-run
+pinitrepo models --profile custom --model default=provider/main --model judge=provider/review
+pinitrepo validate
+pinitrepo update --dry-run
+pinitrepo reset
 ```
 
-Then add `.agents/configurations/team-editor.yml` with
+- Use `init` for shared setup or to refresh the managed project guidance
+  and ignore rules. Review changes with `--dry-run` before applying.
+- `use NAME` restores the remembered profile. `models` shows role assignments
+  or changes the current profile and bindings. After editing a commented
+  file directly, use `update` to reconcile private profiles. `reset` clears
+  the active selection and preserves preferences.
+- `validate` checks all roles unless restricted with `--role`. Use repeated
+  `--available-model ID` and `--available-effort LEVEL` for a verified inventory.
+  If Codex efforts are unsupported and fallback is permitted, selecting with
+  that inventory saves `inherit_effort: true` for the environment. Select with
+  an updated inventory to reevaluate. Read-only validation reports conflicts.
+  An external helper cannot directly query the model picker. File checks
+  alone cannot establish runtime readiness.
+- Old personal settings remain readable. The next explicit switch converts
+  existing bindings to preferences. `codex-openai` and `vscode-codex-openai`
+  remain aliases. The former `vscode-copilot-openweight` environment is now
+  part of `vscode-copilot`. Keep version 1 shared policies in place.
+  Legacy per-role preferences are retained under `legacy_models` when migrating.
 
-```yaml
-version: 1
-id: team-editor
-name: Team editor
-host: vscode
-adapter: copilot
-model_profiles: [team, inherit]
-defaults: {model_profile: team, context_mode: standard}
-execution: {level: standard}
-```
+### Adding choices
 
-Run `pinitrepo list` to check the catalog, then preview
-`pinitrepo use team-editor --model main=provider/main --model reviewer=provider/review --dry-run`.
-Share only the definitions. All clients use the same skill tree.
+The two built-in catalogs are [environments.yml](../.agents/config/environments.yml)
+and [profiles.yml](../.agents/config/profiles.yml). Add a profile under
+`profiles`, for example `team: {default: main, judge: reviewer}`, and include
+`team` in the appropriate environment's `profiles` list. The first entry
+is the default. Supply IDs with `--model main=provider/main --model reviewer=provider/review`.
+A new environment can reuse any existing adapter. A new agent API requires
+implementation. Keep IDs unique.
+
+Separate custom files under `.agents/configurations/NAME.yml` and
+`.agents/model-profiles/NAME.yml` remain supported in the previous catalog
+record format. Use a fresh ID and match the filename stem. Run `list` to
+validate all entries. Ordinary resolution checks only the selected definitions.
 
 ## Legacy setup and common flags
 

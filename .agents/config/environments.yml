@@ -1,0 +1,24 @@
+# Choose a client once per checkout. The first profile is the default.
+codex:
+  name: Codex
+  adapter: codex
+  profiles: [openai, inherit, custom]
+vscode-codex:
+  name: VS Code + Codex
+  host: vscode
+  adapter: codex
+  profiles: [openai, inherit, custom]
+copilot-desktop:
+  name: GitHub Copilot Desktop (Windows)
+  adapter: copilot
+  profiles: [anthropic-openai, openai, anthropic, inherit, custom]
+vscode-copilot:
+  name: VS Code + GitHub Copilot
+  host: vscode
+  adapter: copilot
+  profiles: [inherit, openai, anthropic, anthropic-openai, laguna-gemma,
+             laguna-nemotron-gemma, laguna, gemma, nemotron, custom]
+generic:
+  name: Generic assistant
+  adapter: generic
+  profiles: [inherit, custom]

@@ -1,7 +1,7 @@
 ---
 name: pinitrepo
 description: Inspect, initialize or validate PFlow settings, host integrations and optional Spec Kit feature discovery.
-argument-hint: "[list | use NAME | models | show | validate | doctor | update | reset] [--profile ID] [--model ALIAS=ID] [--dry-run]"
+argument-hint: "[show | doctor | configuration request]"
 ---
 
 # pinitrepo
@@ -22,28 +22,29 @@ language and framework indicators, shell, Python, available hosts, models and
 tool capabilities. Inspect referenced manifests as data. Do not run discovered
 commands. Explain relevant suggestions and ask only about unresolved material choices.
 
-- Plain `pinitrepo` starts a conversational wizard. Run the helper's `list`,
-  show the current choice from `show`, and offer the catalog names and a
-  custom option. Recommend a matching host if known. Let the user choose
-  one configuration and one of its model profiles. Standalone Copilot
-  means the GitHub Copilot Windows desktop app. Never infer a switch from
-  installed files. For a custom configuration, copy a matching catalog
-  entry and profile to new IDs in .agents/configurations and
-  .agents/model-profiles, review shared edits, then validate with `list`.
-- Translate choices into `use NAME --profile ID` with repeated
-  `--model ALIAS=ID` for provider bindings. For example, use
-  `vscode-copilot-openweight` with `laguna-nemotron-gemma` to assign
-  Laguna to planning and coordination, Nemotron to execution and Gemma
-  to review. Resolve exact IDs from the active client's inventory or ask
-  for missing IDs. Never infer access from model names or silently change
-  providers. Keep keys in the host. Use `inherit` for picker selection.
-- Preview the exact command with `--dry-run`. Summarize the affected
-  files, effective roles, limits and unknowns. Confirm the wizard selection
-  before applying. For explicit requests apply only the requested change.
-  Use `models` to inspect assignments or change the profile and bindings,
-  `update` to reconcile, and `reset` to clear the choice. Never stage
-  pflow.local.yml or personal agents. Report the exact agent names from
-  validation. Do not switch during unfinished work.
+- Plain `pinitrepo` starts a conversation. Use `show --json` to inspect
+  the current selection. If selected, offer to keep it by default, change
+  environment, change models, check configuration or open advanced settings.
+  Keeping the current choice writes nothing.
+- Ask where the user runs PFlow and which models they want. Use `list --json`
+  for choices. Recommend the observed client without switching automatically.
+  Standalone Copilot means the GitHub Copilot Windows desktop app. In
+  `vscode-copilot` group compact profiles under open-weight models. Offer
+  `inherit` for the current picker and `custom` for per-role assignments.
+  Ask only for missing provider IDs. Keep credentials in the client.
+- Translate the selection to `use NAME --profile ID` and supply bindings
+  with repeated `--model ALIAS=ID`. For example, `vscode-copilot` with
+  `laguna-nemotron-gemma` assigns Laguna to planning and coordination,
+  Nemotron to execution and Gemma to review. For custom use `default`
+  and individual role names as aliases. Check the actual host inventory.
+  Never infer access from model names or silently substitute a provider.
+- Preview with `--dry-run`. Summarize roles, shared and private changes and
+  any fallback or blockers. Confirm the wizard selection before applying.
+  For explicit requests apply only the requested change. Use `init` for
+  shared setup. Personal switches remember each environment's choices.
+  Use `models` for assignments, `update` to reconcile and `reset` to deselect.
+  Never stage pflow.local.yml or personal agents. Do not change settings
+  during unfinished work. Report exact native agent names from validation.
 - Pass through `list`, `show`, `doctor` and `validate` read-only. Run
   `validate` after applying and distinguish host readiness from valid files.
   Use the legacy flags for explicit version 1 requests. For shared policy

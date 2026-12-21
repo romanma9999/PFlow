@@ -1,0 +1,17 @@
+# IDs are starting values. Personal bindings take precedence.
+models:
+  openai: gpt-6.2-sol
+  anthropic: claude-opus-5.5
+
+# Roles omitted from a profile use its default alias.
+profiles:
+  inherit: {default: inherit}
+  openai: {default: openai}
+  anthropic: {default: anthropic}
+  anthropic-openai: {default: openai, planner: anthropic, judge: anthropic}
+  laguna-gemma: {default: laguna, judge: gemma, compact: true}
+  laguna-nemotron-gemma: {default: laguna, executor: nemotron, judge: gemma, compact: true}
+  laguna: {default: laguna, compact: true}
+  gemma: {default: gemma, compact: true}
+  nemotron: {default: nemotron, compact: true}
+  custom: {default: inherit}

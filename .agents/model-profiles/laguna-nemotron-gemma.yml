@@ -1,6 +1,0 @@
-version: 1
-id: laguna-nemotron-gemma
-default: laguna
-roles:
-  executor: nemotron
-  judge: gemma

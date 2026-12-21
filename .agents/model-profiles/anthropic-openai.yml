@@ -1,6 +1,0 @@
-version: 1
-id: anthropic-openai
-default: openai
-roles:
-  planner: anthropic
-  judge: anthropic

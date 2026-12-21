@@ -1,6 +1,7 @@
 """Project settings. Resolution is read-only and never runs project commands."""
 from __future__ import annotations
 
+from functools import cache
 import json
 import os
 import re
@@ -69,9 +70,14 @@ def read_settings(path):
     return value
 
 
-def validate(value, source, definition=None):
+@cache
+def schema_validator():
     from jsonschema import Draft202012Validator
-    validator = Draft202012Validator(json.loads(SCHEMA.read_text(encoding="utf-8")))
+    return Draft202012Validator(json.loads(SCHEMA.read_text(encoding="utf-8")))
+
+
+def validate(value, source, definition=None):
+    validator = schema_validator()
     if definition:
         validator = validator.evolve(schema=validator.schema["$defs"][definition])
     for error in validator.iter_errors(value):
@@ -144,20 +150,25 @@ def specification_settings(config):
 
 def resolve(root=ROOT, *, project=None, local=None, overrides=None):
     root = Path(root).resolve()
+    provided = (("project", project), ("local", local), ("arguments", overrides))
     if project is None:
         project = read_settings(root / "pflow.yml")
     if local is None:
         local = read_settings(root / "pflow.local.yml")
-    for source, layer in (("project", project), ("local", local), ("arguments", overrides)):
+    for source, layer in provided:
         if layer is not None and layer != {}:
             validate(layer, source)
     if "paths" in local or (overrides and "paths" in overrides):
         raise ValueError("Keep shared artifact paths in pflow.yml")
-    if "configuration" in project or "configuration" in (overrides or {}):
+    if any({"configuration", "active"}.intersection(layer) for layer in (project, overrides or {})):
         raise ValueError("Keep the active configuration in pflow.local.yml")
+    if {"active", "configuration"}.intersection(local):
+        from pflow_catalog import selected_layer
+        local = selected_layer(local)
     data = merge(merge(merge(DEFAULTS, project), local), overrides or {})
     if project.get("version") == 2 and "configuration" not in local and data["environment"]["platform"] == "auto":
         data["environment"] = {**data["environment"], "platform": "generic"}
+    inherit_effort = data.pop("inherit_effort", False)
     if "configuration" in local:
         from pflow_catalog import activate
         activate(root, data, local)
@@ -198,7 +209,7 @@ def resolve(root=ROOT, *, project=None, local=None, overrides=None):
     for role, effort in EFFORTS.items():
         common = models.get("orchestrator", {}) if role.endswith("_orchestrator") else {}
         default = "inherit" if env["platform"] == "generic" else "sol"
-        if selected and (env["platform"] == "generic" or models.get(role, {}).get("model") == "inherit"):
+        if selected and (inherit_effort or env["platform"] == "generic" or models.get(role, {}).get("model") == "inherit"):
             effort = "inherit"
         if copilot:
             effort = "inherit"
@@ -268,7 +279,9 @@ def role_settings(config, role, observed, models=None, efforts=None):
             continue
         if (options is not None and value not in options) or (
                 field == "model" and observed.get("model_selection") is False):
-            if field == "model" or not config["execution"]["allow_fallback"]:
+            if field == "effort" and config.get("configuration"):
+                blockers.append(f"Unsupported pinned effort for {role}. Reconfigure with the available efforts.")
+            elif field == "model" or not config["execution"]["allow_fallback"]:
                 blockers.append(f"Unavailable {field}: {value}")
             else:
                 notes.append(f"Unsupported effort {value} omitted")

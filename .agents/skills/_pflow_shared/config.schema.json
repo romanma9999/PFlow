@@ -248,6 +248,37 @@
     },
     "legacy_models": {
       "$ref": "#/$defs/legacyModels"
+    },
+    "active": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/slug"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "preferences": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/slug"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "$ref": "#/$defs/slug"
+          },
+          "models": {
+            "$ref": "#/$defs/ids"
+          },
+          "inherit_effort": {
+            "type": "boolean"
+          }
+        }
+      }
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -301,6 +332,9 @@
               "$ref": "#/$defs/slug"
             }
           }
+        },
+        "compact": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -540,8 +574,8 @@
     "model_ids": [
       "configuration"
     ],
-    "legacy_models": [
-      "configuration"
+    "preferences": [
+      "active"
     ]
   },
   "allOf": [
@@ -566,6 +600,29 @@
           "models": {
             "$ref": "#/$defs/legacyModels"
           }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "active"
+        ]
+      },
+      "then": {
+        "properties": {
+          "version": {
+            "const": 2
+          },
+          "configuration": false,
+          "models": false
+        }
+      },
+      "else": {
+        "dependentRequired": {
+          "legacy_models": [
+            "configuration"
+          ]
         }
       }
     }

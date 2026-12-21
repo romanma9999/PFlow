@@ -64,7 +64,7 @@ def check_ignored(root, names):
     missing = set(paths) - set(result.stdout.splitlines())
     if missing or result.returncode:
         raise ValueError("Personal settings and profiles must be untracked and ignored. "
-                         "Check /pflow.local.yml and /.github/agents/pflow-local-*.agent.md "
+                         "Run pinitrepo init to set up ignore rules or check these paths "
                          f"in .gitignore or .git/info/exclude. Check paths: {sorted(missing)}")
 
 

@@ -44,9 +44,8 @@ artifact and follow its exact recommendation.
 ## Install
 
 Use this checkout directly, or copy the complete `.agents/skills/` tree including
-both underscore-prefixed directories, `.agents/scripts/`, `.agents/configurations/`
-and `.agents/model-profiles/` to the root of your
-Git project. For a new project run `git init`. In an existing project, review
+both underscore-prefixed directories, `.agents/scripts/` and `.agents/config/`
+to the root of your Git project. For a new project run `git init`. In an existing project, review
 collisions, preserve unrelated files and merge the applicable guidance from
 [AGENTS.md](AGENTS.md). Keep LF line endings for fixtures. Exclude caches, local
 settings and runtime data from the copy. For Codex, include the [profiles](.codex/agents)
@@ -54,11 +53,18 @@ and merge [.codex/config.toml](.codex/config.toml) with your host settings.
 Copilot and generic hosts can omit Codex files. Exclude all generated
 `pflow-local-*` profiles when copying an installation.
 
-Run **`pinitrepo`** in your assistant to [select one configuration](docs/configuration.md#choose-one-configuration)
-for this checkout. Choose Codex, VS Code with Codex, the GitHub Copilot
-Windows app, VS Code with Copilot using hosted or open-weight models, or
-a generic host. Use `pinitrepo list` for choices and `pinitrepo doctor` for
-diagnostics. Keep personal model bindings in ignored `pflow.local.yml`.
+**Choose your environment and models**
+
+| Assistant prompt | Purpose |
+| --- | --- |
+| `pinitrepo` | Choose where you run PFlow and which models to use |
+| `pinitrepo show` | See the active environment and role assignments |
+| `pinitrepo doctor` | Check the installation and reported capabilities |
+
+One environment is active per checkout. PFlow remembers your previous choices
+in ignored `pflow.local.yml`. For Gemma, Laguna or Nemotron, choose VS Code
+with GitHub Copilot and then Open-weight models. See the
+[configuration guide](docs/configuration.md#choose-one-configuration).
 
 For setup, validation and execution tools, use Python 3.11+ and the
 [dependencies](requirements.txt) in a trusted environment. Merge them into
@@ -79,8 +85,7 @@ for `python`. Keep the virtual environment out of Git. Commit the installation
 and create an initial project commit before Git-based execution. Review
 configuration files and project commands before trusting them.
 
-The `pinitrepo` skill can guide setup and apply natural-language preferences.
-Run `pinitrepo --dry-run` first. Ordinary setup creates no specification tree.
+The wizard previews changes before applying them. Ordinary setup creates no specification tree.
 
 ## Execution and verification
 

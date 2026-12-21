@@ -76,6 +76,15 @@ def managed(original, body, comment):
     return original.split(begin)[0] + block + original.split(end)[1]
 
 
+def retained_rules(root):
+    # Keep previous artifact roots protected even after manual path changes.
+    path = contained(root, ".gitignore")
+    if not path.is_file():
+        return []
+    block = path.read_text(encoding="utf-8").partition("# PFlow setup begin\n")[2].partition("# PFlow setup end")[0]
+    return [line for line in block.splitlines() if line.startswith("/") and line.endswith(("/", "/*.md"))]
+
+
 def setup(root, settings, project, info, patch, *, native=True):
     changes = {}
     def old(name):
@@ -95,6 +104,7 @@ def setup(root, settings, project, info, patch, *, native=True):
              "/.codex/python-runtime.json", "__pycache__/",
              f"/{paths['runtime']}/", f"/{paths['prompts']}/.pflow/",
              f"/{paths['prompts']}/**/runs/", f"/{paths['lessons']}/*.md"]
+    rules.extend(line for line in retained_rules(root) if line not in rules)
     update(".gitignore", managed(old(".gitignore"), "\n".join(rules), "# {}"))
     instruction = next(iter(info["rules"]), "AGENTS.md")
     guide = ("Read the invoked .agents/skills/<name>/SKILL.md and its applicable contracts. "
@@ -148,6 +158,17 @@ def run(args):
         configs, profiles = catalog(root)
         return {"configurations": configs, "model_profiles": profiles}
     project = read_settings(root / "pflow.yml")
+    previous = read_settings(root / "pflow.local.yml")
+    if args.command == "wizard":
+        args.command, args.name, args.profile = active.wizard(root, previous)
+        if args.command == "advanced":
+            return {"help": "Use list, models --profile NAME, use NAME --model ALIAS=ID, update or reset. "
+                            "Use --dry-run to preview and --help for all flags."}
+        if args.command == "keep":
+            args.show_config = True
+        if args.command == "doctor":
+            args.validate = True
+    original_prompts = project.get("paths", {}).get("prompts", "prompts")
     sources = ["pflow.yml"] if project else []
     info = {} if args.show_config else inspect(root)
     preview = not (args.show_config or args.validate)
@@ -155,7 +176,7 @@ def run(args):
     if args.local_copilot and (args.patch or not (args.dry_run or args.update or args.validate)):
         raise ValueError("Use --local-copilot with --dry-run, --update or --validate and no shared patch")
     if not project and preview and not args.local_copilot:
-        project = {"version": 2 if selecting else 1, "features": {"specifications": info["spec_metadata"], "benchmarks": False},
+        project = {"version": 2 if selecting or args.command == "init" else 1, "features": {"specifications": info["spec_metadata"], "benchmarks": False},
                    "paths": {"lessons": ".runtime/pflow/lessons"}}
         if info["rules"]:
             project["rules"] = info["rules"]
@@ -166,12 +187,22 @@ def run(args):
         if not isinstance(patch, dict):
             raise ValueError("Expected a JSON object")
         project = merge(project, patch)
-    previous = read_settings(root / "pflow.local.yml")
     local = active.selection(root, previous, args) if selecting else previous
-    selected = "configuration" in local
+    if args.command == "init":
+        local = {}
+    selected = bool({"active", "configuration"}.intersection(local))
     if selected and args.local_copilot:
         raise ValueError("Use models or update for a catalog configuration")
     config = resolve(root, project=project, local=local)
+    fallback = False
+    if (selecting and config["environment"]["platform"] == "codex" and args.available_effort
+            and config["execution"]["allow_fallback"] and any(
+                role["effort"] != "inherit" and role["effort"] not in args.available_effort
+                for role in config["roles"].values())):
+        # Persist the fallback so generation, subsequent processes and resume all agree.
+        fallback = True
+        local["preferences"][local["active"]]["inherit_effort"] = True
+        config = resolve(root, project=project, local=local)
     if args.show_config:
         if args.section == "specifications":
             return specification_settings(config)
@@ -195,6 +226,8 @@ def run(args):
     report = {"configuration_sources": sources, "environment": config["environment"]["platform"],
               "python": python_path(root, config=config), "discovery": info,
               "execution": decision, "features": config["features"]}
+    if fallback:
+        report["notice"] = "Some Codex efforts are unavailable. All roles will inherit effort from the client."
     if config["features"]["specifications"]:
         specs = specification_settings(config)
         report["specifications"] = {**specs, "constitution_present": contained(root, specs["constitution"]).is_file()}
@@ -268,6 +301,10 @@ def run(args):
                         if args.role in (None, role):
                             decision["blockers"].append(f"Codex profile mismatch for {role}. Reconcile the pinned settings.")
         if args.command == "doctor":
+            missing = active.missing_files(root, config)
+            report["installation"] = "incomplete" if missing else "present"
+            if missing:
+                decision["blockers"].append("Install missing PFlow files: " + ", ".join(missing))
             report["status"] = "blocked" if decision["blockers"] else (
                 "unverified" if decision["unknown"] or any(r["notes"] for r in report["roles"].values()) else "configured")
             return report
@@ -279,7 +316,10 @@ def run(args):
         return report
     private = None
     if selected:
-        changes = setup(root, config, project, info, args.patch, native=False)
+        changes = {}
+        if not info["existing_configuration"] or args.patch or not (root / ".gitignore").exists():
+            shared = resolve(root, project=project, local={})
+            changes = setup(root, shared, project, info, args.patch, native=False)
         private = active.plan(root, project, previous, local, config, changes)
         if ".gitignore" not in changes:
             check_ignored(root, private)
@@ -287,26 +327,35 @@ def run(args):
             raise ValueError(". ".join(dict.fromkeys(decision["blockers"])))
     elif not personal:
         shared = resolve(root, project=project, local={})
-        changes = setup(root, shared, project, info, args.patch)
+        changes = setup(root, shared, project, info, args.patch, native=args.command != "init")
+    guard_roots = set()
+    if changes:
+        guard_roots = {original_prompts, config["paths"]["prompts"]}
+        guard_roots.update(line[1:-len("/**/runs/")] for line in retained_rules(root) if line.endswith("/**/runs/"))
+        for prompt_root in sorted(guard_roots):
+            active.check_runs(root, prompt_root)
     report["changes"] = list(changes)
     report["dry_run"] = args.dry_run
     snapshot = {name: (root / name).read_bytes() if (root / name).exists() else None for name in changes}
     if args.command == "wizard" and not args.dry_run:
-        print(json.dumps(report, indent=2))
+        print(active.summary(report))
         if input("Apply configuration? [y/N] ").lower() not in ("y", "yes"):
             report["dry_run"] = True
-    if not report["dry_run"]:
-        active.apply(root, changes, private, config, snapshot)
+    if changes and not report["dry_run"]:
+        active.apply(root, changes, private, config, snapshot, guard_roots)
     return report
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", nargs="?", choices=["wizard", "list", "use", "models", "show",
+    parser.add_argument("command", nargs="?", choices=["wizard", "init", "list", "use", "models", "show",
                                                       "validate", "doctor", "update", "reset"])
     parser.add_argument("name", nargs="?", help="Configuration ID for use")
     parser.add_argument("--profile", help="Model profile ID")
     parser.add_argument("--model", action="append", default=[], metavar="ALIAS=ID")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="Machine-readable output")
+    output.add_argument("--text", action="store_true", help="Readable summary even when piped")
     mode = parser.add_mutually_exclusive_group()
     for flag in ("dry-run", "update", "validate", "show-config"):
         mode.add_argument("--" + flag, action="store_true")
@@ -343,6 +392,21 @@ if __name__ == "__main__":
             parser.error("Use --validate for host role checks")
         if args.section and not args.show_config:
             parser.error("Use --show-config for sections")
-        print(json.dumps(run(args), indent=2))
+        human = args.text or (not args.json and (args.command == "wizard" or (args.command and sys.stdout.isatty())))
+        if args.json and args.command == "wizard":
+            from contextlib import redirect_stdout
+            with redirect_stdout(sys.stderr):
+                result = run(args)
+        else:
+            result = run(args)
+        if human and not args.section:
+            if "help" in result:
+                print(result["help"])
+            elif args.command == "wizard" and not args.dry_run:
+                print("No changes applied." if result["dry_run"] else "Configuration applied.")
+            else:
+                print(active.summary(result))
+        else:
+            print(json.dumps(result, indent=2))
     except (ValueError, OSError, KeyError, EOFError) as error:
         parser.error(str(error))

@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-21T20:27:05+00:00",
+  "generated_at_utc": "2026-12-21T20:57:51+00:00",
   "skill_count": 22,
   "skills": [
     {
@@ -107,12 +107,12 @@
       "size_bytes": 5471
     },
     {
-      "argument_hint": "[list | use NAME | models | show | validate | doctor | update | reset] [--profile ID] [--model ALIAS=ID] [--dry-run]",
+      "argument_hint": "[show | doctor | configuration request]",
       "description": "Inspect, initialize or validate PFlow settings, host integrations and optional Spec Kit feature discovery.",
       "name": "pinitrepo",
       "path": ".agents/skills/pinitrepo/SKILL.md",
-      "sha256": "70bfabe7f096365bc215c1ffb22a9e26de5f9020008fb46b3ae228972b2ba020",
-      "size_bytes": 4939
+      "sha256": "89c035c5243b476c0eb823cf6612cd7e291016097f02f77dedc08f08ce7ad33a",
+      "size_bytes": 4981
     },
     {
       "argument_hint": "[optional notes] [--single] [--dry-run] [--exec] [--plan-group <subpath>] [--plan-prefix <slug>]",
