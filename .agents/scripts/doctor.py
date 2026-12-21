@@ -91,7 +91,7 @@ def diagnose():
         else:
             report("specs", "SKIPPED", "Spec Kit disabled")
         run(argparse.Namespace(root=ROOT, validate=True, local_copilot=False, show_config=False,
-                               patch=None, observed="{}", role=None, route=None,
+                               patch=None, personal_patch=None, personal_preset=None, observed="{}", role=None, route=None,
                                available_model=None, available_effort=None))
         report("setup", "PASS", "Static profile and interpreter checks passed")
     except (ImportError, OSError, ValueError, KeyError, TypeError, NameError) as exc:

@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-21T11:07:06+00:00",
+  "generated_at_utc": "2026-12-21T11:07:52+00:00",
   "skill_count": 23,
   "skills": [
     {
@@ -119,8 +119,8 @@
       "description": "Inspect, initialize or validate PFlow settings, host integrations and optional Spec Kit feature discovery.",
       "name": "pinitrepo",
       "path": ".agents/skills/pinitrepo/SKILL.md",
-      "sha256": "c4b66a79bdd23bc3a434cdd8b2430c277f0c050bd1b33776a9eca30308f7d4bd",
-      "size_bytes": 4517
+      "sha256": "db11f8e6fa44b27d3c52a3db30578cbe254cd6076804d16c903f01ece866d326",
+      "size_bytes": 5307
     },
     {
       "argument_hint": "[optional notes] [--single] [--dry-run] [--exec] [--plan-group <subpath>] [--plan-prefix <slug>]",

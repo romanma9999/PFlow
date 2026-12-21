@@ -16,7 +16,7 @@ import yaml
 
 SOURCE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOURCE / ".agents/skills/_pflow_shared/scripts"))
-from copilot_profiles import profile_changes, profile_paths
+from copilot_profiles import profile_changes, profile_paths, check_ignored
 from pflow_config import (contained, execution_settings, merge, execution_policy, ROUTES, python_path,
                           read_settings, resolve, specification_settings)
 
@@ -139,14 +139,32 @@ def setup(root, settings, project, info, patch):
     return changes
 
 
+def origins(project, local):
+    """List explicit keys without reporting private command lines or values."""
+    result = {}
+    def walk(layer, prefix, source):
+        for key, value in layer.items():
+            path = prefix + key
+            if isinstance(value, dict):
+                walk(value, path + ".", source)
+            else:
+                result[path] = source
+    walk(project, "", "pflow.yml")
+    walk(local, "", "pflow.local.yml")
+    return {"explicit": result, "otherwise": "host and built-in defaults"}
+
+
 def run(args):
     root = args.root.resolve(strict=True)
     project = read_settings(root / "pflow.yml")
     info = {} if args.show_config else inspect(root)
     preview = not (args.show_config or args.validate)
+    personal_edit = args.personal_preset or args.personal_patch
+    if personal_edit and (args.patch or not (args.dry_run or args.update)):
+        raise ValueError("Preview or update personal settings separately from shared settings")
     if args.local_copilot and (args.patch or not (args.dry_run or args.update or args.validate)):
         raise ValueError("Use --local-copilot with --dry-run, --update or --validate and no shared patch")
-    if not project and preview and not args.local_copilot:
+    if not project and preview and not (args.local_copilot or personal_edit):
         project = {"version": 1, "features": {"specifications": info["spec_metadata"], "benchmarks": False},
                    "paths": {"lessons": ".runtime/pflow/lessons"}}
         if info["rules"]:
@@ -159,8 +177,28 @@ def run(args):
             raise ValueError("Expected a JSON object")
         project = merge(project, patch)
     local = read_settings(root / "pflow.local.yml")
+    original = local
+    if personal_edit:
+        if not info["git_root"]:
+            raise ValueError("Personal settings require a Git root and ignore rules")
+        check_ignored(root, [])
+        if args.personal_preset:
+            folder = SOURCE / ".agents/presets"
+            if not folder.exists():
+                folder = SOURCE / "docs/examples"
+            preset = read_settings(folder / (args.personal_preset + ".yml"))
+            if not preset:
+                raise ValueError("Missing preset. Check your installation.")
+            local = merge(local, preset)
+        if args.personal_patch:
+            patch = json.loads(args.personal_patch)
+            if not isinstance(patch, dict):
+                raise ValueError("Personal patch must be a JSON mapping")
+            local = merge({"version": 1}, merge(local, patch))
     config = resolve(root, project=project, local=local)
     if args.show_config:
+        if args.section == "origins":
+            return origins(project, local)
         if args.section == "specifications":
             return specification_settings(config)
         if args.section == "settings":
@@ -227,7 +265,16 @@ def run(args):
             raise ValueError(f"Missing required capabilities: {decision['blockers']}")
         return report
     # Never write local preferences into tracked native profiles.
-    if not personal:
+    if personal_edit:
+        if not personal:
+            changes = {}
+        report["origins"] = origins(project, local)
+        if original != local:
+            path = contained(root, "pflow.local.yml")
+            if path.exists() and "#" in path.read_text(encoding="utf-8"):
+                raise ValueError("Preserve comments by editing pflow.local.yml directly")
+            changes["pflow.local.yml"] = yaml.safe_dump(local, sort_keys=False)
+    elif not personal:
         shared = resolve(root, project=project, local={})
         changes = setup(root, shared, project, info, args.patch)
     report["changes"] = list(changes)
@@ -255,6 +302,8 @@ if __name__ == "__main__":
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--local-copilot", action="store_true",
                         help="Manage only ignored pflow-local-* agents from pflow.local.yml")
+    parser.add_argument("--personal-preset", choices=["copilot-opus-sol", "copilot-laguna-gemma"])
+    parser.add_argument("--personal-patch", help="JSON mapping for ignored pflow.local.yml")
     parser.add_argument("--section")
     parser.add_argument("--route", choices=ROUTES)
     parser.add_argument("--role", choices=["planner", "plan_orchestrator", "batch_orchestrator", "executor", "judge"])

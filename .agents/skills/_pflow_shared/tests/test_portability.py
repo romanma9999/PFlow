@@ -24,6 +24,22 @@ from execution_runtime import ExecutionValidationError, effective_worker_runtime
 
 
 class PortableTests(unittest.TestCase):
+    def test_machine_requests_and_origins(self):
+        self.setup_command()
+        shared = (self.repo / "pflow.yml").read_bytes()
+        for preset, judge in (("copilot-opus-sol", "claude-opus-5.5"),
+                              ("copilot-laguna-gemma", "google/gemma-4-31B-it")):
+            args = ("--local-copilot", "--personal-preset", preset, "--personal-patch",
+                    '{"capabilities":{"parallel_execution":"disabled"}}')
+            before = self.setup_command("--dry-run", *args)
+            self.assertEqual(before["changes"], self.setup_command("--update", *args)["changes"])
+            self.assertFalse(self.setup_command("--dry-run", *args)["changes"])
+            self.assertEqual(judge, self.setup_command("--show-config", "--section", "roles")["judge"]["model"])
+            source = self.setup_command("--show-config", "--section", "origins")
+            self.assertEqual("pflow.local.yml", source["explicit"]["models.judge.model"])
+            self.assertEqual(shared, (self.repo / "pflow.yml").read_bytes())
+            self.setup_command("--validate", "--local-copilot")
+
     def test_recovery_policy(self):
         from copy import deepcopy
         legacy = execution_settings(CONFIG, legacy=True)

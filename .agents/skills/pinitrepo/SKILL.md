@@ -72,3 +72,16 @@ is requested, use the official Specify CLI for the chosen host in a reviewed
 checkout, then inspect its diff and reconcile shared instructions. Consuming
 existing artifacts requires no Spec Kit installation. Hand off a selected
 feature to pcreatespecs or pupdatespecs after validating settings.
+
+## Personal requests
+
+Translate "on this computer" into `--personal-patch`, never a shared patch.
+For "disable parallel execution" use `{"capabilities":{"parallel_execution":"disabled"}}`.
+For "use Opus and Sol" or "Laguna and Gemma" on this computer, select
+`--personal-preset copilot-opus-sol` or `--personal-preset copilot-laguna-gemma`
+with --local-copilot. Add --personal-patch for exact provider IDs or other
+explicit preferences. Confirm the preview before applying. Always use --dry-run
+first, then --update with identical inputs, then --validate without edit flags.
+Use --show-config --section origins with the relevant resolved section to
+explain inherited values, explicit overrides and any policy limits. Keep
+custom directories in shared paths. Only read the selected preset.
