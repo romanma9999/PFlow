@@ -14,25 +14,20 @@ import time
 from typing import Any
 
 from pflow_runtime.candidates import _git
-from pflow_runtime.evidence import validate_evidence_outputs
+from pflow_runtime.evidence import canonical_digest, validate_evidence_outputs
 from execution_runtime import (
     ExecutionValidationError,
     candidate_from_git,
     check_evidence_reuse_reason,
     file_digest,
     procedure_digest,
-    read_json,
+    read_json_snapshot,
     validate_schema,
 )
 
 
 def timestamp() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-
-
-def canonical_digest(value: Any) -> str:
-    encoded = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
 
 
 def environment_fingerprint(tags: list[str]) -> str:
@@ -113,7 +108,7 @@ def run(args: argparse.Namespace) -> int:
         if not existing_path.is_relative_to(run_root):
             raise ExecutionValidationError("Reuse requires a receipt inside the run folder")
         try:
-            existing = read_json(existing_path)
+            existing, receipt_bytes = read_json_snapshot(existing_path)
             reason = check_evidence_reuse_reason(
                 existing,
                 candidate=candidate,
@@ -133,7 +128,7 @@ def run(args: argparse.Namespace) -> int:
         except (OSError, ExecutionValidationError):
             reason = "corrupt"
         if reason is None:
-            print(f"REUSED {args.reuse_from} sha256={file_digest(existing_path)}")
+            print(f"REUSED {args.reuse_from} sha256={hashlib.sha256(receipt_bytes).hexdigest()}")
             return 0
         print(f"RERUN_REQUIRED reason={reason}")
 

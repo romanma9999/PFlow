@@ -18,7 +18,7 @@ from execution_runtime import (  # noqa: E402
     effective_strict_judge,
     effective_worker_runtime,
     parse_timestamp,
-    read_json,
+    read_json_snapshot,
     repository_root,
     validate_batch_run,
     validate_execution_run,
@@ -187,12 +187,12 @@ def resume_point_state(
     }
 
 
-def _projection_envelope(path: Path, document: dict[str, Any], projection: dict[str, Any]) -> dict[str, Any]:
+def _projection_envelope(path: Path, data: bytes, kind: str, projection: dict[str, Any]) -> dict[str, Any]:
     return {
         "state": {
             "path": path.as_posix(),
-            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-            "kind": document["kind"],
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "kind": kind,
         },
         "projection": projection,
     }
@@ -208,7 +208,7 @@ def main(argv: Any = None) -> int:
     try:
         root = repository_root(Path(args.repo_root))
         path = _resolve_state_path(args.state, root)
-        document = read_json(path)
+        document, data = read_json_snapshot(path)
         kind = validate_state_document(document, repo_root=root)
         if args.command == "validate":
             projection = {"ok": True, "kind": kind}
@@ -216,7 +216,7 @@ def main(argv: Any = None) -> int:
             projection = summarize_state(document)
         else:
             projection = resume_point_state(document)
-        envelope = _projection_envelope(path, document, projection)
+        envelope = _projection_envelope(path, data, kind, projection)
     except (ExecutionValidationError, StateSemanticsError) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}) if args.json else f"ERROR: {exc}")
         return 2

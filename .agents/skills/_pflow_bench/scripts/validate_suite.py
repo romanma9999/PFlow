@@ -112,6 +112,7 @@ def validate_case(case_path: Path) -> list[str]:
         # The pinned fixture is checksum-checked above. Project its recommendation
         # through the installed host policy without rewriting benchmark authority.
         sys.path.insert(0, str(REPO_ROOT / ".agents/skills/pplan/scripts"))
+        from pflow_config import concurrency_limit
         from pflow_project import CONFIG, PATHS
         from routing_validator import RoutingError, decide_route, planner_settings
         assessment = load_json(fixture)
@@ -121,7 +122,7 @@ def validate_case(case_path: Path) -> list[str]:
         if parts[-1].startswith("prompts/"):
             parts[-1] = PATHS["prompts"] + parts[-1][len("prompts"):]
         if parts[:2] == ["pexecbatch", "--max-concurrency"] and parts[2].isdigit():
-            parts[2] = str(min(int(parts[2]), CONFIG["execution"]["max_concurrency"]))
+            parts[2] = str(concurrency_limit(int(parts[2]), CONFIG["execution"]["max_concurrency"]))
         recommendation["execution"] = " ".join(parts)
         try:
             actual, _ = decide_route(assessment)

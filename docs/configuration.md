@@ -18,6 +18,14 @@ Review inferred frameworks and tool availability with the host.
 | `--root PATH` | Target another project with this installation's helper |
 | `--patch JSON` | Merge requested shared values with dry run or update. Lists replace. Edit commented YAML directly to preserve comments |
 
+Setup and validation reports list `configuration_sources` in increasing
+precedence over defaults. Compare `execution.requested_level` with `level`
+and check `blockers` before dispatch. A capability marked false under
+`available` can be disabled by policy, observed unavailable, or unknown.
+Check `disabled`, `unavailable` and `unknown` to distinguish these cases.
+Supply only verified observations with `--observed`. Use `--show-config` to
+inspect the merged values.
+
 Example for a POSIX shell in a reviewed project:
 
 ```sh

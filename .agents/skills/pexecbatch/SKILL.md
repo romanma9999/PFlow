@@ -18,14 +18,9 @@ Load `../_pflow_shared/execution_architecture_contract.md`,
 `../_pflow_shared/json_tooling_contract.md`, `scheduling_details.md`, and
 `verification_merge_details.md`.
 
-Use the shared execution runtime's `parse_worker_runtime_invocation` to parse
-`--model` and `--effort` before state creation, mutation, or role spawn, with
-the same accepted values, defaults, duplicate/missing-value failures, and
-resume consistency as `pexecplan`. Persist the effective aliases as
-`worker_model` and `worker_effort` in current batch state. On resume, omitted
-flags reuse the durable values and explicit conflicts fail before mutation or
-spawn; missing legacy values resolve to `sol` and `medium` and are persisted by
-the next current state write.
+Before mutation or dispatch call `parse_worker_runtime_invocation` with the
+invocation and any resume state. It owns defaults, legacy compatibility and
+flag validation. Reject explicit conflicts before resuming.
 
 Persist current batch state with explicit `strict_judge`, `worker_model`, and
 `worker_effort`. Propagate the strict-judge boolean into every child cohesive
@@ -42,10 +37,9 @@ or integrated judge, or integrated audit.
 judge. Without the flag, it reuses its resident judge. The worker remains
 resident in either case.
 
-Effective concurrency is the minimum of the user cap, configured limit,
-independence-safe cap, and platform capacity, with live slot observation,
-deterministic waves, honest timing, and no semantic substitution. Parked roles
-do not poll and do not count as active work.
+Follow `scheduling_details.md` for user, proof, project and platform caps, live slots,
+scheduling and timing. Report achieved concurrency, child outcomes,
+integrated verdict, blockers and cleanup. Preserve required disclosures.
 
 After every child is accepted, merge exact child commits in declared source
 order. Any conflict or semantic reconciliation need invalidates independence.

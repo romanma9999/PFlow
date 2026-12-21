@@ -2,6 +2,8 @@
 
 from pathlib import Path, PurePosixPath
 
+from pflow_config import concurrency_limit
+
 
 class BatchError(RuntimeError):
     pass
@@ -11,7 +13,7 @@ def effective_concurrency(user_cap: int, independence_safe_cap: int, platform_ca
     values = (user_cap, independence_safe_cap, platform_capacity)
     if any(type(value) is not int or value < 1 for value in values):
         raise BatchError("Concurrency caps must be positive integers")
-    return min(values)
+    return concurrency_limit(*values)
 
 
 def validate_concurrency(requested: int, safe_max: int, config: dict) -> None:

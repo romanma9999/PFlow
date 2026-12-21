@@ -255,7 +255,9 @@ class ControllerMachineryTests(unittest.TestCase):
                     planning_evidence = repository / ".pbench/planning-evidence.json"
                     controller.write_json(
                         planning_evidence,
-                        {"artifact_paths": ["prompts/execution-input.md"]},
+                        {"artifact_paths": ["prompts/execution-input.md"],
+                         "routing_recommendation": {"execution": "pexecbatch --max-concurrency 1 prompts/batch-index.md"
+                                                     if route == "independent_batch" else "pexecplan prompts/execution-input.md"}},
                     )
                     task.update(
                         {
@@ -270,6 +272,7 @@ class ControllerMachineryTests(unittest.TestCase):
                     )
                     action = controller.next_action(run, state)
                     self.assertEqual(skill, action["skill"])
+                    self.assertEqual(1, action["max_concurrency"])
                     self.assertEqual("gpt-6.2-sol", action["model"])
                     self.assertEqual("high", action["effort"])
                     self.assertEqual("terra", action["worker_model"])
@@ -424,6 +427,8 @@ class ControllerMachineryTests(unittest.TestCase):
         self.assertEqual(2, capacity["planned"])
         self.assertTrue(capacity["degraded"])
         self.assertTrue(capacity["reap_supported"])
+        with patch.dict("os.environ", CODEX_AGENT_CAPACITY="0", CODEX_AGENT_AVAILABLE_SLOTS="2"):
+            self.assertEqual(0, capacity_snapshot(4)["planned"])
 
     def test_runtime_preflight_rejects_missing_declared_executable(self) -> None:
         missing = str(controller.REPO_ROOT / ".runtime/tmp/no-such-python.exe")

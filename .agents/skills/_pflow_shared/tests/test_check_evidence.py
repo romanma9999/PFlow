@@ -324,6 +324,18 @@ class CheckEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ExecutionValidationError, "procedure is stale"):
             validate_judge_assignment(stale, repo_root=self.root)
 
+        # Even a correctly referenced receipt may contradict its own command.
+        receipt = read_json(evidence_path)
+        receipt["executed_argv"] = ["different-command"]
+        evidence_path.write_text(json.dumps(receipt), encoding="utf-8")
+        assignment["check_evidence_refs"][0]["sha256"] = file_digest(evidence_path)
+        assignment["assignment_digest"] = document_digest(assignment, omit=("assignment_digest",))
+        verdict = judge_result(assignment)
+        verdict["verdict_payload"]["check_results"][0].update(execution="reused", evidence_ref=self.output)
+        with self.assertRaisesRegex(ExecutionValidationError, "command digest mismatch"):
+            validate_judge_exchange(assignment, verdict, repo_root=self.root)
+        self.assertIn("reason=corrupt", self.run_evidence("--reuse-from", self.output).stdout)
+
     def test_run_scoped_inventory_and_ci_deferral_are_explicit(self) -> None:
         result = self.run_evidence("--lifecycle", "run_scoped")
         self.assertEqual(0, result.returncode, result.stderr)

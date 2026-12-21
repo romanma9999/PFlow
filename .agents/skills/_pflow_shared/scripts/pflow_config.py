@@ -264,6 +264,11 @@ def role_settings(config, role, observed, models=None, efforts=None):
     return {"requested": setting, "blockers": blockers, "notes": notes}
 
 
+def concurrency_limit(requested, *limits):
+    """Apply known caps to a validated request. Zero live slots means wait."""
+    return min(value for value in (requested, *limits) if value is not None)
+
+
 def negotiate(config, observed):
     """Only a host observation can establish support. Never synthesize authority."""
     policy = config["capabilities"]
@@ -281,7 +286,9 @@ def negotiate(config, observed):
     level = LEVELS[min(desired, available)]
     if level == "basic" and review == "required":
         blockers.append("independent review")
-    return {"level": level, "blockers": blockers, "available": active,
+    return {"requested_level": requested, "level": level, "blockers": blockers, "available": active,
+            "disabled": [k for k in CAPS if policy[k] == "disabled"],
+            "unavailable": [k for k in CAPS if observed.get(k) is False and policy[k] != "disabled"],
             "concurrency": execution["max_concurrency"] if level == "advanced" else 1,
             "unknown": [k for k in CAPS if k not in observed and policy[k] != "disabled"]}
 

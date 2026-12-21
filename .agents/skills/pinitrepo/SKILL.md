@@ -9,6 +9,11 @@ argument-hint: "[--update | --validate | --show-config | --dry-run] [--local-cop
 Use this skill to inspect, initialize or update PFlow and its optional spec integration.
 Read `_pflow_shared/portable.md` for the host boundary.
 
+Report settings sources, requested and available level, material blockers
+and the next correction. Separate disabled, observed unavailable and unknown
+capabilities. Load provider-specific instructions only for that provider,
+and Spec Kit details only for detection or an explicit specification request.
+
 ## Project setup
 
 Use a trusted project interpreter and `.agents/scripts/pinitrepo.py` at the project root.

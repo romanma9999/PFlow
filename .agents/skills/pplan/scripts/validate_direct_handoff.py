@@ -17,6 +17,7 @@ SHARED_SCRIPTS = REPO_ROOT / ".agents/skills/_pflow_shared/scripts"
 for directory in (SHARED_SCRIPTS, Path(__file__).resolve().parent):
     if str(directory) not in sys.path:
         sys.path.insert(0, str(directory))
+from validate_plan_shape import validate_criteria_ledger_semantics
 from routing_validator import RoutingError, decide_route, parse_document
 from json_schema_registry import SchemaRegistryError, build_validator  # noqa: E402
 
@@ -42,13 +43,17 @@ def _git(repo: Path, *args: str) -> str:
 
 
 def validate_handoff(path: Path, repo_root: Path = REPO_ROOT) -> list[str]:
-    repo_root = repo_root.resolve()
+    return _validate_file(path, repo_root.resolve())[0]
+
+
+def _validate_file(path: Path, repo_root: Path) -> tuple[list[str], str | None]:
     path = repo_root / path
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        return [f"unreadable handoff: {exc}"]
-    return validate_handoff_document(document, path, repo_root)
+        return [f"unreadable handoff: {exc}"], None
+    errors = validate_handoff_document(document, path, repo_root)
+    return errors, None if errors else document["handoff_sha256"]
 
 
 def validate_handoff_document(document: dict[str, Any], path: Path, repo_root: Path) -> list[str]:
@@ -66,9 +71,26 @@ def validate_handoff_document(document: dict[str, Any], path: Path, repo_root: P
     ]
     if messages:
         return messages
+    projection = document["criteria_projection"]
+    checks = projection["required_checks"]
+    ledger = {
+        "criteria": [dict(c, criterion_id=c["id"], condition=c["text"])
+                     for c in projection["acceptance_criteria"]],
+        "checks": [dict(c, check_id=c["id"]) for c in checks],
+    }
+    messages.extend(validate_criteria_ledger_semantics(ledger, "criteria_projection"))
+    scoped = {c["id"] for c in checks if c["lifecycle"] == "run_scoped"}
+    if scoped != set(projection["run_scoped_check_ids"]):
+        messages.append("run_scoped_check_ids must match run-scoped checks")
+    scope = document["scope"]
+    overlap = set(scope["required_present"]).intersection(scope["required_absent"])
+    if overlap:
+        messages.append("Artifacts required both present and absent: " + ", ".join(sorted(overlap)))
     expected = canonical_digest(document)
     if document["handoff_sha256"] != expected:
         messages.append("handoff_sha256 does not match canonical handoff content")
+    if messages:
+        return messages
     prompt = (repo_root / document["finalized_prompt"]["path"]).resolve()
     try:
         prompt.relative_to(repo_root)
@@ -116,14 +138,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     repo_root = Path(args.repo_root).resolve()
     path = repo_root / args.handoff
-    errors = validate_handoff(path, repo_root)
+    errors, digest = _validate_file(path, repo_root)
     if errors:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
     if args.emit_digest:
-        document = json.loads(path.read_text(encoding="utf-8"))
-        print(document["handoff_sha256"])
+        print(digest)
     else:
         print("OK: immutable direct-execution handoff valid")
     return 0

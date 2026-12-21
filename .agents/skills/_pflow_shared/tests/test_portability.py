@@ -54,6 +54,17 @@ class PortableTests(unittest.TestCase):
         self.assertEqual("inherit", self.setup_command("--show-config")["roles"]["judge"]["model"])
         self.assertEqual(before, {p: p.read_bytes() for p in self.repo.iterdir() if p.is_file()})
 
+    def test_reports_sources_and_distinguishes_missing_capabilities(self):
+        self.write("pflow.yml", "version: 1\ncapabilities: {parallel_execution: disabled}\n")
+        self.write("pflow.local.yml", "version: 1\nexecution: {level: standard}\n")
+        report = self.setup_command("--dry-run", "--observed", '{"multi_agent":false}')
+        self.assertEqual(["pflow.yml", "pflow.local.yml"], report["configuration_sources"])
+        decision = report["execution"]
+        self.assertEqual(("standard", "basic"), (decision["requested_level"], decision["level"]))
+        self.assertEqual(["parallel_execution"], decision["disabled"])
+        self.assertEqual(["multi_agent"], decision["unavailable"])
+        self.assertIn("independent_context", decision["unknown"])
+
     def test_mixed_project_no_implicit_command_execution(self):
         self.write("AGENTS.md", "Host instructions\n")
         self.write(".gitignore", "*.scratch\n")

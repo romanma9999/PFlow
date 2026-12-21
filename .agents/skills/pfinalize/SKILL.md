@@ -42,7 +42,8 @@ persistence or delegation. When any is present, load
 
 ### Finalization flow
 
-Use the clarified task definition as authority. Apply unresolved
+Use the clarified task definition as authority. Proceed directly to QA
+when the definition is ready. `pclarify` and `prefine` are optional. Apply unresolved
 Missing-Information defaults before QA and expose material defaults as resolved
 assumptions. Check ambiguity, conflicts, success criteria, verbosity, and
 reopened gaps; silently repair minor prompt issues without changing settled

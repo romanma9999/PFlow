@@ -142,6 +142,7 @@ def setup(root, settings, project, info, patch):
 def run(args):
     root = args.root.resolve(strict=True)
     project = read_settings(root / "pflow.yml")
+    sources = ["pflow.yml"] if project else []
     info = {} if args.show_config else inspect(root)
     preview = not (args.show_config or args.validate)
     if args.local_copilot and (args.patch or not (args.dry_run or args.update or args.validate)):
@@ -165,6 +166,9 @@ def run(args):
             return specification_settings(config)
         if args.section == "settings":
             return execution_settings(config)
+        if args.section and args.section not in config:
+            options = sorted(set(config) | {"settings", "specifications"})
+            raise ValueError(f"Unknown section {args.section!r}. Choose from {', '.join(options)}")
         return config[args.section] if args.section else config
     capabilities = json.loads(args.observed)
     if not isinstance(capabilities, dict) or any(type(v) is not bool or k not in config["capabilities"]
@@ -173,8 +177,13 @@ def run(args):
     if not info["git_root"]:
         capabilities["git_worktrees"] = False
     decision = negotiate(config, capabilities)
-    report = {"environment": config["environment"]["platform"], "python": python_path(root, config=config),
-              "discovery": info, "execution": decision, "features": config["features"]}
+    if local:
+        sources.append("pflow.local.yml")
+    if args.patch:
+        sources.append("--patch")
+    report = {"configuration_sources": sources, "environment": config["environment"]["platform"],
+              "python": python_path(root, config=config), "discovery": info,
+              "execution": decision, "features": config["features"]}
     if config["features"]["specifications"]:
         specs = specification_settings(config)
         report["specifications"] = {**specs, "constitution_present": contained(root, specs["constitution"]).is_file()}
@@ -224,7 +233,10 @@ def run(args):
                         if args.role == role and not decision["available"]["model_selection"]:
                             decision["blockers"].append("Profile mismatch. Run --update or verify host overrides.")
         if decision["blockers"]:
-            raise ValueError(f"Missing required capabilities: {decision['blockers']}")
+            blockers = ". ".join(dict.fromkeys(decision["blockers"]))
+            unknown = ", ".join(decision["unknown"])
+            hint = f". Verify {unknown} and supply known values via --observed" if unknown else ""
+            raise ValueError(f"Cannot validate {decision['requested_level']} execution: {blockers}{hint}")
         return report
     # Never write local preferences into tracked native profiles.
     if not personal:

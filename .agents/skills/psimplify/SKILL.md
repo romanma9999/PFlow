@@ -15,11 +15,8 @@ Audit and remediate existing code against the applicable defaults in
 implementation consistent with the user's scope and higher-precedence
 repository authority, not merely fewer lines.
 
-This is a direct-command pskill. Use it only when the user invokes `psimplify`
-under `_pflow_shared/prompt_definition_core.md` Command Token Invocation.
-Everything after the command token is the requested target and scope. A
-finalized prompt or saved plan may include an exact `psimplify <target/scope>`
-step, but that remains explicit invocation rather than automatic cleanup.
+Apply `_pflow_shared/prompt_definition_core.md` Command Token Invocation.
+Treat the text after the command as the target and scope.
 
 Load `_pflow_shared/role_ownership_contract.md` and
 `_pflow_shared/lean_code_defaults.md` for every valid code target. Load
@@ -31,19 +28,10 @@ examples, or deeper review heuristics materially help the requested scope.
 
 ## Trigger Rules
 
-Use this skill only when:
-
-- The user invokes `psimplify` under the shared Command Token Invocation rule and names an explicit file, function, module, diff range, or other concrete target/scope.
-- A finalized prompt or saved plan explicitly invokes `psimplify <target/scope>` as a lean-conformance phase.
-
-Do not use this skill when:
-
-- The user asks in natural language to simplify or clean up code without starting the message with `psimplify`.
-- The current turn is an unrelated plan, implementation run, verification run, or post-implementation cleanup pass and neither the user nor the executable plan explicitly invoked `psimplify`.
-- The `psimplify` command is invoked without an explicit target or scope.
-
-Do not automatically inject or delegate to `psimplify` from other pskills. Do
-not use it as a generic post-implementation cleanup step.
+Require explicit `psimplify <target/scope>` in the user command, finalized
+prompt or executable plan. A file, function, module or diff range can be
+a target. Never infer invocation from a natural-language cleanup request,
+inject it into other skills or run it automatically after implementation.
 
 ## Scope and Authority
 

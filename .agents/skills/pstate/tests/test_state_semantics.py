@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import hashlib
+import io
+from unittest.mock import patch
 import json
 import subprocess
 import sys
@@ -20,6 +22,7 @@ for path in (PSTATE_SCRIPTS, SHARED_SCRIPTS, SHARED_TESTS):
 
 from execution_runtime import repository_identity  # noqa: E402
 from execution_test_helpers import git, initialize_git_repo, remove_test_path  # noqa: E402
+import state_semantics
 from state_semantics import resume_point_state, summarize_state, validate_state_document  # noqa: E402
 
 
@@ -88,6 +91,25 @@ class StateSemanticsTests(unittest.TestCase):
             "blocker": None,
             "updated_at": "2026-08-01T00:00:00.000Z",
         }
+
+    def test_summary_hashes_the_snapshot_it_validated(self) -> None:
+        path = self.test_dir / "run.json"
+        state = self.batch_state()
+        original = json.dumps(state).encode()
+        path.write_bytes(original)
+
+        def update_after_validation(document, **kwargs):
+            kind = validate_state_document(document, **kwargs)
+            state["concurrency"]["achieved"] = 1
+            path.write_text(json.dumps(state), encoding="utf-8")
+            return kind
+
+        with patch.object(state_semantics, "validate_state_document", update_after_validation), \
+                patch("sys.stdout", new_callable=io.StringIO) as output:
+            self.assertEqual(0, state_semantics.main(["summarize", str(path), "--json"]))
+        envelope = json.loads(output.getvalue())
+        self.assertEqual(0, envelope["projection"]["concurrency"]["achieved"])
+        self.assertEqual(hashlib.sha256(original).hexdigest(), envelope["state"]["sha256"])
 
     def test_execution_summary_is_bounded_and_read_only(self) -> None:
         state = self.execution_state()

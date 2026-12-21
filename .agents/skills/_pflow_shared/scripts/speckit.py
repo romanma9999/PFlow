@@ -15,7 +15,7 @@ sys.dont_write_bytecode = True
 import yaml
 
 from pflow_yaml import safe_load
-from pflow_config import ROOT, contained, read_mapping, resolve, specification_settings
+from pflow_config import ROOT, concurrency_limit, contained, read_mapping, resolve, specification_settings
 
 sys.path.insert(0, str(ROOT / ".agents/skills/pplan/scripts"))
 import validate_plan_shape as shape
@@ -372,10 +372,13 @@ class Project:
         for wave in waves:
             if wave["wave_id"] in proofs:
                 wave["evidence"] = self.check_children(proofs[wave["wave_id"]], plans)
-        if any(w["wave_safe_max_concurrency"] > self.limit for w in waves):
-            raise ValueError("Wave exceeds configured concurrency. Stage sequentially.")
         files[f"{base}/spec-execution-plan.yml"] = dump(manifest)
         return files, manifest
+
+    def execution_waves(self, manifest):
+        # Keep proof limits in the manifest independent of dispatch capacity.
+        return [dict(wave, max_concurrency=concurrency_limit(wave["wave_safe_max_concurrency"], self.limit))
+                for wave in manifest["waves"]]
 
     def stage(self, features, stage_id, groups=None, apply=False):
         files, manifest = self.build(features, stage_id, groups)
@@ -385,7 +388,7 @@ class Project:
         if apply:
             for name, data in files.items():  # Publish the manifest last.
                 write(self.path(name), data)
-        return {"stage_sha256": fingerprint(manifest), "waves": manifest["waves"], "paths": list(files)}
+        return {"stage_sha256": fingerprint(manifest), "waves": self.execution_waves(manifest), "paths": list(files)}
 
     def verify(self, stage_id, expected=None):
         name = f"{self.prompts}/specexec/{slug(stage_id)}/spec-execution-plan.yml"
@@ -398,7 +401,7 @@ class Project:
         for path, data in files.items():
             if self.path(path).read_bytes() != data:
                 raise ValueError(f"Stale or modified staging artifact: {path}")
-        return {"stage_sha256": digest, "waves": manifest["waves"], "state": "validated"}
+        return {"stage_sha256": digest, "waves": self.execution_waves(manifest), "state": "validated"}
 
 
 def write(path, data, replace=False):

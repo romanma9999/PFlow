@@ -345,28 +345,23 @@ def validate_criteria_ledger_semantics(
             )
             continue
         referenced.update(criterion["check_ids"])
-        if not any(
-            check_by_id[check_id]["evidence_class"] == "direct"
-            for check_id in criterion["check_ids"]
-        ):
-            errors.append(
-                f"{label}: criterion {criterion_id!r} requires at least one direct check"
-            )
         direct_checks = [
             check_by_id[check_id]
             for check_id in criterion["check_ids"]
             if check_by_id[check_id]["evidence_class"] == "direct"
         ]
+        if not direct_checks:
+            errors.append(f"{label}: criterion {criterion_id!r} requires at least one direct check")
+            continue
         if (
             criterion["verification_horizon"] == "regression"
-            and direct_checks
             and all(item["lifecycle"] == "run_scoped" for item in direct_checks)
         ):
             errors.append(
                 f"{label}: regression criterion {criterion_id!r} requires direct "
                 "protection that survives run-scoped cleanup"
             )
-        if direct_checks and all(item["stage"] == "ci" for item in direct_checks):
+        if all(item["stage"] == "ci" for item in direct_checks):
             errors.append(
                 f"{label}: criterion {criterion_id!r} requires direct evidence before "
                 "the deferred CI gate"
