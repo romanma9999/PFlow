@@ -99,7 +99,7 @@ def setup(root, settings, project, info, patch):
     guide = ("Read the invoked .agents/skills/<name>/SKILL.md and its applicable contracts. "
              "Use .agents/skills/_pflow_shared/portable.md for settings and capability checks.")
     if settings["features"]["specifications"]:
-        guide += "\nUse Spec Kit feature documents as read-only sources. Follow the FlowSpec contract for staging."
+        guide += "\nTreat Spec Kit sources as read-only except authorized task sync. Follow the FlowSpec contract for staging."
     update(instruction, managed(old(instruction), guide, "<!-- {} -->"))
     if settings["environment"]["platform"] == "codex":
         for filename in ("README.md", "pflow-executor.toml", "pflow-judge.toml",

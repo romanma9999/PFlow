@@ -134,6 +134,21 @@ def chunk_map(mapping, feature, items):
     return mapping
 
 
+def edit_tasks(index, data, tasks, reverse=False):
+    lines = data.splitlines(keepends=True)
+    before, after = (b"x", b" ") if reverse else (b" ", b"x")
+    for task in unique_names(tasks, "updates"):
+        if not re.fullmatch(r"T\d+", task) or task not in index["items"] or index["items"][task]["checked"]:
+            raise ValueError("Invalid task progress ID")
+        pos = index["items"][task]["line"] - 1
+        match = re.match(rb"^(?:\xef\xbb\xbf)?[ \t]*[-*+]\s+\[([ x])\]\s+" + task.encode() + rb"\s",
+                         lines[pos] if 0 <= pos < len(lines) else b"")
+        if not match or match[1] != before:
+            raise ValueError(f"Ambiguous or changed checkbox for {task}")
+        lines[pos] = lines[pos][:match.start(1)] + after + lines[pos][match.end(1):]
+    return b"".join(lines)
+
+
 class Project:
     def __init__(self, root):
         self.root = Path(root).resolve(strict=True)
@@ -143,6 +158,7 @@ class Project:
         self.policy = specification_settings(config)
         self.specs = config["paths"]["specs"]
         self.prompts = config["paths"]["prompts"]
+        self.runtime = config["paths"]["runtime"]
         self.limit = config["execution"]["max_concurrency"]
 
     def path(self, name):
@@ -150,6 +166,143 @@ class Project:
 
     def folder(self, feature):
         return f"{self.prompts}/flowspecs/{slug(feature)}"
+
+    def progress_path(self, index):
+        return self.path(f"{self.folder(index['feature'])}/task-progress-{index['spec_sha256']}.json")
+
+    def progress(self, feature, data):
+        """Reverse only recorded checkbox edits and prove byte equality to the original."""
+        index = self.read_index(feature)
+        if not index or not self.progress_path(index).exists():
+            return data, []
+        events = json.loads(self.progress_path(index).read_bytes())
+        if not isinstance(events, list) or not events:
+            raise ValueError("Invalid task progress history")
+        for event in events:
+            if not isinstance(event, dict) or event.get("approval") != fingerprint(
+                    {k: v for k, v in event.items() if k != "approval"}):
+                raise ValueError("Changed task progress record")
+        if sha(data) != events[-1]["after"]:
+            if sha(data) == index["source_hashes"][f"{self.specs}/{feature}/tasks.md"]:
+                raise ValueError("Task progress reverted. Review source and progress history.")
+            return data, []  # External edit. Normal source invalidation applies.
+        for event in reversed(events):
+            if event["after"] != sha(data) or event["spec"] != index["spec_sha256"]:
+                raise ValueError("Broken task progress chain")
+            data = edit_tasks(index, data, event["tasks"], reverse=True)
+            if sha(data) != event["before"]:
+                raise ValueError("Invalid task progress digest")
+        if sha(data) != index["source_hashes"][f"{self.specs}/{feature}/tasks.md"]:
+            raise ValueError("Progress does not restore the original tasks.md")
+        return data, events
+
+    def task_preview(self, stage, expected, feature, chunk, run_path, tasks, batch=None):
+        from execution_runtime import (validate_execution_run, validate_batch_run, read_json,
+                                       ExecutionValidationError)
+        mode = self.policy.get("task_sync", "disabled")
+        if mode == "disabled":
+            raise ValueError("Task updates disabled. Configure specifications.task_sync in pflow.yml")
+        if not expected or not tasks:
+            raise ValueError("Provide the original stage digest and explicit task IDs")
+        checked = self.verify(stage, expected)
+        wave = next((w for w in checked["waves"] if chunk in w["chunk_ids"]), None)
+        index = self.read_index(feature)
+        if not wave or not index or chunk not in index["chunks"] or index["task_source"] != "tasks.md":
+            raise ValueError("Expected one staged chunk with numbered tasks")
+        binding, plan = self.plan(index, chunk)
+        metadata = wave["plan_copy_metadata_paths"][wave["chunk_ids"].index(chunk)]
+        copy = read_mapping(self.path(metadata))
+        if any(copy.get(key) != value for key, value in binding.items()):
+            raise ValueError("Wrong staged feature or plan binding")
+        for task in unique_names(tasks, "tasks"):
+            if task not in binding["trace"] or not re.fullmatch(r"T\d+", task):
+                raise ValueError(f"Task {task} is not owned by this chunk")
+        try:
+            run = read_json(self.path(run_path))
+            validate_execution_run(run, repo_root=self.root)
+            if run["outcome"] != "accepted" or run_path != run["run_folder"] + "/run.json":
+                raise ValueError("Need canonical, accepted execution run")
+            child = len(wave["chunk_ids"]) > 1
+            if child != (run["execution_kind"] == "child_plan"):
+                raise ValueError("Run kind does not match wave")
+            if child:
+                if not batch:
+                    raise ValueError("Provide the accepted integrated batch run")
+                parent = read_json(self.path(batch))
+                validate_batch_run(parent, repo_root=self.root)
+                if (parent["outcome"] != "accepted" or batch != parent["run_folder"] + "/run.json"
+                        or parent["source_order"] != wave["chunk_ids"]
+                        or not any(c["run_ref"] == run_path and c["child_id"] == chunk for c in parent["children"])):
+                    raise ValueError("Missing matching accepted batch")
+        except ExecutionValidationError as exc:
+            raise ValueError(f"Invalid completion evidence: {exc}") from exc
+        acceptance = run["acceptance"]
+        def evidence(kind):
+            raw = self.path(acceptance[f"judge_{kind}_ref"]).read_bytes()
+            if sha(raw) != acceptance[f"judge_{kind}_digest"]:
+                raise ValueError(f"Changed judge {kind}")
+            return json.loads(raw)
+
+        assignment = evidence("assignment")
+        result = evidence("result")
+        ledger, _ = shape.parse_criteria_ledger(plan.decode(), binding["path"])
+        projection = shape.assignment_projection(ledger)
+        marker = f"PFlow stage {expected} chunk {chunk} plan {binding['sha256']}"
+        if ([i for i in assignment["instructions"] if i.startswith("PFlow stage ")] != [marker]
+                or any(assignment[k] != projection[k] for k in
+                       ("acceptance_criteria", "required_checks", "run_scoped_check_ids"))):
+            raise ValueError("Judge assignment must bind the exact stage, plan and criteria")
+        verdict = result["verdict_payload"]
+        satisfied = {c["criterion_id"] for c in verdict["criterion_evidence"] if c["status"] == "satisfied"}
+        passed = {c["check_id"] for c in verdict["check_results"] if c["status"] == "passed"}
+        for task in tasks:
+            for criterion, checks in binding["trace"][task].items():
+                if criterion not in satisfied or not checks or not set(checks) <= passed:
+                    raise ValueError(f"Incomplete candidate evidence for {task}")
+        name = f"{self.specs}/{feature}/tasks.md"
+        data = self.path(name).read_bytes()
+        original, events = self.progress(feature, data)
+        if sha(original) != index["source_hashes"][name]:
+            raise ValueError("Concurrent tasks.md edit")
+        done = {t for e in events for t in e["tasks"]}
+        pending = sorted(t for t in tasks if t not in done and not index["items"][t]["checked"])
+        updated = edit_tasks(index, data, pending)
+        event = {"mode": mode, "stage": expected, "chunk": chunk, "plan": binding["sha256"],
+                 "spec": index["spec_sha256"], "tasks": pending, "path": name,
+                 "before": sha(data), "after": sha(updated), "run": run_path,
+                 "candidate": run["candidate"]["candidate_commit"], "judge": acceptance["judge_result_digest"]}
+        if child:
+            event.update(batch=batch, integrated_judge=parent["acceptance"]["judge_result_digest"])
+        return event, updated, self.progress_path(index), events
+
+    def sync_tasks(self, *args, apply=False, authorize=None):
+        from filelock import FileLock
+        event, updated, journal, events = self.task_preview(*args)
+        preview = {**event, "approval": fingerprint(event), "applied": False}
+        if not apply or not event["tasks"]:
+            return preview
+        if (event["mode"] == "manual" or authorize is not None) and authorize != preview["approval"]:
+            raise ValueError("Review the preview and provide --authorize with its approval digest")
+        lock = self.path(f"{self.runtime}/task-sync.lock")
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        with FileLock(str(lock), timeout=5):
+            fresh = Project(self.root)
+            if fresh.task_preview(*args) != (event, updated, journal, events):
+                raise ValueError("Synchronization inputs changed. Preview again")
+            target = self.path(event["path"])
+            previous = journal.read_bytes() if events else None
+            record = json.dumps([*events, {**event, "approval": preview["approval"]}], indent=2).encode() + b"\n"
+            write(journal, record, replace=bool(events))
+            try:
+                write(target, updated, replace=True, expected=event["before"])
+            except (OSError, ValueError):
+                if journal.read_bytes() == record:
+                    if previous is None:
+                        journal.unlink()
+                    else:
+                        write(journal, previous, replace=True)
+                raise
+        return {**preview, "applied": True}
 
     def snapshot(self, feature):
         folder = self.folder(feature)
@@ -164,6 +317,8 @@ class Project:
             if not path.is_file():
                 raise ValueError(f"Missing or invalid Spec Kit file: {name}")
             data = path.read_bytes()
+            if name == f"{base}/tasks.md":
+                data, _ = self.progress(feature, data)
             hashes[name] = sha(data)
             if path.suffix.lower() != ".md":
                 return None
@@ -193,7 +348,7 @@ class Project:
         mapping = self.path(f"{folder}/chunks.yml")
         chunks = chunk_map(read_mapping(mapping) if mapping.exists() else None, feature, items)
         index = {"version": 1, "provider": "speckit", "feature": feature,
-                 "policy_sha256": fingerprint(self.policy),
+                 "policy_sha256": fingerprint({k: v for k, v in self.policy.items() if k != "task_sync"}),
                  "task_source": "tasks.md" if tasks is not None else "derive",
                  "source_hashes": hashes, "items": items, "chunks": chunks, "blockers": blockers}
         index["spec_sha256"] = fingerprint(index)
@@ -236,6 +391,10 @@ class Project:
                   "affected_chunks": sorted(set((old or {}).get("chunks", {})) | set(current["chunks"])) if changed else [],
                   "blockers": current["blockers"]}
         if action == "status":
+            if current["task_source"] == "tasks.md":
+                raw = self.path(f"{self.specs}/{feature}/tasks.md").read_bytes()
+                _, events = self.progress(feature, raw)
+                impact.update(tasks_sha256=sha(raw), synchronized=[t for e in events for t in e["tasks"]])
             return {**impact, "coverage": self.coverage(current)}
         if changed and apply:
             if current["blockers"]:
@@ -401,7 +560,7 @@ class Project:
         return {"stage_sha256": digest, "waves": manifest["waves"], "state": "validated"}
 
 
-def write(path, data, replace=False):
+def write(path, data, replace=False, expected=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     if not replace:
         with path.open("xb") as stream:
@@ -410,6 +569,10 @@ def write(path, data, replace=False):
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as temp:
         temp.write(data)
     try:
+        if expected is not None:
+            if path.is_symlink() or sha(path.read_bytes()) != expected:
+                raise ValueError("Concurrent source modification")
+            os.chmod(temp.name, path.stat().st_mode)
         os.replace(temp.name, path)
     finally:
         Path(temp.name).unlink(missing_ok=True)
@@ -433,10 +596,21 @@ def main():
         check = commands.add_parser(action)
         check.add_argument("stage_id")
         check.add_argument("--expected-sha256", required=action == "resume", type=slug)
+    sync = commands.add_parser("sync-tasks")
+    for arg in ("stage_id", "feature", "chunk", "run"):
+        sync.add_argument(arg)
+    sync.add_argument("--task", required=True, action="append")
+    sync.add_argument("--expected-sha256", required=True)
+    sync.add_argument("--batch")
+    sync.add_argument("--apply", action="store_true")
+    sync.add_argument("--authorize")
     args = parser.parse_args()
     try:
         project = Project(args.root)
-        if args.action == "stage":
+        if args.action == "sync-tasks":
+            result = project.sync_tasks(args.stage_id, args.expected_sha256, args.feature, args.chunk,
+                                        args.run, args.task, args.batch, apply=args.apply, authorize=args.authorize)
+        elif args.action == "stage":
             result = project.stage(args.features, args.stage_id, args.waves, args.apply)
         elif args.action in ("verify", "resume"):
             result = project.verify(args.stage_id, args.expected_sha256)

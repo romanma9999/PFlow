@@ -344,6 +344,7 @@
           "type": "string",
           "minLength": 1
         },
+        "task_sync": {"enum": ["disabled", "manual", "automatic"], "default": "disabled"},
         "task_source": {
           "enum": [
             "auto",

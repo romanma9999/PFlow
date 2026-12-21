@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import yaml
 
@@ -17,6 +18,111 @@ from speckit import Project, CheckFailure, trace_items
 
 
 class SpecKitTests(unittest.TestCase):
+    def test_sync_rejects_concurrent_edit_and_restores_audit(self):
+        import speckit
+        tasks, args = self.accepted_tasks("automatic")
+        before = tasks.read_bytes()
+        original = speckit.write
+
+        def concurrent(path, data, **options):
+            if path == tasks:
+                tasks.write_bytes(before + b"concurrent edit")
+            original(path, data, **options)
+
+        with patch.object(speckit, "write", concurrent), self.assertRaisesRegex(ValueError, "Concurrent"):
+            self.project.sync_tasks(*args, apply=True)
+        self.assertEqual(before + b"concurrent edit", tasks.read_bytes())
+        self.assertFalse(list(self.root.rglob("task-progress-*.json")))
+
+    def accepted_tasks(self, mode="manual", wrong_stage=False):
+        import execution_test_helpers as helpers
+        from execution_runtime import candidate_from_git, file_digest
+        from speckit import shape
+        path = self.root / "pflow.yml"
+        path.write_text(path.read_text() + f"  task_sync: {mode}\n")
+        tasks = self.spec.parent / "tasks.md"
+        tasks.write_bytes(tasks.read_bytes().replace(b"\n", b"\r\n"))
+        self.project = Project(self.root)
+        self.prepare(self.feature)
+        plan = self.root / self.project.folder(self.feature) / f"plan-{self.feature}.md"
+        text = plan.read_text().replace("criterion-001-login", "AC-01").replace("check-001-login", "check-1")
+        text = text.replace("Add optional telemetry label", "Verify login")
+        text = text.replace("Add an optional telemetry label to the existing helper while preserving current behavior.",
+                            "Implement and test sign-in.")
+        text = text.replace("The optional telemetry label is supported without changing current behavior.",
+                            "Sign-in correctly handles valid and invalid credentials without logging passwords.")
+        text = text.replace("Run the focused helper test with and without the optional label.",
+                            "Test correct and incorrect credentials and inspect the logs.")
+        text = text.replace("Add the optional label and run the focused helper test.", "Implement and test login.")
+        text = text.replace("the label or compatibility behavior", "authentication")
+        plan.write_text(text)
+        stage = self.project.stage([self.feature], "sample", apply=True)["stage_sha256"]
+        base, commit = helpers.initialize_git_repo(self.root)
+        candidate = candidate_from_git(self.root, base_commit=base, candidate_commit=commit)
+        original = helpers.judge_assignment
+        projection = shape.assignment_projection(shape.parse_criteria_ledger(text, "login")[0])
+        def assigned(*args, **kwargs):
+            result = original(*args, **kwargs)
+            for name in ("acceptance_criteria", "required_checks", "run_scoped_check_ids"):
+                result[name] = projection[name]
+            digest = "0"*64 if wrong_stage else stage
+            result["instructions"].append(f"PFlow stage {digest} chunk {self.feature} plan {file_digest(plan)}")
+            result["assignment_digest"] = helpers.digest_without_assignment_digest(result)
+            return result
+        with patch.object(helpers, "judge_assignment", assigned):
+            run, run_path = helpers.accepted_run(self.root, candidate, "login")
+        run["execution_kind"] = "plan"
+        helpers.write_document(run_path, run)
+        args = ("sample", stage, self.feature, self.feature, run_path.relative_to(self.root).as_posix(), ["T001"])
+        return tasks, args
+
+    def test_manual_task_sync_and_integrity(self):
+        tasks, args = self.accepted_tasks()
+        before = self.files()
+        preview = self.project.sync_tasks(*args)
+        with self.assertRaises(ValueError):
+            self.project.sync_tasks(*args, apply=True)
+        self.assertEqual(before, self.files())
+        self.project.sync_tasks(*args, apply=True, authorize=preview["approval"])
+        self.assertEqual(tasks.read_bytes(), before[tasks.relative_to(self.root)].replace(b"[ ] T001", b"[x] T001"))
+        self.assertEqual(["T001"], self.project.sync(self.feature, "status")["synchronized"])
+        self.assertFalse(self.project.sync_tasks(*args, apply=True)["applied"])
+        self.project.verify("sample", args[1])
+        tasks.write_bytes(tasks.read_bytes().replace(b"[ ] T002", b"[x] T002"))
+        with self.assertRaises(ValueError):
+            self.project.verify("sample", args[1])
+
+    def test_automatic_sync_and_changed_inputs(self):
+        tasks, args = self.accepted_tasks("automatic")
+        with self.assertRaises(ValueError):
+            self.project.sync_tasks(*args[:-1], ["T001", "T001"], apply=True)
+        with self.assertRaises(ValueError):
+            self.project.sync_tasks(*args[:-1], ["T404"], apply=True)
+        self.project.sync_tasks(*args, apply=True)
+        self.project.sync_tasks(*args[:-1], ["T002"], apply=True)
+        self.project.verify("sample", args[1])
+        self.assertEqual(2, tasks.read_bytes().count(b"[x]"))
+        self.spec.write_text(self.spec.read_text() + "\nA new obligation")
+        with self.assertRaises(ValueError):
+            self.project.verify("sample", args[1])
+
+    def test_reject_unrelated_or_unverified_run(self):
+        tasks, args = self.accepted_tasks("automatic", wrong_stage=True)
+        before = tasks.read_bytes()
+        with self.assertRaisesRegex(ValueError, "Judge assignment"):
+            self.project.sync_tasks(*args, apply=True)
+        path = self.root / args[4]
+        run = json.loads(path.read_bytes())
+        run["outcome"] = "failed"
+        path.write_text(json.dumps(run))
+        with self.assertRaises(ValueError):
+            self.project.sync_tasks(*args, apply=True)
+        self.assertEqual(before, tasks.read_bytes())
+
+    def test_disabled_sync(self):
+        with self.assertRaisesRegex(ValueError, "disabled"):
+            self.project.sync_tasks("sample", "digest", self.feature, self.feature, "missing", ["T001"])
+
     def setUp(self):
         scratch = SKILLS.parents[1] / ".runtime/tmp"
         scratch.mkdir(parents=True, exist_ok=True)

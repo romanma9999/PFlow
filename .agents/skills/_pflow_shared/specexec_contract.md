@@ -71,3 +71,30 @@ Report actual coverage separately from planned coverage. For each item cite
 the candidate, criterion, check, evidence and judge decision. Only the execution
 owners may publish verdicts. Archive readiness is a report and never moves or
 edits Spec Kit artifacts.
+
+## Optional completion sync
+
+Keep Spec Kit sources read-only by default. Only pexecspecs may request
+the sync-tasks operation, only for accepted work and only under shared
+specifications.task_sync authorization. Before execution, pass the immutable
+stage digest, chunk ID and copied plan SHA-256 to each plan orchestrator.
+Include exactly one literal instruction in every applicable judge assignment,
+substituting these three values in `PFlow stage DIGEST chunk CHUNK plan SHA256`.
+Preserve the validator's complete assignment_projection of the criteria ledger.
+
+After verified terminal acceptance, run the following from the project root.
+
+```text
+python -B .agents/skills/_pflow_shared/scripts/speckit.py sync-tasks STAGE FEATURE CHUNK RUN --expected-sha256 DIGEST --task T001
+```
+
+RUN is the canonical project-relative run.json. Repeat --task for verified
+tasks only. For independent waves wait for integrated acceptance and supply
+--batch with the parent run.json. Include the batch ID mapping unchanged.
+Missing, ambiguous or incomplete evidence blocks synchronization. Never
+infer task completion from a checkbox or plan. Never synchronize a preview
+of execution. Review the proposed changes. For manual mode obtain explicit
+user approval of the specific proposal and append --apply --authorize with
+the returned approval digest. Automatic mode permits --apply after the same
+verification. Disabled or absent means never write. Preserve the progress
+journal with tasks.md. Report any sync failure separately from execution.

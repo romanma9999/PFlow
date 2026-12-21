@@ -50,3 +50,7 @@ without writing execution artifacts.
 
 Command Token Invocation: invoke skills through prompt routing, not shell
 commands or local pflow CLI shims.
+
+When shared specifications.task_sync enables completion updates, follow
+Optional completion sync in the SpecExec contract for judge binding before
+dispatch and verified task updates after acceptance. Otherwise skip sync.

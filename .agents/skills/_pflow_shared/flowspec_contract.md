@@ -28,7 +28,7 @@ Load `_pflow_shared/flowspec_role_prelude.md`,
 ## Chunk plan state
 
 Run the shared scripts/speckit.py helper from the project root with Python
-and -B. It reads feature documents only. Commands create, update and stage
+and -B. Read feature inputs without edits except for the separate authorized sync-tasks operation. Commands create, update and stage
 preview by default. Append --apply only under the owning role. Status,
 verify and resume are read-only checks. Never treat structural validation
 as a semantic review or authorization to run.

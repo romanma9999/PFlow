@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-21T11:07:52+00:00",
+  "generated_at_utc": "2026-12-21T11:11:01+00:00",
   "skill_count": 23,
   "skills": [
     {
@@ -95,8 +95,8 @@
       "description": "Execute a staged SpecExec plan wave by wave, delegating each independent multi-child wave through pcreatebatch and pexecbatch.",
       "name": "pexecspecs",
       "path": ".agents/skills/pexecspecs/SKILL.md",
-      "sha256": "f5501c3a02873b45c1944854ca72f8dbae963f94972e6b48b1a2f38a088a08e9",
-      "size_bytes": 2675
+      "sha256": "ce3c44d23ec3b3d63ed7f18af1a9d6bb4145e00994b4eb09f87b01062dbbc6e0",
+      "size_bytes": 2897
     },
     {
       "argument_hint": "[optional finalization request and/or --plan / --save / --exec]",
