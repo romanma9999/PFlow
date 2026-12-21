@@ -96,6 +96,13 @@ change handling and adoption in existing projects.
 
 ## Maintain the framework
 
+Skill scripts import the shared [execution API](.agents/skills/_pflow_shared/scripts/execution_runtime.py).
+Its [runtime package](.agents/skills/_pflow_shared/scripts/pflow_runtime/) ships
+inside the skills tree. Keep each rule in its owning module. For example,
+`evidence.py` validates check records, `verdicts.py` validates judge results
+and `runs.py` validates saved execution state. Import sibling modules directly
+inside the package to keep dependencies one-way.
+
 After changing skill entry points, run the first command below. Run the rest
 from a clean development checkout with the reference defaults, including
 Codex profiles. The regression suite creates temporary Git repositories,

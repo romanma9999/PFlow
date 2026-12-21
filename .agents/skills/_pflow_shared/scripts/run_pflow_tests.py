@@ -37,6 +37,7 @@ TEST_PATHS = {
     "bench_routing": ".agents/skills/_pflow_bench/tests/test_routing_cases.py",
     "bench_static": ".agents/skills/_pflow_bench/tests/test_suite_static.py",
     "speckit": ".agents/skills/_pflow_shared/tests/test_speckit.py",
+    "check_evidence": ".agents/skills/_pflow_shared/tests/test_check_evidence.py",
     "shared_flowspec": ".agents/skills/_pflow_shared/tests/test_flowspec_wave_architecture.py",
     "shared_pain": ".agents/skills/_pflow_shared/tests/test_pain_store_system.py",
     "shared_infrastructure": ".agents/skills/_pflow_shared/tests/test_pflow_test_infrastructure.py",
@@ -162,6 +163,9 @@ SKILL_SCRIPT_IMPACTS = {
 SHARED_SCRIPT_IMPACTS = {
     "speckit.py": {TEST_PATHS["speckit"], TEST_PATHS["shared_flowspec"]},
     "execution_runtime.py": {
+        TEST_PATHS["check_evidence"],
+        TEST_PATHS["pexec"],
+        TEST_PATHS["worktree"],
         TEST_PATHS["bench_controller"],
         TEST_PATHS["shared_pain"],
         TEST_PATHS["shared_rule"],
@@ -502,6 +506,8 @@ def _impact_for_change(path: str, discovered_relative: set[str]) -> tuple[set[st
             return None, f"unmapped shared test support changed: {path}"
         if child.startswith("scripts/"):
             script = child.removeprefix("scripts/")
+            if script.startswith("pflow_runtime/") and script.endswith(".py"):
+                script = "execution_runtime.py"
             impacts = SHARED_SCRIPT_IMPACTS.get(script)
             if impacts is None:
                 return None, f"unmapped shared runtime changed: {path}"

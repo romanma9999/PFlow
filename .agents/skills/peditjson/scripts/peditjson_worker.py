@@ -182,6 +182,7 @@ def _engine_fingerprint(repo_root: Path) -> str:
         repo_root / ".agents/skills/peditjson/pflow_json_registry.json",
         SHARED_SCRIPTS / "execution_runtime.py",
     ]
+    paths.extend(sorted((SHARED_SCRIPTS / "pflow_runtime").glob("*.py")))
     paths.extend(SHARED_SCRIPTS / name for name in ("pflow_config.py", "pflow_project.py"))
     paths.extend(p for p in (repo_root / "pflow.yml", repo_root / "pflow.local.yml") if p.is_file())
     digest = hashlib.sha256()

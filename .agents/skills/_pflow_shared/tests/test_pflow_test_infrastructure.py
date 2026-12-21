@@ -159,6 +159,17 @@ class PflowTestInfrastructureTests(unittest.TestCase):
         for key in ("pexecplan", "pexecbatch", "peditjson_worker", "pstate"):
             self.assertIn(TEST_PATHS[key], relative)
 
+    def test_runtime_modules_select_the_same_consumers_as_the_public_api(self) -> None:
+        discovered = discover_test_files()
+        scripts = ".agents/skills/_pflow_shared/scripts/"
+        api = select_tests_for_changes([scripts + "execution_runtime.py"], discovered)
+        module = select_tests_for_changes([scripts + "pflow_runtime/evidence.py"], discovered)
+        self.assertFalse(module.full_suite)
+        self.assertEqual(api.paths, module.paths)
+        selected = {relative_path(path) for path in module.paths}
+        for key in ("check_evidence", "pexec", "worktree"):
+            self.assertIn(TEST_PATHS[key], selected)
+
     def test_pexec_documents_and_runtime_select_direct_mode_consumers(self) -> None:
         discovered = discover_test_files()
         document = select_tests_for_changes([".agents/skills/pexec/SKILL.md"], discovered)

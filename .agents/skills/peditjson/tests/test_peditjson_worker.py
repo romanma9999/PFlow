@@ -34,6 +34,7 @@ from execution_test_helpers import (  # noqa: E402
 from peditjson_worker import (  # noqa: E402
     PeditjsonError,
     PeditjsonWorker,
+    _engine_fingerprint,
     validate_python_runtime,
     validate_scope,
 )
@@ -82,6 +83,20 @@ class ResidentWorkerTests(unittest.TestCase):
         self.processes: list[subprocess.Popen[str]] = []
         self.cleanup_paths: list[Path] = []
         self.isolated_roots: list[Path] = []
+
+    def test_runtime_module_changes_invalidate_the_worker(self) -> None:
+        scripts = ISOLATED_REPO_ROOT / uuid.uuid4().hex
+        self.cleanup_paths.append(scripts)
+        package = scripts / "pflow_runtime"
+        package.mkdir(parents=True)
+        for name in ("execution_runtime.py", "pflow_config.py", "pflow_project.py"):
+            (scripts / name).touch()
+        module = package / "evidence.py"
+        module.touch()
+        with mock.patch("peditjson_worker.SHARED_SCRIPTS", scripts):
+            before = _engine_fingerprint(REPO_ROOT)
+            module.write_text("# changed validation rules", encoding="utf-8")
+            self.assertNotEqual(before, _engine_fingerprint(REPO_ROOT))
 
     def tearDown(self) -> None:
         for process in self.processes:
