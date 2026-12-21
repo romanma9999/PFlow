@@ -20,13 +20,26 @@ for path in (PSTATE_SCRIPTS, SHARED_SCRIPTS, SHARED_TESTS):
 
 from execution_runtime import repository_identity  # noqa: E402
 from execution_test_helpers import git, initialize_git_repo, remove_test_path  # noqa: E402
-from state_semantics import resume_point_state, summarize_state, validate_state_document  # noqa: E402
+from state_semantics import history, resume_point_state, summarize_state, validate_state_document  # noqa: E402
 
 
 TEST_ROOT = REPO_ROOT / ".runtime/tmp/pstate-current-tests"
 
 
 class StateSemanticsTests(unittest.TestCase):
+    def test_read_only_history_filters(self):
+        state = self.execution_state()
+        path = self.test_dir / state["run_folder"] / "run.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(state))
+        original = path.read_bytes()
+        self.assertEqual("running", history(self.test_dir, "active")[0]["outcome"])
+        self.assertEqual([], history(self.test_dir, "blocked"))
+        self.assertEqual("working", history(self.test_dir, "last")[0]["phase"])
+        self.assertEqual(original, path.read_bytes())
+        path.write_text("{}")
+        self.assertEqual("invalid", history(self.test_dir, "blocked")[0]["outcome"])
+
     def setUp(self) -> None:
         self.test_dir = TEST_ROOT / uuid.uuid4().hex
         self.test_dir.mkdir(parents=True)

@@ -66,6 +66,7 @@ GENERIC_SKILL_DOCUMENT_TESTS = {
 }
 
 KNOWN_PFLOW_SKILLS = {
+    "pflow",
     "pbench",
     "pclarify",
     "pcreate",

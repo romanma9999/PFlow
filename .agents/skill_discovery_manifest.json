@@ -1,6 +1,6 @@
 {
-  "generated_at_utc": "2026-12-20T22:30:29+00:00",
-  "skill_count": 22,
+  "generated_at_utc": "2026-12-21T11:07:06+00:00",
+  "skill_count": 23,
   "skills": [
     {
       "argument_hint": "[file request]",
@@ -107,6 +107,14 @@
       "size_bytes": 5379
     },
     {
+      "argument_hint": "<task> | doctor [--json] | status | resume [run.json] | configure <preferences>",
+      "description": "Route a task, review, setup, diagnostic, status or recovery request to existing PFlow skills.",
+      "name": "pflow",
+      "path": ".agents/skills/pflow/SKILL.md",
+      "sha256": "805199ca597681adff2646ceec17ac63303a2d9b455bfcee4bbc0eb83ce0d87a",
+      "size_bytes": 1955
+    },
+    {
       "argument_hint": "[--update | --validate | --show-config | --dry-run] [--local-copilot] [configuration request]",
       "description": "Inspect, initialize or validate PFlow settings, host integrations and optional Spec Kit feature discovery.",
       "name": "pinitrepo",
@@ -155,12 +163,12 @@
       "size_bytes": 10540
     },
     {
-      "argument_hint": "validate|summarize|resume-point <run.json> | specs <feature-id>",
+      "argument_hint": "active|blocked|last|history | validate|summarize|resume-point <run.json> | specs <feature-id>",
       "description": "Inspect cohesive or batch runs and report Spec Kit feature freshness and planned coverage without writing state.",
       "name": "pstate",
       "path": ".agents/skills/pstate/SKILL.md",
-      "sha256": "c2305c633ef0b8e56c32bf76c0dd00c9b5ac4d71c9d8ed3e75c385c4e18b78f9",
-      "size_bytes": 1689
+      "sha256": "17e5c92a81fdb0c15d9e134fd6e611505be473527eb0ae0288905f0cb64ba6b2",
+      "size_bytes": 2166
     },
     {
       "argument_hint": "<feature-id-or-folder> [--dry-run | --apply]",

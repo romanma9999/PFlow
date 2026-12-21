@@ -198,15 +198,71 @@ def _projection_envelope(path: Path, document: dict[str, Any], projection: dict[
     }
 
 
+VIEWS = ("overview", "active", "blocked", "last", "history")
+
+
+def history(root, view, prompts=None):
+    """Read only the canonical run layout, never scan implementation worktrees."""
+    from pflow_project import PATHS
+
+    records = []
+    for path in (root / (prompts or PATHS["prompts"])).glob("*/runs/*/run.json"):
+        name = path.relative_to(root).as_posix()
+        try:
+            if any(p.is_symlink() for p in (path, *path.parents) if p != root and root in p.parents):
+                raise StateSemanticsError("Symlink in run path")
+            before = hashlib.sha256(path.read_bytes()).hexdigest()
+            state = read_json(path)
+            kind = validate_state_document(state, repo_root=root)
+            if state["run_folder"] + "/run.json" != name or before != hashlib.sha256(path.read_bytes()).hexdigest():
+                raise StateSemanticsError("Moved or changing run. Recheck the original state.")
+            owner = "pexecbatch" if kind == "batch_run" else "pexecplan"
+            resume = resume_point_state(state)
+            active = state["active_dispatch"]
+            row = {"path": name, "sha256": before, "updated_at": state["updated_at"],
+                   "phase": state["phase"], "outcome": state["outcome"], "cleanup": state["cleanup"],
+                   "blocker": state["blocker"], "role": active.get("role") if active else None,
+                   "next_action": resume["action"], "verification": "accepted" if state["outcome"] == "accepted"
+                   else "unconfirmed", "next_command": f"pstate summarize {name}"}
+            if resume["action"] != "none" and not row["blocker"]:
+                row["next_command"] = f"{owner} resume {name}"
+            if kind == "batch_run":
+                row["children"] = {c["child_id"]: c["outcome"] for c in state["children"]}
+            elif state.get("lifecycle") and state["lifecycle"].get("verdict"):
+                row["verification"] = state["lifecycle"]["verdict"]["decision"]
+        except (ExecutionValidationError, StateSemanticsError, ValueError, OSError) as exc:
+            row = {"path": name, "outcome": "invalid", "blocker": str(exc),
+                   "next_command": f"pstate validate {name}"}
+        blocked = row["outcome"] in ("invalid", "blocked", "failed") or row["blocker"] is not None
+        if view == "active" and row["outcome"] != "running" or view == "blocked" and not blocked:
+            continue
+        records.append(row)
+    records.sort(key=lambda r: (parse_timestamp(r["updated_at"]) if "updated_at" in r else
+                               datetime.min.replace(tzinfo=timezone.utc), r["path"]), reverse=True)
+    if view == "last":
+        records = records[:1]
+    if view == "overview":
+        records = [r for r in records if r["outcome"] != "accepted" or r["cleanup"] != "complete"] or records[:1]
+    return records
+
+
 def main(argv: Any = None) -> int:
     parser = argparse.ArgumentParser(description="Read-only current execution-state projection")
-    parser.add_argument("command", choices=["validate", "summarize", "resume-point"])
-    parser.add_argument("state")
+    parser.add_argument("command", nargs="?", default="overview", choices=["validate", "summarize", "resume-point", *VIEWS])
+    parser.add_argument("state", nargs="?")
     parser.add_argument("--repo-root", default=".")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
         root = repository_root(Path(args.repo_root))
+        if args.command in VIEWS:
+            if args.state:
+                parser.error("A state path is only valid for single-run commands")
+            records = history(root, args.command)
+            print(json.dumps(records, indent=None if args.json else 2))
+            return int(any(row["outcome"] == "invalid" for row in records))
+        if not args.state:
+            parser.error("Supply the run.json path")
         path = _resolve_state_path(args.state, root)
         document = read_json(path)
         kind = validate_state_document(document, repo_root=root)
