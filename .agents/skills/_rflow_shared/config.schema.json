@@ -197,6 +197,16 @@
         }
       }
     },
+    "library": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {"enum": ["pure", "managed"]},
+        "provider": {"type": "string", "minLength": 1},
+        "engineering": {"type": "boolean"}
+      }
+    },
     "specifications": {
       "type": "object",
       "additionalProperties": false,

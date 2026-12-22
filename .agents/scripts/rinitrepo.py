@@ -110,7 +110,7 @@ def setup(root, settings, project, info, patch, *, native=True):
     guide = ("Read the invoked .agents/skills/<name>/SKILL.md and its applicable contracts. "
              "Use .agents/skills/_rflow_shared/portable.md for settings and capability checks.")
     if settings["features"]["specifications"]:
-        guide += "\nUse Spec Kit feature documents as read-only sources. Follow the FlowSpec contract for staging."
+        guide += "\nUse the shared Spec Kit library through the RFlow library contract. Follow the FlowSpec contract for staging."
     update(instruction, managed(old(instruction), guide, "<!-- {} -->"))
     if not native:
         return changes
@@ -176,7 +176,7 @@ def run(args):
     if args.local_copilot and (args.patch or not (args.dry_run or args.update or args.validate)):
         raise ValueError("Use --local-copilot with --dry-run, --update or --validate and no shared patch")
     if not project and preview and not args.local_copilot:
-        project = {"version": 2 if selecting or args.command == "init" else 1, "features": {"specifications": info["spec_metadata"], "benchmarks": False},
+        project = {"version": 2 if selecting or args.command == "init" else 1, "features": {"benchmarks": False},
                    "paths": {"lessons": ".runtime/rflow/lessons"}}
         if info["rules"]:
             project["rules"] = info["rules"]
@@ -225,7 +225,7 @@ def run(args):
         sources.append("--patch")
     report = {"configuration_sources": sources, "environment": config["environment"]["platform"],
               "python": python_path(root, config=config), "discovery": info,
-              "execution": decision, "features": config["features"]}
+              "execution": decision, "features": config["features"], "library": config["library"]}
     if fallback:
         report["notice"] = "Some Codex efforts are unavailable. All roles will inherit effort from the client."
     if config["features"]["specifications"]:

@@ -27,7 +27,7 @@ DEFAULTS = {
     "execution": {"level": "auto", "max_concurrency": 4, "max_repairs": 2, "allow_fallback": True},
     "paths": {"prompts": "prompts", "runtime": ".runtime", "specs": "specs",
               "reports": "reports", "lessons": ".agents/skills/_rflow_env"},
-    "features": {"specifications": True, "benchmarks": True, "lessons_learned": True},
+    "features": {"specifications": False, "benchmarks": True, "lessons_learned": True},
     "verification": {"strategy": "proportional", "independent_review": "preferred", "commands": {}},
     "rules": [],
 }
@@ -145,7 +145,32 @@ def enforce(project, effective):
 
 
 def specification_settings(config):
+    if not config["features"]["specifications"]:
+        return {}
     return {**SPEC_DEFAULTS, "root": config["paths"]["specs"], **config.get("specifications", {})}
+
+
+def library_policy(project):
+    """Read the repository decision independently of checkout and host defaults."""
+    policy = project.get("library")
+    enabled = project.get("features", {}).get("specifications")
+    legacy = project.get("specifications")
+    if policy is None:
+        if legacy is not None:
+            policy = {"mode": "managed", "provider": legacy.get("provider", "speckit")}
+        elif enabled:
+            raise ValueError("Ambiguous legacy flag. Declare library.mode and provider in shared rflow.yml")
+        else:
+            policy = {"mode": "pure"}
+    managed = policy["mode"] == "managed"
+    if enabled is not None and managed != enabled:
+        raise ValueError("Conflicting library.mode and features.specifications")
+    if managed:
+        if policy.get("provider") != "speckit":
+            raise ValueError("Missing or unsupported managed library.provider")
+    elif "provider" in policy or legacy is not None:
+        raise ValueError("Pure library cannot select a provider or specifications settings")
+    return policy
 
 
 def resolve(root=ROOT, *, project=None, local=None, overrides=None):
@@ -158,6 +183,9 @@ def resolve(root=ROOT, *, project=None, local=None, overrides=None):
     for source, layer in provided:
         if layer is not None and layer != {}:
             validate(layer, source)
+    for layer in (local, overrides or {}):
+        if "library" in layer or "specifications" in layer or "specifications" in layer.get("features", {}):
+            raise ValueError("Keep library policy and specification sources in shared rflow.yml")
     if "paths" in local or (overrides and "paths" in overrides):
         raise ValueError("Keep shared artifact paths in rflow.yml")
     if any({"configuration", "active"}.intersection(layer) for layer in (project, overrides or {})):
@@ -172,9 +200,9 @@ def resolve(root=ROOT, *, project=None, local=None, overrides=None):
     if "configuration" in local:
         from rflow_catalog import activate
         activate(root, data, local)
+    data["library"] = library_policy(project)
+    data["features"] = {**data["features"], "specifications": data["library"]["mode"] == "managed"}
     enforce(project, data)
-    if "specifications" in local or "specifications" in (overrides or {}):
-        raise ValueError("Keep specification sources in shared rflow.yml")
     if "specifications" in project:
         specs = data["specifications"] = specification_settings(data)
         if "specs" in project.get("paths", {}) and specs["root"] != data["paths"]["specs"]:

@@ -357,14 +357,17 @@ assert "reasoning_effort" not in params
         subprocess.run([sys.executable, "-B", "-c", code], cwd=self.repo, check=True)
 
     def test_shared_policy_and_personal_selection_are_independent(self):
-        self.write("rflow.yml", "version: 2\nfeatures: {specifications: true}\n")
+        self.write("rflow.yml", "version: 2\nlibrary: {mode: managed, provider: speckit}\n")
         self.write("rflow.local.yml", "version: 1\nfeatures: {specifications: false}\n")
+        with self.assertRaisesRegex(ValueError, "shared"):
+            resolve(self.repo)
+        (self.repo / "rflow.local.yml").unlink()
         self.setup_command("init")
         shared = {name: (self.repo / name).read_bytes() for name in ("AGENTS.md", ".gitignore", "rflow.yml")}
         self.assertIn(b"Spec Kit", shared["AGENTS.md"])
         for name in ("copilot-desktop", "codex", "generic"):
             self.setup_command("use", name)
-            self.assertFalse(resolve(self.repo)["features"]["specifications"])
+            self.assertTrue(resolve(self.repo)["features"]["specifications"])
             for path, body in shared.items():
                 self.assertEqual(body, (self.repo / path).read_bytes())
 
@@ -545,7 +548,7 @@ model_ids: {codex-openai: {openai: my-model}}
         self.write("specs/001-login/spec.md", "# Account login")
         self.setup_command("--update", "--patch", '{"verification":{"commands":{"unit":["test","--fast"]}}}')
         config = resolve(self.repo)
-        self.assertTrue(config["features"]["specifications"])
+        self.assertFalse(config["features"]["specifications"])
         self.assertFalse(config["features"]["benchmarks"])
         self.assertEqual(["test", "--fast"], config["verification"]["commands"]["unit"])
         self.assertEqual("existing: keep", (self.repo / "rflow-specs.yml").read_text())
