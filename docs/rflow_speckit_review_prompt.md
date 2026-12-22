@@ -65,6 +65,12 @@ Compare two separate repositories, one in each mode, using the same requests. Fo
 | Interrupted work or changed documents | Compare a checkbox edit, a substantive requirement change and a stale execution stage. Preserve historical evidence. |
 | Migrate an established repository | Walk through the required migration runbook. Verify that exactly one mode governs each revision and that a provider outage cannot reactivate pure RFlow. |
 
+## Required equipment documentation use case
+
+Read the [coffee machine review guide](use-cases/coffee-machine/README.md) and [complete evaluator source](use-cases/coffee-machine/Coffee_Machine_Benchmark_Requirements.md) at the same PFlow revision as these instructions. Evaluate whether both modes can create and maintain the multidisciplinary equipment documents required by §6. Include the document map, IF-04 and V-09 excerpts, staged change records and migration checks described in the guide. Use the original requirements as authoritative. Identify gaps in native support and the smallest changes needed to close them.
+
+This is an architecture walkthrough. Do not run a scored benchmark, disclose future change packets to participants or claim implementation or physical verification.
+
 ## Deliver a decision I can act on
 
 Save a Markdown report named `rflow_speckit_integration_review.md` and give me a concise recommendation in chat. Include the following.
@@ -75,6 +81,7 @@ Save a Markdown report named `rflow_speckit_integration_review.md` and give me a
 4. A phased implementation plan with affected PFlow files, rough effort, compatibility risks, tests, acceptance criteria and rollback. Prioritize the smallest reversible experiment that could disprove the recommendation. Include a regression test for pure RFlow with Spec Kit entirely absent.
 5. The migration runbook with before-and-after examples, validation criteria and recovery tests.
 6. The minimal abstraction contract, a Spec Kit mapping, a contrasting provider example and a test that would expose unwanted coupling.
-7. Outstanding decisions that genuinely need my input. Give a recommended default and its trade-offs for each.
+7. An equipment documentation walkthrough for both modes, including a capability verdict and any gaps that would prevent faithful use of the coffee machine benchmark.
+8. Outstanding decisions that genuinely need my input. Give a recommended default and its trade-offs for each.
 
 End the review with one recommended architecture and first experiment. Do not begin implementation.
