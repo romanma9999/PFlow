@@ -8,6 +8,11 @@ argument-hint: "[optional notes] [--single] [--dry-run] [--exec] [--plan-group <
 
 For a feature or change without carried discovery, apply `_rflow_shared/spec_contract.md`. In managed mode follow `_rflow_shared/library_contract.md` without changing the selected route.
 
+For pending managed product changes, dry runs remain read-only. Before
+implementation planning or dispatch, return to the finalization owner for
+`_rflow_shared/native_specification.md` and a refreshed finalized projection
+bound to approved sources. Never author specifications inside planning.
+
 Apply `_rflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below.
 
 `rplan` is the sole implementation-routing and decomposition owner. It always

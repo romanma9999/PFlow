@@ -66,13 +66,10 @@ manually. This option never enables a provider or a retirement registry.
 
 ### Managed library
 
-Follow `_rflow_shared/library_contract.md` for discovery, identities,
-retirements and change format. Preserve the pre-change `inspect` receipt
-outside tracked sources. Use the configured helper on a clean tracked base.
-Prepare the request in ignored scratch space, run `propose REQUEST.yml`,
-resolve missing reviews and blockers and show the final digest with the
-preview. Never downgrade on a missing capability or rerun creation over a
-live feature.
+Use `_rflow_shared/library_contract.md` for discovery and trace, then
+`_rflow_shared/native_specification.md` for the mandatory native handoff.
+Return here for the approval, Git and reconciliation gates. Keep one
+review of the exact native output. Never recreate it from edit instructions.
 
 ### Git candidate for either helper route
 

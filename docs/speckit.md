@@ -1,9 +1,10 @@
 # Using Spec Kit with RFlow
 
-Spec Kit owns the project constitution, desired behavior and technical
-decisions. RFlow reads the feature and owns execution planning, checks,
-implementation and recovery. Neither a Spec Kit extension nor a provider
-plugin is required. RFlow never launches the Spec Kit implementation workflow.
+RFlow resolves the draft and hands it with settled answers to the
+[installed native skills](library.md#native-authoring-setup). Spec Kit
+creates or amends the formal specification and performs quality checks.
+RFlow reviews and publishes approved sources, then owns planning, execution,
+verification and recovery. Do not launch Spec Kit implementation.
 
 Start with the [managed library guide](library.md). For normal work use the
 usual RFlow prompts. The specialist path below is for explicit staged work.
@@ -31,8 +32,8 @@ for the same work to avoid starting a second implementation.
    if you want Spec Kit authoring tools. Start from a clean branch. Review
    any changes to host settings, skills, profiles and instructions before
    keeping them. Skip installation when consuming an existing feature.
-2. Establish the constitution from actual project rules. Use Spec Kit's
-   template for new work. For an existing feature review a targeted amendment.
+2. Establish the constitution from actual project rules. Use the pinned
+   specify and clarify skills for new work. For an existing feature review a targeted amendment.
    Preserve decisions from RFlow. Add design and analysis where useful.
 3. Declare `library: {mode: managed, provider: speckit}` in shared
    `rflow.yml`. Detection does not enable this integration. For custom roots merge

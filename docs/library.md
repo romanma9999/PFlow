@@ -88,7 +88,7 @@ options. Plain finalization remains prompt-only.
 
 - **Pure** uses the host's ordinary Markdown edits after review. No ID scheme
   or provider is required. Optionally, on a clean Git base with Markdown edits
-  under the configured root, use the worked request format below with
+  under the configured root, use owner, reason and edits (path, unique old text and new text, omitting old only for creation) with
   `propose REQUEST.yml --pure`, then after approval repeat it with
   `--approve DIGEST`. The same isolated Git candidate and publication checks
   apply. Assess dependency and identity impact manually. The helper cannot
@@ -155,10 +155,55 @@ replacement under `retire`, keyed by the old qualified ID. Keep
 hashes but does not renumber requirements. For stable native scenarios append
 `[scenario:alarm-trip]` to a Given line. Old ordinal aliases remain supported.
 
+## Native authoring setup
+
+The supported authoring profile is [GitHub Spec Kit v1.5.1](https://github.com/github/spec-kit/tree/v1.5.1)
+at `76b80b5f439b7413978c2b28c752a09f92918b3e`. Use a trusted separate
+installation. With uv, from outside the project in an empty parent directory:
+
+```sh
+uvx --from git+https://github.com/github/spec-kit.git@76b80b5f439b7413978c2b28c752a09f92918b3e specify init kit --integration codex --integration-options="--skills" --script py --ignore-agent-tools --non-interactive
+```
+
+Pass its absolute path as KIT_ROOT when asking RFlow to update a feature.
+The host must be able to run the complete generated skills. No CLI is needed
+after bootstrap. Keep the runtime directory ignored and the base clean.
+Use the project's reviewed constitution. Do not copy a blank kit's example
+constitution into the product. This profile pins the generated skill, script
+and template bytes and stages a single feature. Custom hooks, presets and
+overrides require their own review. Never silently omit applicable layers.
+Existing imports, approved-source execution and pure mode need no kit.
+
+| Responsibility | Owner |
+| --- | --- |
+| Draft, explicit answers, material unresolved questions | RFlow task definition and product owner |
+| Formal creation or amendment and native requirements quality checklist | Upstream speckit-specify in isolation |
+| Coverage review, accepted answers, incremental edits and checklist reassessment | Upstream speckit-clarify |
+| Stable IDs and auditable planned or executable test links | Deterministic library checks plus owner review of meaning |
+| Exact approval, Git publication and reconciliation | RFlow orchestration |
+| Planning, implementation, verification and recovery | Existing RFlow roles |
+
+The middle step formerly used text replacements supplied to the library.
+Native review accepts finished documents, with no replacement strings. Upstream
+specify initializes the selected file from the composed template. Run it only
+inside the new stage, even for amendments. Its numeric examples do not reserve
+identities across updates. Preserve existing numbers and allocate new ones with
+next-id, including after retirement. The check rejects gaps in new native
+sequences and undeclared amendments. Semantic equivalence of rewritten prose
+still needs review. Link actual obligations to a test case or planned case
+using Test lines. Locators prove presence only. An unchanged source does
+not require another native authoring pass. Native analyze needs a plan and
+tasks, so it is outside specification-only publication.
+
 ## Worked managed lifecycle
 
 1. **Create.** Agree the threshold, units, timing origin, error paths and test
-   conditions. In `specs/001-alarm/spec.md` use ordinary native lines.
+   conditions. Send `rcreate Specify the temperature alarm as feature 001-alarm`,
+   clarify the limit and deadline, then `rfinalize --spec`. The agent runs
+   `library.py native-stage 001-alarm --kit KIT_ROOT`, enters the returned
+   stage and executes both installed skills with the resolved definition.
+   The [handoff](../.agents/skills/_rflow_shared/native_specification.md)
+   defines the required evidence. Example lines from a resulting spec:
 
    ```text
    - FR-001: Signal an alarm above 8 °C.
@@ -177,20 +222,20 @@ hashes but does not renumber requirements. For stable native scenarios append
    ```yaml
    owner: Product lead
    reason: Earlier warning for refrigerated cargo
-   edits:
-     - path: specs/001-alarm/spec.md
-       old: within 5 s
-       new: within 3 s
+   amend: [001-alarm/SC-001]
    reviews:
      specs/002-gateway/spec.md: Queue budget reviewed. Rerun latency and reconnect cases.
      specs/003-mobile/spec.md: No protocol delta. Check oldest supported client at 3 s.
    ```
 
-   Use exact unique text including whitespace. Omit old only for a new file.
-   Several edits are applied in memory in listed order. Preview on a clean
-   tracked base with `propose REQUEST.yml`. Read the exact diff, IDs and
-   missing reviews. After recorded owner approval use
-   `propose REQUEST.yml --approve DIGEST`. Approval creates a candidate commit
+   Give the changed limit and unchanged rules to the same two skills in a
+   fresh stage. The request holds decisions only. For creation omit amend.
+   At the project root preview with `native-review STAGE REQUEST.yml` using
+   the returned repo-relative stage. Inspect the exact diff, missing reviews,
+   checklist, links and IDs. For reviewed discovery or trace companions,
+   supply their exact relative Markdown paths in companions. On recorded
+   approval repeat the preview and use
+   `native-review STAGE REQUEST.yml --approve DIGEST`. Approval creates a candidate commit
    via a temporary Git index. It changes no branch, worktree or live index.
    Record its SHA promptly. Inspect it with `git show CANDIDATE`. Publish
    through a reviewed branch or an authorized `git merge --ff-only CANDIDATE`
@@ -305,11 +350,7 @@ heuristics, not measured model capacities or authority to run in parallel.
 Review dependencies and shared resources before adopting any draft chunks.
 Keep the same tests and requirement IDs on every profile.
 
-The pinned upstream Python template resolver for Spec Kit v1.5.1 is available
-through `template` on a trusted installation using Python scripts. It checks
-the resolver and common helper fingerprints. Review the rest of the installed
-stack too. File consumption and targeted edits use the bundled adapter. No
-upstream CLI or model is needed for those operations. Native analysis needs
-a compatible host and complete spec, plan and tasks. No upstream execution
-workflow is started. A different provider needs a reviewed adapter and data
-conversion before a repository-wide switch.
+The legacy template helper remains for resolver diagnostics. The old
+`propose` API remains compatible with existing change requests and pure Git
+review. Neither runs a native skill. Use the native handoff for all new
+managed authoring. No upstream implementation workflow is started.

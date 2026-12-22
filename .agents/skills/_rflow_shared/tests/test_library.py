@@ -234,6 +234,81 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
     def test_managed_git_publication(self):
         self.exercise_publication(True)
 
+    def test_native_requires_pinned_kit_and_managed_mode(self):
+        self.put(".gitignore", "/.runtime/\n")
+        self.commit()
+        self.assertIn("managed mode", self.helper("native-stage", "alarm", status=2))
+        self.put("rflow.yml", MANAGED)
+        self.commit()
+        self.assertIn("pinned Spec Kit", self.helper("native-stage", "alarm", status=2))
+        self.assertIn("feature folder", self.helper("native-stage", "../alarm", status=2))
+        self.assertFalse((self.root / ".runtime").exists())
+
+    def test_native_review_preserves_bytes_and_rejects_drift(self):
+        # Mechanical transport fixture. Actual upstream skills run separately.
+        from unittest.mock import patch
+        import native_spec
+        self.put(".gitignore", "/.runtime/\n")
+        self.put("rflow.yml", MANAGED)
+        self.commit()
+        name = "specs/alarm/spec.md"
+        source = ("# Alarm\n- **FR-001**: Signal above 8 C\n- **SC-001**: Within 5 s\n"
+                  "Test: T-01 | specs/alarm/spec.md::Planned case | alarm/FR-001, alarm/SC-001\n"
+                  "Planned case: 9 C triggers an alarm\n")
+        req = {"owner": "Product", "reason": "Alarm"}
+        with patch.object(native_spec, "ASSETS", {}):
+            def start():
+                info = native_spec.stage(Library(self.root), "alarm", None)
+                folder = info["stage"]
+                self.put(folder + "/.specify/feature.json", '{"feature_directory":"specs/alarm"}')
+                self.put(folder + "/specs/alarm/checklists/requirements.md", "- [x] Reviewed")
+                return folder
+
+            def review(digest=None):
+                return prepare(Library(self.root), req, "native-review", digest, stage_name=folder)
+
+            folder = start()
+            target = self.put(folder + "/" + name, source)
+            self.put(folder + "/ignored.py", "ignored")
+            preview = review()
+            self.assertFalse(preview["blockers"])
+            self.assertFalse((self.root / name).exists())
+            self.assertFalse(self.git("status", "--porcelain"))
+            target.write_text(source.replace("Planned case:", "Lost:"))
+            self.assertIn("missing test selector", str(review()["blockers"]))
+            with self.assertRaisesRegex(ValueError, "Stale"):
+                review(preview["digest"])
+            target.write_text(source)
+            req["companions"] = ["../escape.md"]
+            with self.assertRaisesRegex(ValueError, "Unsafe"):
+                review()
+            del req["companions"]
+            result = review(preview["digest"])
+            self.assertFalse((self.root / name).exists())
+            self.git("merge", "--ff-only", result["candidate"])
+            self.assertEqual(source.encode(), (self.root / name).read_bytes())
+            self.assertFalse((self.root / "ignored.py").exists())
+            with self.assertRaisesRegex(ValueError, "Stale native"):
+                review(preview["digest"])
+            folder = start()
+            target = self.root / folder / name
+            self.assertEqual(source, target.read_text())
+            target.write_text(source.replace("5 s", "3 s"))
+            with self.assertRaisesRegex(ValueError, "exact amended IDs"):
+                review()
+            req["amend"] = ["alarm/SC-001"]
+            amendment = review()
+            self.assertEqual(["alarm/SC-001"], amendment["identities"]["changed"])
+            target.write_text(source.replace("5 s", "2 s"))
+            with self.assertRaisesRegex(ValueError, "Stale"):
+                review(amendment["digest"])
+            target.write_text(source.replace("5 s", "3 s") + "- FR-003: Extra\n")
+            with self.assertRaisesRegex(ValueError, "FR-002"):
+                review()
+            target.write_text(source.replace("5 s", "3 s") + "[NEEDS CLARIFICATION: scope]\n")
+            self.assertTrue(review()["blockers"])
+            self.assertEqual(source, (self.root / name).read_text())
+
     def test_policy_and_model_profiles(self):
         self.put("rflow.yml", MANAGED)
         for bad in ({"library": {"mode": "pure"}}, {"features": {"specifications": False}}):

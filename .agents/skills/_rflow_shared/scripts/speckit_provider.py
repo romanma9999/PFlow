@@ -22,12 +22,14 @@ def template(root):
     if not script.is_file():
         raise ValueError("Spec Kit Python template resolver unavailable. Restore the pinned installation.")
     # Pinned upstream v1.5.1. Refuse an unreviewed resolver upgrade.
-    for filename, digest in (
-        ("resolve_template.py", "10b8ca3ca5ce2f668454e0ad19b1fe38e7f3303f3b9192f3b7345292de56fe0a"),
-        ("common.py", "8ba3c90ac3afacb43a603fc48e493de0636f518b19058790e151c45c632659d1"),
-    ):
-        source = contained(root, ".specify/scripts/python/" + filename)
-        if sha(source.read_bytes().replace(b"\r\n", b"\n")) != digest:
+    from native_spec import ASSETS
+    for filename in ("resolve_template.py", "common.py"):
+        name = ".specify/scripts/python/" + filename
+        allowed = {ASSETS[name]}
+        if filename == "common.py":
+            # The unrendered source spells the invocation prefix differently.
+            allowed.add("8ba3c90ac3afacb43a603fc48e493de0636f518b19058790e151c45c632659d1")
+        if sha(contained(root, name).read_bytes().replace(b"\r\n", b"\n")) not in allowed:
             raise ValueError("Unsupported template resolver. Restore Spec Kit v1.5.1")
     result = subprocess.run([sys.executable, "-I", "-B", str(script), "spec-template", "--json"],
                             cwd=root, capture_output=True, text=True, timeout=30, check=True)

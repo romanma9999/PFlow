@@ -259,8 +259,13 @@ def main():
     actions.add_parser("check").add_argument("revision")
     packets = actions.add_parser("packets")
     packets.add_argument("--feature")
-    for action in ("propose", "migrate"):
+    native = actions.add_parser("native-stage", help="Prepare a private workspace for upstream skills")
+    native.add_argument("feature")
+    native.add_argument("--kit", type=Path, help="Pinned Spec Kit installation, default project root")
+    for action in ("propose", "migrate", "native-review"):
         command = actions.add_parser(action)
+        if action == "native-review":
+            command.add_argument("stage")
         command.add_argument("request", type=Path)
         command.add_argument("--approve")
         if action == "propose":
@@ -313,10 +318,13 @@ def main():
                 from speckit import Project
                 items = Project(library.root).snapshot(args.feature, library)["items"]
             result = {**library.packets(items, args.feature), "revision": result["revision"], "blockers": result["blockers"]}
-        elif args.action in ("propose", "migrate"):
+        elif args.action == "native-stage":
+            from native_spec import stage
+            result = stage(library, args.feature, args.kit)
+        elif args.action in ("propose", "migrate", "native-review"):
             from library_change import prepare
             result = prepare(library, read_mapping(args.request), args.action, args.approve,
-                             pure=getattr(args, "pure", False))
+                             pure=getattr(args, "pure", False), stage_name=getattr(args, "stage", None))
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return int(bool(result.get("blockers")))
     except (ValueError, OSError, KeyError, TypeError, ImportError, subprocess.SubprocessError) as exc:

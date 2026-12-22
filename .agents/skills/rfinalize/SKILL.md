@@ -65,6 +65,12 @@ intent. For a defect under unchanged intent carry the repair boundary from
 `_rflow_shared/spec_contract.md`. Block a claimed fix that contradicts the
 governing source before saving or dispatching it.
 
+For a managed change requiring formal authoring, keep plain finalization,
+save and planning prompt-only with publication marked pending. On explicit
+`--exec` after draft QA and before the save, perform the native handoff in
+`_rflow_shared/native_specification.md`. Resume final QA only on approved
+current sources. Never repeat native authoring for an unchanged rule.
+
 ### Authoritative task projection
 
 For every prompt intended for `rplan` or `rexec`, emit the one normalized

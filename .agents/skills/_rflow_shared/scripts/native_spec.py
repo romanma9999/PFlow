@@ -1,0 +1,123 @@
+"""Isolate pinned upstream skills and collect finished documents for review."""
+import json
+from pathlib import Path
+import re
+import tempfile
+
+from library_change import baseline
+from library_identity import next_id
+from library_text import sha
+from rflow_config import contained
+
+
+# github/spec-kit v1.5.1, 76b80b5f439b7413978c2b28c752a09f92918b3e, Codex skills, Python.
+ASSETS = {
+    ".agents/skills/speckit-specify/SKILL.md": "a4e6d6369540cbb7ffe37b3205b04c919b7067178adc401f957e6b8267545684",
+    ".agents/skills/speckit-clarify/SKILL.md": "e24db8b08370f83257f16f4616fce63a6a0c335af75b3a4c79fc7f93352aef00",
+    ".specify/scripts/python/check_prerequisites.py": "367e0e7cf8d384167aa60d2a99ba8d40ef9ca1e49b8a35f3ec44c9c759416600",
+    ".specify/scripts/python/markdown_sections.py": "b41b20010768e571ac007ecf6674be1df03f859a01e115ef8860dcf6932a4703",
+    ".specify/scripts/python/resolve_template.py": "10b8ca3ca5ce2f668454e0ad19b1fe38e7f3303f3b9192f3b7345292de56fe0a",
+    ".specify/scripts/python/common.py": "4fc4fbf3cc68f5fcb819c2d77dd5e3839a7d32cecd116b51165d18ffdc4113a6",
+    ".specify/templates/spec-template.md": "3945437fc35cd30a5b2bf7beea680337c3516826d3efa5a6b92c4a7eca1ba28e",
+    ".specify/templates/checklist-template.md": "70bbc48e884fab372ffb09e83e78ff983e28b69caebf8cd9964a02b6836683ac",
+}
+
+
+def assets(root):
+    result = {}
+    for name, digest in ASSETS.items():
+        source = contained(root, name)
+        if not source.is_file() or sha(data := source.read_bytes()) != digest:
+            raise ValueError(f"Expected pinned Spec Kit v1.5.1 Codex/Python asset: {name}")
+        result[name] = data
+    return result
+
+
+def binding(library, feature, head):
+    if not isinstance(feature, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", feature):
+        raise ValueError("Use one feature folder name")
+    folder = f"{library.folder}/{feature}"
+    contained(library.root, folder)
+    return {"base": head, "revision": library.receipt["revision"], "feature": feature,
+            "feature_directory": folder, "assets": ASSETS}
+
+
+def stage(library, feature, kit):
+    root = library.root
+    head = baseline(root, library.docs)
+    info = binding(library, feature, head)
+    kit = kit.resolve(strict=True) if kit else root
+    for source in {kit, root}:
+        for name in ("extensions.yml", "presets", "templates/overrides", "extensions"):
+            if contained(source, ".specify/" + name).exists():
+                raise ValueError(f"Review custom Spec Kit layer before staging: {name}")
+    inputs = assets(kit)
+    constitution = library.policy["settings"]["constitution"]
+    if constitution in library.docs:
+        inputs[".specify/memory/constitution.md"] = library.docs[constitution]
+    folder = info["feature_directory"]
+    for name in (folder + "/spec.md", folder + "/checklists/requirements.md"):
+        if name in library.docs:
+            inputs[name] = library.docs[name]
+    tmp = contained(root, library.config["paths"]["runtime"] + "/tmp")
+    tmp.mkdir(parents=True, exist_ok=True)
+    path = Path(tempfile.mkdtemp(prefix="native-", dir=tmp))
+    for name, data in inputs.items():
+        destination = path / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(data)
+    (path / "stage.json").write_text(json.dumps(info), encoding="utf-8")
+    return {**info, "stage": path.relative_to(root).as_posix(), "state": "awaiting native skills"}
+
+
+def collect(library, stage_name, head, companions):
+    """Read only reviewed Markdown. Never publish a whole scratch directory."""
+    path = contained(library.root, stage_name)
+    if path.parent != library.root / library.config["paths"]["runtime"] / "tmp" or not path.name.startswith("native-"):
+        raise ValueError("Expected the repository-relative native stage path")
+    info = json.loads(contained(path, "stage.json").read_bytes())
+    if not isinstance(info, dict) or info != binding(library, info.get("feature"), head):
+        raise ValueError("Stale native stage. Reconcile at the current base")
+    assets(path)
+    folder = info["feature_directory"]
+    pointer = json.loads(contained(path, ".specify/feature.json").read_bytes())
+    if not isinstance(pointer, dict) or pointer.get("feature_directory") != folder:
+        raise ValueError("Native feature selection differs from the staged feature")
+    if not isinstance(companions, list) or not all(isinstance(name, str) for name in companions):
+        raise ValueError("Expected a list of companion Markdown paths")
+    spec = folder + "/spec.md"
+    checklist = folder + "/checklists/requirements.md"
+    outputs = {}
+    for name in [spec, checklist, *companions]:
+        source = contained(path, name)
+        contained(library.root, name)
+        if (not name.startswith(library.folder + "/") or source.suffix not in (".md", ".markdown")
+                or (name in companions and source.name in ("spec.md", "plan.md", "tasks.md"))
+                or not source.is_file()):
+            raise ValueError(f"Invalid native output: {name}")
+        data = source.read_bytes()
+        if not data.strip():
+            raise ValueError(f"Empty native output: {name}")
+        if name == checklist and not re.search(rb"(?m)^[-*+] \[[xX]\] ", data):
+            raise ValueError("Missing native checklist validation")
+        if data != library.docs.get(name):
+            outputs[name] = data
+    if spec not in outputs:
+        raise ValueError("No native specification change to publish")
+    return info, outputs
+
+
+def check_ids(before, after, identities, amendments):
+    """Require explicit identity decisions and consecutive new native numbers."""
+    if not isinstance(amendments, list) or not all(isinstance(key, str) for key in amendments):
+        raise ValueError("Expected a list of amended requirement IDs")
+    changed = {key for key in identities["changed"] if after["nodes"][key]["kind"] != "test"}
+    if changed != set(amendments) or len(changed) != len(amendments):
+        raise ValueError(f"Review the exact amended IDs: {sorted(changed)}")
+    allocated = dict(before["nodes"])
+    new = [key for key in identities["added"] if after["nodes"][key]["kind"] in ("FR", "NFR", "SC")]
+    for key in sorted(new, key=lambda value: int(value.rsplit("-", 1)[1])):
+        expected = next_id({**before, "nodes": allocated}, key.rsplit("-", 1)[0])
+        if key != expected:
+            raise ValueError(f"Expected next native ID {expected}, got {key}")
+        allocated[key] = after["nodes"][key]

@@ -8,6 +8,10 @@ argument-hint: "[--fix-cycles N] [--verify] <finalized-prompt-or-direct-handoff-
 
 For a feature or change without carried discovery, apply `_rflow_shared/spec_contract.md`. In managed mode follow `_rflow_shared/library_contract.md` without changing the selected route.
 
+Block a pending managed intent change before edits. Request publication via
+`rfinalize --spec` and a current finalized projection. Execution never authors
+managed product requirements.
+
 For a defect under existing intent, apply the **Defect repair** section of
 `_rflow_shared/spec_contract.md` to the main pass and its evidence. Preserve
 the same boundary in any selected review cycles.

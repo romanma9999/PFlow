@@ -118,7 +118,7 @@ def materialize(library, head, outputs, message):
         return git(root, "commit-tree", tree.decode(), "-p", head, data=message.encode()).decode()
 
 
-def prepare(library, request, action, approval=None, *, pure=False):
+def prepare(library, request, action, approval=None, *, pure=False, stage_name=None):
     migration = action == "migrate"
     if pure and (library.provider or action != "propose"):
         raise ValueError("--pure requires a pure Markdown proposal")
@@ -126,7 +126,12 @@ def prepare(library, request, action, approval=None, *, pure=False):
         raise ValueError("Controlled authoring requires managed mode")
     if migration and library.provider:
         return {"state": "already managed", "revision": library.receipt["revision"]}
-    fields = {"owner", "reason", "reviews", "constitution" if migration else "edits"}
+    native = action == "native-review"
+    fields = {"owner", "reason", "reviews"}
+    if native:
+        fields.update(("amend", "companions"))
+    else:
+        fields.add("constitution" if migration else "edits")
     if not migration and not pure:
         fields.add("retire")
     if request.keys() - fields:
@@ -135,7 +140,11 @@ def prepare(library, request, action, approval=None, *, pure=False):
     head = baseline(library.root, library.docs)
     if not pure and (library.root / ".rflow-retired.json").exists():
         git(library.root, "ls-files", "--error-unmatch", ".rflow-retired.json")
-    outputs = migrate(library, request, head) if migration else edits(library, request)
+    if native:
+        from native_spec import collect, check_ids
+        info, outputs = collect(library, stage_name, head, request.get("companions", []))
+    else:
+        outputs = migrate(library, request, head) if migration else edits(library, request)
     docs = {**library.docs, **{k: v for k, v in outputs.items() if k.endswith((".md", ".markdown"))}}
     if len({name.casefold() for name in docs}) != len(docs):
         raise ValueError("Library paths differ only by case")
@@ -156,6 +165,10 @@ def prepare(library, request, action, approval=None, *, pure=False):
     from library_identity import validate_transition
     decisions = request.get("retire", {})
     identities = validate_transition(library.receipt, after, decisions)
+    if native:
+        from library_identity import verify_links
+        check_ids(library.receipt, after, identities, request.get("amend", []))
+        links = verify_links(library.root, after, docs)
     if decisions:
         retired = {**library.receipt["retired"], **decisions}
         outputs[".rflow-retired.json"] = (json.dumps(retired, indent=2, sort_keys=True) + "\n").encode()
@@ -181,14 +194,18 @@ def prepare(library, request, action, approval=None, *, pure=False):
             if item.is_file() and (item.name in ("run.json", "index.yml", "spec-execution-plan.yml")
                                    or item.suffix.lower() == ".md"):
                 work[item.relative_to(library.root).as_posix()] = sha(item.read_bytes())
+    if native:
+        work = {"stage": info, "tests": links["tests"]}
     digest = fingerprint([head, library.receipt["revision"], request, after["revision"],
                           {k: sha(v) for k, v in outputs.items()}, work])
     result = {"base": head, "digest": digest, "identities": identities, "impact": impact, "missing_reviews": missing,
               "diff": "".join(diff), "blockers": after["blockers"]}
+    if native:
+        result.update(native=work, blockers=links["blockers"])
     if migration:
         result["historical_inputs"] = work
     if approval is not None:
-        if approval != digest or missing or after["blockers"] or not diff:
+        if approval != digest or missing or result["blockers"] or not diff:
             raise ValueError("Stale or incomplete approval. Resolve blockers and review the exact preview")
         message = f"Library {action} approved by {owner}\n\n{reason}\n\n{digest}\n{json.dumps(reviews)}\n"
         result["candidate"] = materialize(library, head, outputs, message)

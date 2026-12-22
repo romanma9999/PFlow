@@ -61,7 +61,7 @@ def test_link(path, number, line):
                        "verifies": sorted(links), "content": fingerprint(fields[1:])}
 
 
-def verify_links(root, receipt):
+def verify_links(root, receipt, documents=None):
     """Check test locations without executing commands supplied in documents."""
     nodes = receipt["nodes"]
     blockers = list(receipt["blockers"])
@@ -73,12 +73,18 @@ def verify_links(root, receipt):
             continue
         path, _, selector = node["test"].partition("::")
         source = contained(root, path)
-        if not source.is_file():
+        if documents is not None and path in documents:
+            files[path] = documents[path]
+        elif not source.is_file():
             blockers.append(f"{key} missing test file {path}")
             continue
         if path not in files:
             files[path] = source.read_bytes()
-        if selector and selector.encode() not in files[path]:
+        body = files[path]
+        if selector and source.suffix.lower() in (".md", ".markdown"):
+            # A trace declaration cannot serve as its own test case.
+            body = b"\n".join(line for line in body.splitlines() if not line.lstrip().startswith(b"Test:"))
+        if selector and selector.encode() not in body:
             blockers.append(f"{key} missing test selector {selector}")
         linked.update(node["verifies"])
     for key, node in nodes.items():
