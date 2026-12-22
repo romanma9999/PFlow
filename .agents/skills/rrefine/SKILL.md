@@ -6,6 +6,8 @@ argument-hint: "[--auto] [task definition, prompt text, or review focus]"
 
 # rrefine
 
+In managed mode apply `_rflow_shared/library_contract.md` within this role’s existing authority.
+
 When configured, apply the relevant sections of `_rflow_shared/portable.md`.
 
 Use only when the first routed command token is `rrefine` under

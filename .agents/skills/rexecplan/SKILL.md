@@ -6,6 +6,8 @@ argument-hint: "<cohesive-plan-path> | resume <run.json> [--strict-judge] [--mod
 
 # Cohesive Plan Execution
 
+In managed mode apply `_rflow_shared/library_contract.md` within this role’s existing authority.
+
 Apply `_rflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below.
 
 Apply `../_rflow_shared/testing_design_principles.md` when testing or

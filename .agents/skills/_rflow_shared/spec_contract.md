@@ -6,6 +6,20 @@ canonical_path: .agents/skills/_rflow_shared/spec_contract.md
 
 This file owns shared spec-index and spec-trace requirements for rflow skills. Load it when indexed specs, spec obligations, spec edits, governance files, or spec-governed behavior materially affect task definition, planning, execution, or verification.
 
+## Repository discovery
+
+For every feature or change request, search the configured specification
+directory recursively, including unindexed ordinary Markdown. The optional
+index prefilter below only controls reading the map. A directory alone never
+selects managed mode. Read current rules and exceptions, cite affected sources,
+and report incomplete search or conflicts before acting. Without a library
+continue normally. Pure RFlow needs no setup, helper, ID scheme or baseline.
+When useful, the optional read-only search is
+`python -B .agents/skills/_rflow_shared/scripts/library.py search "terms"`.
+For managed mode follow `_rflow_shared/library_contract.md` at the current
+role boundary. Carry the source revision and affected IDs in the existing
+trace. Never use this contract to escalate authorization.
+
 ## Spec Index Contract
 Apply this contract when a repository declares a spec discovery map through an agent or governance file line with the exact form `Spec index: <repo-relative-path>`. The declaration identifies a discovery map only; each referenced spec remains authoritative for its own domain.
 
@@ -31,7 +45,7 @@ Spec hygiene:
 - Avoid spec handling noise when the outcome is `not_applicable`.
 
 Fallback behavior:
-- If no declaration exists, use `not_applicable` unless the user's task explicitly names spec files.
+- Without a declaration, classify from direct discovery. Use `not_applicable` only if no governing rule applies.
 - If the declaration exists but the index cannot be read, surface that as missing information for task-definition skills and as a blocker for planning or verification when spec compliance affects correctness.
 - If an indexed row is ambiguous, carry it as a candidate rather than inventing authority.
 

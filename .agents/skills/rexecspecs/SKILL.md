@@ -6,6 +6,8 @@ argument-hint: "<prompts/specexec-folder> [--dry-run] | resume <run-folder-or-pr
 
 # rexecspecs
 
+In managed mode apply `_rflow_shared/library_contract.md` within this role’s existing authority.
+
 Apply `_rflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below. Check features.specifications before loading spec contracts.
 
 `rexecspecs` uniquely owns ordered SpecExec wave execution. Its inputs are a

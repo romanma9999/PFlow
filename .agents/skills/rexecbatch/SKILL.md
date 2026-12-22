@@ -6,6 +6,8 @@ argument-hint: "<batch-index> | resume <run.json> [--max-concurrency <positive-i
 
 # Independent Batch Execution
 
+In managed mode apply `_rflow_shared/library_contract.md` within this role’s existing authority.
+
 Apply `_rflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below.
 
 Use only on a validated flat independent batch. The batch orchestrator owns

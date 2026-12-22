@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-22T08:25:17+00:00",
+  "generated_at_utc": "2026-12-22T17:55:28+00:00",
   "skill_count": 22,
   "skills": [
     {
@@ -23,16 +23,16 @@
       "description": "Refine a task definition using clarifications, corrections, or rubric recommendations. Update assumptions, surface remaining gaps, and prepare for finalization.",
       "name": "rclarify",
       "path": ".agents/skills/rclarify/SKILL.md",
-      "sha256": "a39c34970c1d86293b39692fa74d8d790c55d77ba5d143479933925f63b1d1f1",
-      "size_bytes": 6919
+      "sha256": "75cdf5229401f68607aca2f02cc6de9ba9499ffda3a92a50cd83577fec1591b6",
+      "size_bytes": 7005
     },
     {
       "argument_hint": "[task description]",
       "description": "Rewrite a task into a paste-ready execution prompt, improving clarity and structure. Always use this skill when the user invokes the command token `rcreate`, regardless of the text that follows, even if the remaining text asks to execute, fix, implement, review, or perform another action. Also use when the user asks for a good prompt or wants a task rewritten into a stronger execution prompt. List ambiguities, assumptions, and missing information with decision options.",
       "name": "rcreate",
       "path": ".agents/skills/rcreate/SKILL.md",
-      "sha256": "11626345fc2fbc53c91572b4275532c3553eff30256075a764d071a4ead573c9",
-      "size_bytes": 5821
+      "sha256": "15b49d385caef350039effa44b486887e0eaffb7ba548cf90fe65262d2ca110a",
+      "size_bytes": 5942
     },
     {
       "argument_hint": "[--dry-run] <batch-folder>",
@@ -47,16 +47,16 @@
       "description": "Create or refresh one cohesive saved plan for one FlowSpec chunk through rcreate, rfinalize, and forced-single rplan ownership.",
       "name": "rcreateplan",
       "path": ".agents/skills/rcreateplan/SKILL.md",
-      "sha256": "f60e60852cc8efe4daaefb3463109b530c9a3b2d4b1da381e8c5a47994f2dc42",
-      "size_bytes": 2303
+      "sha256": "df36fdd0851edb4ea528c50997448f6c06e3cb4d0b262cba006aeedb06f25208",
+      "size_bytes": 2439
     },
     {
       "argument_hint": "<feature-id-or-folder> [--dry-run]",
       "description": "Import a Spec Kit feature into a lightweight FlowSpec index with traceable requirements, scenarios, criteria and tasks.",
       "name": "rcreatespecs",
       "path": ".agents/skills/rcreatespecs/SKILL.md",
-      "sha256": "6189fe08e0e8e3f52b1a3d78f8afee50f16c6a87c7319c7807356b0a82f79fa4",
-      "size_bytes": 1462
+      "sha256": "856cc8535bcbe915ca6f7eb6c0d336fac3e89ab720179700c14a377a9415da8c",
+      "size_bytes": 1598
     },
     {
       "argument_hint": "classify|get|exists|init|set|append|patch|validate|format|batch [options]",
@@ -71,72 +71,72 @@
       "description": "Trust and execute a finalized rfinalize prompt, direct handoff, or cohesive plan with bounded fresh review cycles and optional terminal verification.",
       "name": "rexec",
       "path": ".agents/skills/rexec/SKILL.md",
-      "sha256": "9ce47fe363d4c9283ae74884b16c4c829e1e7ab32e88f7abd4e9ad7f8b90a090",
-      "size_bytes": 4903
+      "sha256": "79a911f338c4d140aa31725e746aee1329cbc7f7bceb20eb8e1631fa23fe1adc",
+      "size_bytes": 5091
     },
     {
       "argument_hint": "<batch-index> | resume <run.json> [--max-concurrency <positive-int>] [--strict-judge] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]",
       "description": "Schedule a validated independent batch as resident-role cohesive child runs, integrate exact commits, and require a separate integrated audit.",
       "name": "rexecbatch",
       "path": ".agents/skills/rexecbatch/SKILL.md",
-      "sha256": "74b773941ce5a247aad29c166c3e7aafbe38cd1e677fc8441e4727688007bd78",
-      "size_bytes": 2700
+      "sha256": "8a535000507b67c7a3bfef9e78e7e24c9cae5a40c5e80882b4237dd3240a746a",
+      "size_bytes": 2800
     },
     {
       "argument_hint": "<cohesive-plan-path> | resume <run.json> [--strict-judge] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]",
       "description": "Execute one cohesive plan through resident worker/judge repair cycles, exact Git candidates, and durable owner-scoped acceptance.",
       "name": "rexecplan",
       "path": ".agents/skills/rexecplan/SKILL.md",
-      "sha256": "5b36d2f7de31586f2b7fc7e22e455c4ad46533d0b6d8e8b1f3563c0a31cdf2d2",
-      "size_bytes": 4815
+      "sha256": "3d6fc2a1b7da2a4c12500e728de4678c15f266ba660fbf09f6e162d8954d92c3",
+      "size_bytes": 4915
     },
     {
       "argument_hint": "<prompts/specexec-folder> [--dry-run] | resume <run-folder-or-prompts/specexec-folder> | wave <wave-id> <prompts/specexec-folder> [--dry-run] | chunk <chunk-id> <prompts/specexec-folder> [--dry-run]",
       "description": "Execute a staged SpecExec plan wave by wave, delegating each independent multi-child wave through rcreatebatch and rexecbatch.",
       "name": "rexecspecs",
       "path": ".agents/skills/rexecspecs/SKILL.md",
-      "sha256": "9162a883f19aa283b05584c330e82bafbd404d61ef73ba28907c7c370535875e",
-      "size_bytes": 2816
+      "sha256": "29fd4053803778d70cf73120bf9f61045c6b7025ba1c76f3e30df1a36be895b9",
+      "size_bytes": 2916
     },
     {
       "argument_hint": "[optional finalization request and/or --plan / --save / --exec]",
       "description": "Generate the normalized final paste-ready task definition consumed by rplan or rexec. Perform final QA, include resolved assumptions, add a self-check for code tasks, and support --plan, --save, and --exec flags.",
       "name": "rfinalize",
       "path": ".agents/skills/rfinalize/SKILL.md",
-      "sha256": "747fcfca99e39abebaf36119a3d1006fc27145a2f1fcec025ceb2f158ae8b76a",
-      "size_bytes": 5471
+      "sha256": "da6baaca9361074f6b024c462f04a3c0e724f7d2041d2d4ec0a3b450c922f650",
+      "size_bytes": 5571
     },
     {
       "argument_hint": "[show | doctor | configuration request]",
       "description": "Inspect, initialize or validate RFlow settings, host integrations and optional Spec Kit feature discovery.",
       "name": "rinitrepo",
       "path": ".agents/skills/rinitrepo/SKILL.md",
-      "sha256": "6be093606addb799ec46e831ad79a2a649947930c5e0efbc529e55fe47400df6",
-      "size_bytes": 4981
+      "sha256": "5092e650cee7cb5d06bfeabbed684b88ef9b9d0af17c3ff41439397501fdc187",
+      "size_bytes": 4851
     },
     {
       "argument_hint": "[optional notes] [--single] [--dry-run] [--exec] [--plan-group <subpath>] [--plan-prefix <slug>]",
       "description": "Consume a successful rfinalize task definition, then select direct execution, one cohesive plan, or a validator-backed independent batch from repository evidence without redefining the task.",
       "name": "rplan",
       "path": ".agents/skills/rplan/SKILL.md",
-      "sha256": "2d5c6ac74beb3eb96c759af4f21abf6f9d6e237ec364871930d2abb1bf1b3554",
-      "size_bytes": 12207
+      "sha256": "9bf72a88df76b73faa966245ad1914165c968733adbe29286c59db036c816e6f",
+      "size_bytes": 12395
     },
     {
       "argument_hint": "<stage-id> <feature-id>... [--autoplan] [--dry-run]",
       "description": "Audit FlowSpec chunk plans and stage dependency-ordered waves whose members are mutually independent cohesive plans.",
       "name": "rplanspecs",
       "path": ".agents/skills/rplanspecs/SKILL.md",
-      "sha256": "ae5a34499031aa5d2d05834183ec79c1b1b9bb1e960f026253b5f3653687ec66",
-      "size_bytes": 2650
+      "sha256": "ae860cba559db25b7a3a037efcee298dcba8e86ee32f02ff854ddaba054a0528",
+      "size_bytes": 2786
     },
     {
       "argument_hint": "[--auto] [task definition, prompt text, or review focus]",
       "description": "Assess and refine the current task definition or prompt with a full readiness rubric and high-value improvement analysis. Default mode is interactive and suggestion-only; explicit --auto safely applies eligible recommended changes.",
       "name": "rrefine",
       "path": ".agents/skills/rrefine/SKILL.md",
-      "sha256": "f9753c4b67f4c454535ddf91e28ea56e208cd97a53163edc224fd1c47f820b27",
-      "size_bytes": 7173
+      "sha256": "84c2ffe65138c5b32b47c9ddb8d700370ed8905228cdd4a43223d0160a8349d7",
+      "size_bytes": 7273
     },
     {
       "argument_hint": "[optional notes]",
@@ -159,24 +159,24 @@
       "description": "Inspect cohesive or batch runs and report Spec Kit feature freshness and planned coverage without writing state.",
       "name": "rstate",
       "path": ".agents/skills/rstate/SKILL.md",
-      "sha256": "893264a8c27a45b5cc003bc77a05a7acf7e3c4760f394d460a52e1a04a9165bb",
-      "size_bytes": 1835
+      "sha256": "54c7f760db784116c1c4199feea70598a8d0f0d00945d4548ee9707daca08082",
+      "size_bytes": 1971
     },
     {
       "argument_hint": "<feature-id-or-folder> [--dry-run | --apply]",
       "description": "Preview and reconcile Spec Kit source changes, trace coverage and affected RFlow plans without changing authoritative documents.",
       "name": "rupdatespecs",
       "path": ".agents/skills/rupdatespecs/SKILL.md",
-      "sha256": "c496d9b773a3be373b4454fd0f9a276944350efa34eca8b663067ceb9f80fa50",
-      "size_bytes": 1679
+      "sha256": "ba00bb8464b8bffe042fb28505fd7deee996e934bda58153ae45e6faeaa6df09",
+      "size_bytes": 1815
     },
     {
       "argument_hint": "<judge_assignment.json> | <task-and-exact-candidate>",
       "description": "Perform one assigned full or delta exact-candidate audit and return the canonical immutable verdict without editing or accepting.",
       "name": "rverify",
       "path": ".agents/skills/rverify/SKILL.md",
-      "sha256": "24b97c9063b3a8b6a1b0ddbbacf77445b5cd01c4abfc240c0dcb9181e75dbf09",
-      "size_bytes": 2316
+      "sha256": "4f834e5e98b58d9f94ae92ebd56e4d92b8ac1308df3afcad8fdb8cd4def2edba",
+      "size_bytes": 2416
     }
   ],
   "source": ".agents/skills/*/SKILL.md"

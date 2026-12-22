@@ -168,6 +168,8 @@ def library_policy(project):
     if managed:
         if policy.get("provider") != "speckit":
             raise ValueError("Missing or unsupported managed library.provider")
+    elif policy.get("engineering"):
+        raise ValueError("Engineering lifecycle checks require managed mode")
     elif "provider" in policy or legacy is not None:
         raise ValueError("Pure library cannot select a provider or specifications settings")
     return policy
@@ -201,6 +203,8 @@ def resolve(root=ROOT, *, project=None, local=None, overrides=None):
         from rflow_catalog import activate
         activate(root, data, local)
     data["library"] = library_policy(project)
+    if (root / ".rflow-library.json").exists() and data["library"]["mode"] != "managed":
+        raise ValueError("Migrated library requires its shared managed configuration")
     data["features"] = {**data["features"], "specifications": data["library"]["mode"] == "managed"}
     enforce(project, data)
     if "specifications" in project:

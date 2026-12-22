@@ -185,6 +185,28 @@ class SpecKitTests(unittest.TestCase):
             if path.as_posix() != change["index"]:
                 self.assertEqual(data, (self.root / path).read_bytes())
 
+    def test_contract_change_requires_downstream_plan_review(self):
+        p = self.project
+        self.prepare(self.feature)
+        self.prepare("gateway", [self.feature])
+        self.prepare("mobile", ["gateway"])
+        features = [self.feature, "gateway", "mobile"]
+        p.stage(features, "before", apply=True)
+        self.put("specs/001-login/contracts/login.md", "POST /login returns 403.")
+        with self.assertRaisesRegex(ValueError, "stale index"):
+            p.verify("before")
+        for feature in features:
+            updated = p.sync(feature, "update", True)
+            self.assertEqual([feature], updated["affected_chunks"])
+            with self.assertRaisesRegex(ValueError, "stale"):
+                p.stage(features, "after")
+            index = p.read_index(feature)
+            self.plan(feature, feature, index["items"], index["spec_sha256"])
+        p.stage(features, "after", apply=True)
+        self.assertEqual("validated", p.verify("after")["state"])
+        with self.assertRaisesRegex(ValueError, "Stale|modified"):
+            p.verify("before")
+
     def test_copy_and_contract_drift(self):
         self.prepare(self.feature)
         p = self.project
@@ -200,8 +222,8 @@ class SpecKitTests(unittest.TestCase):
 
     def test_dependency_waves_and_cycles(self):
         p = self.project
-        self.prepare("alpha", ["beta"])
         self.prepare("beta")
+        self.prepare("alpha", ["beta"])
         for group in ([["alpha", "beta"]], [["alpha"], ["beta"]]):
             with self.assertRaisesRegex(ValueError, "previous wave"):
                 p.stage(["alpha", "beta"], "ordered", group)

@@ -61,14 +61,13 @@ commands. Explain relevant suggestions and ask only about unresolved material ch
 ## Optional Spec Kit integration
 
 Follow Command Token Invocation in `_rflow_shared/prompt_definition_core.md`.
-Ordinary setup needs no specification tree. New setup detects .specify or
-numbered specs/<feature>/spec.md. Preserve explicit feature settings.
-For custom roots or a requested opt-in, enable features.specifications and
-set specifications.provider to speckit in shared rflow.yml. For a first preview
-use the helper's --dry-run with this patch.
+Ordinary setup needs no specification tree. Detection is informational.
+For existing pure projects use the explicit migration procedure in
+`_rflow_shared/library_contract.md`. For a new managed project preview
+the following shared patch with --dry-run. Never select a mode locally.
 
 ```json
-{"features":{"specifications":true},"specifications":{"provider":"speckit","task_source":"auto","persistence":"living"}}
+{"library":{"mode":"managed","provider":"speckit"}}
 ```
 
 Consult `_rflow_shared/flowspec_bootstrap_context_contract.md` for optional

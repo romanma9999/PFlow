@@ -1,0 +1,275 @@
+"""Offline lifecycle tests with disposable product repositories."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import yaml
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+from library import Library, compare
+from library_change import prepare
+from library_identity import trace, verify_links
+from rflow_config import resolve
+from speckit import Project
+
+MANAGED = "version: 2\nlibrary: {mode: managed, provider: speckit}\n"
+ADOPTION = {"owner": "Systems", "reason": "Adopt controlled sources", "constitution": "# Reviewed rules\n"}
+SYSTEM = """# Cold storage
+
+| ID | Requirement | Owner |
+|---|---|---|
+| SYS-01 | Raise an alarm above 8 °C | Product |
+
+| ID | Requirement | SYS parents | Contracts |
+|---|---|---|---|
+| EL-01 | Sample a calibrated sensor | 01 | IF-01 |
+| SW-01 | Deliver alarm within 5 s | 01 | IF-01 |
+
+| Contract | Owner | Consumers | Version |
+|---|---|---|---|
+| IF-01 | EL | SW | 1 |
+
+| SYS parent | Detailed requirements |
+|---|---|
+| SYS-01 | EL-01, SW-01 |
+
+| Case | Lead | Verifies |
+|---|---|---|
+| V-01 | QA | EL-01, SW-01 |
+"""
+
+
+class LibraryTests(unittest.TestCase):
+    def setUp(self):
+        scratch = SCRIPTS.parents[3] / ".runtime/tmp"
+        scratch.mkdir(parents=True, exist_ok=True)
+        temp = tempfile.TemporaryDirectory(dir=scratch)
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.git("init", "-q")
+        self.git("config", "user.name", "Fixture")
+        self.git("config", "user.email", "fixture@example.invalid")
+        self.git("config", "commit.gpgsign", "false")
+        self.put("README.md", "# Fixture")
+
+    def put(self, name, text):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.root, text=True).strip()
+
+    def commit(self):
+        self.git("add", ".")
+        self.git("commit", "-qm", "Fixture")
+
+    def publish(self, action, request):
+        before = self.git("rev-parse", "HEAD")
+        library = Library(self.root)
+        preview = prepare(library, request, action)
+        self.assertNotIn("candidate", preview)
+        self.assertFalse(preview["blockers"])
+        result = prepare(library, request, action, preview["digest"])
+        self.assertEqual(before, self.git("rev-parse", "HEAD"))
+        self.assertFalse(self.git("status", "--porcelain"))
+        self.git("merge", "--ff-only", result["candidate"])
+        return result
+
+    def test_pure_search_without_provider_or_spec_kit(self):
+        self.put("specs/001-native/spec.md", "- FR-001: A\n- FR-001: B\nTest: incomplete")
+        self.put("specs/old/limits.md", "Emergency cooling")
+        self.put(".specify/irrelevant.md", "# Other")
+        code = """import sys
+sys.path.insert(0, sys.argv[1])
+sys.modules['speckit_provider'] = None
+sys.modules['speckit'] = None
+from library import Library
+lib = Library('.')
+assert lib.provider is None and not lib.receipt['nodes'] and not lib.receipt['blockers']
+assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
+"""
+        subprocess.run([sys.executable, "-B", "-c", code, str(SCRIPTS)], cwd=self.root, check=True)
+        with self.assertRaisesRegex(ValueError, "managed"):
+            prepare(Library(self.root), {}, "propose")
+
+    def test_policy_and_model_profiles(self):
+        self.put("rflow.yml", MANAGED)
+        for bad in ({"library": {"mode": "pure"}}, {"features": {"specifications": False}}):
+            with self.assertRaisesRegex(ValueError, "shared"):
+                resolve(self.root, overrides={"version": 2, **bad})
+        for bad in ("library: {mode: pure, provider: speckit}", "library: {mode: managed}",
+                    "features: {specifications: true}", "library: {mode: pure, engineering: true}"):
+            with self.assertRaises(ValueError):
+                resolve(self.root, project={"version": 2, **yaml.safe_load(bad)})
+        self.put("specs/note.md", "alarm\n" * 24)
+        revision = Library(self.root).receipt["revision"]
+        for profile, models, size in (("laguna-gemma", {"laguna": "Laguna-S-2.1", "gemma": "Gemma-4"}, 4),
+                                      ("gemma", {"gemma": "Gemma-4"}, 4),
+                                      ("anthropic-openai", {}, 12), ("openai", {}, 12)):
+            local = {"version": 2, "configuration": "vscode-copilot", "model_profile": profile}
+            if models:
+                local["models"] = models
+            self.put("rflow.local.yml", yaml.safe_dump(local))
+            lib = Library(self.root)
+            self.assertEqual(revision, lib.receipt["revision"])
+            items = {str(i): {} for i in range(24)}
+            packets = lib.packets(items)["proposed"]
+            self.assertEqual(size, len(packets[0]))
+            self.assertEqual(list(items), sum(packets, []))
+            hits = []
+            page = lib.search("alarm")
+            while True:
+                hits.extend(page["matches"])
+                if page["next"] is None:
+                    break
+                page = lib.search("alarm", page["next"])
+            self.assertEqual(24, len(hits))
+
+    def test_empty_migration_and_outage(self):
+        self.commit()
+        self.publish("migrate", ADOPTION)
+        lib = Library(self.root)
+        self.assertFalse((self.root / "specs").exists())
+        self.assertEqual("already managed", prepare(lib, ADOPTION, "migrate")["state"])
+        with self.assertRaisesRegex(ValueError, "unavailable"):
+            lib.provider.template(self.root)
+        self.assertEqual("managed", resolve(self.root)["library"]["mode"])
+        (self.root / "rflow.yml").unlink()
+        with self.assertRaisesRegex(ValueError, "Migrated"):
+            resolve(self.root)
+
+    def test_preserve_existing_library_drift_and_retry(self):
+        name = "specs/old/emergency.md"
+        self.put(name, "# Safety\nStop after 20 ms.\n")
+        self.commit()
+        request = {**ADOPTION, "reviews": {name: "Safety confirms timing and units"}}
+        lib = Library(self.root)
+        preview = prepare(lib, request, "migrate")
+        self.put(name, "# Safety\nStop after 15 ms.\n")
+        with self.assertRaisesRegex(ValueError, "clean"):
+            prepare(lib, request, "migrate", preview["digest"])
+        self.commit()
+        with self.assertRaisesRegex(ValueError, "Stale"):
+            prepare(Library(self.root), request, "migrate", preview["digest"])
+        self.assertIsNone(Library(self.root).provider)
+        old = (self.root / name).read_bytes()
+        self.publish("migrate", request)
+        self.assertEqual(old, (self.root / name).read_bytes())
+        self.assertEqual(1, len(Project(self.root).snapshot("000-adoption")["items"]))
+        self.assertEqual(name, Library(self.root).search("15 ms")["matches"][0]["path"])
+
+    def test_reciprocal_engineering_trace(self):
+        self.put("rflow.yml", MANAGED.replace("speckit", "speckit, engineering: true"))
+        path = self.put("specs/001-alarm/spec.md", SYSTEM)
+        self.assertEqual(5, len(Project(self.root).snapshot("001-alarm")["items"]))
+        for old, new in (("EL-01, SW-01", "EL-01"), ("IF-01 | EL", "IF-02 | EL"),
+                         ("SW-01 | Deliver", "EL-01 | Deliver"), ("01 | IF-01", "02 | IF-01"),
+                         ("QA | EL-01, SW-01", "QA | SW-01")):
+            path.write_text(SYSTEM.replace(old, new, 1), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                Library(self.root)
+
+    def test_alarm_lifecycle_and_unchanged_transitive_consumer(self):
+        self.put("rflow.yml", MANAGED)
+        self.commit()
+        spec = "specs/001-alarm/spec.md"
+        api = "specs/002-gateway/spec.md"
+        app = "specs/003-mobile/spec.md"
+        source = "- FR-001: Alarm above 8 C\n- SC-001: Notify within 5 s\n"
+        request = {"owner": "Product", "reason": "Define alarm",
+                   "edits": [{"path": spec, "new": source},
+                             {"path": api, "new": f"Consumes: {spec}\n- FR-001: Forward alarm\n- SC-001: Preserve time"},
+                             {"path": app, "new": f"Consumes: {api}\n- FR-001: Display alarm\n- SC-001: Show time"}]}
+        self.publish("propose", request)
+        b0 = Library(self.root).receipt
+        self.put("alarm.py", "def alarm(c): return c >= 8")
+        self.commit()
+        self.put("alarm.py", "def alarm(c): return c > 8")
+        self.commit()
+        self.assertEqual(b0, Library(self.root).receipt)
+        change = {**request, "reason": "Tighter limit",
+                  "edits": [{"path": spec, "old": "5 s", "new": "3 s"}]}
+        lib = Library(self.root)
+        preview = prepare(lib, change, "propose")
+        self.assertEqual([api, app], preview["missing_reviews"])
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            prepare(lib, change, "propose", preview["digest"])
+        change["reviews"] = {api: "Recheck queue latency", app: "Test supported old clients"}
+        self.publish("propose", change)
+        a1 = Library(self.root).receipt
+        self.assertEqual([spec, api, app], compare(b0, a1)["review"])
+        self.assertEqual(source, self.git("show", "HEAD~3:" + spec) + "\n")
+        additions = {**request, "reason": "Add escalation",
+                     "edits": [{"path": name, "old": "FR-001:", "new": f"FR-002: {action}\n- FR-001:"}
+                               for name, action in ((spec, "Escalate"), (api, "Forward escalation"),
+                                                    (app, "Display escalation"))]}
+        self.publish("propose", additions)
+        for name in (spec, api, app):
+            self.assertIn("FR-002", Project(self.root).snapshot(Path(name).parent.name)["items"])
+
+    def test_trace_models_and_case_in_both_directions(self):
+        self.put("rflow.yml", MANAGED.replace("speckit", "speckit, engineering: true"))
+        model = "| Model | Owner | Satisfies |\n|---|---|---|\n| M-01 | Thermal | EL-01, SW-01 |"
+        self.put("specs/thermal/spec.md", SYSTEM + "\n" + model)
+        self.put("specs/trace.md", "Test: T-COLD | tests/cold.py::check_trip | V-01")
+        lib = Library(self.root)
+        self.assertIn("M-01", trace(lib.receipt["nodes"], "SYS-01")["dependants"])
+        self.assertIn("SYS-01", trace(lib.receipt["nodes"], "T-COLD")["sources"])
+        self.assertTrue(verify_links(self.root, lib.receipt)["blockers"])
+        self.put("tests/cold.py", "def check_trip(): pass")
+        self.assertFalse(verify_links(self.root, lib.receipt)["blockers"])
+
+    def test_stable_ids_reorder_retire_and_never_reuse(self):
+        self.put("rflow.yml", MANAGED)
+        name = "specs/alpha/spec.md"
+        a, b = "- FR-001: Notify", "- FR-002: Store"
+        self.put(name, a + "\n" + b + "\n- SC-001: Delivered")
+        self.put("specs/check.md", "Test: V-ALARM | tests/notify.py | alpha/FR-001, alpha/SC-001")
+        self.commit()
+        def request(old, new):
+            return {"owner": "Team", "reason": "Update", "edits": [{"path": name, "old": old, "new": new}]}
+        before = Library(self.root)
+        self.publish("propose", {**request(a + "\n" + b, b + "\n" + a),
+                                 "reviews": {"specs/check.md": "Reorder only"}})
+        lib = Library(self.root)
+        self.assertFalse(compare(before.receipt, lib.receipt)["identities"]["changed"])
+        with self.assertRaisesRegex(ValueError, "retirement"):
+            prepare(lib, request(b, "- FR-003: Store"), "propose")
+        with self.assertRaisesRegex(ValueError, "swap"):
+            prepare(lib, request(b + "\n" + a, "- FR-001: Store\n- FR-002: Notify"), "propose")
+        with self.assertRaisesRegex(ValueError, "invalid verifies"):
+            prepare(lib, request(a, "- FR-003: Notify"), "propose")
+        retire = {**request(b, "Retired storage"), "retire": {"alpha/FR-002": {"reason": "No retention"}},
+                  "reviews": {"specs/check.md": "Notification only"}}
+        self.publish("propose", retire)
+        with self.assertRaisesRegex(ValueError, "Retired ID reuse"):
+            prepare(Library(self.root), request("Retired storage", b), "propose")
+
+    def test_progress_checklist_and_scope(self):
+        self.put("rflow.yml", MANAGED)
+        self.put("specs/alpha/spec.md", "- FR-001: Connect\n- SC-001: Ready")
+        task = self.put("specs/alpha/tasks.md", "- [ ] T001 Connect")
+        self.commit()
+        before = Library(self.root).receipt
+        task.write_text("- [x] T001 Connect")
+        delta = compare(before, Library(self.root).receipt)
+        self.assertFalse(delta["review"])
+        self.assertEqual(["specs/alpha/tasks.md"], delta["progress"])
+        task.write_text("- [x] T001 Disconnect")
+        self.assertTrue(compare(before, Library(self.root).receipt)["review"])
+        self.put("specs/alpha/checklists/requirements.md", "- [ ] Verify contract")
+        self.assertTrue(Project(self.root).snapshot("alpha")["blockers"])
+        self.commit()
+        for name in ("../outside.md", "specs/../README.md", "specs/alpha/spec.md", "README.md"):
+            with self.assertRaises(ValueError):
+                prepare(Library(self.root), {"owner": "A", "reason": "B", "edits": [
+                    {"path": name, "new": "overwrite"}]}, "propose")
+
+
+if __name__ == "__main__":
+    unittest.main()

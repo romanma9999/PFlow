@@ -6,6 +6,8 @@ argument-hint: "[optional finalization request and/or --plan / --save / --exec]"
 
 # rfinalize
 
+In managed mode apply `_rflow_shared/library_contract.md` within this role’s existing authority.
+
 When configured, apply the relevant sections of `_rflow_shared/portable.md`.
 
 Use this skill when:

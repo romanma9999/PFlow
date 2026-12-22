@@ -6,6 +6,8 @@ argument-hint: "[--fix-cycles N] [--verify] <finalized-prompt-or-direct-handoff-
 
 # Direct Execution
 
+For a feature or change without carried discovery, apply `_rflow_shared/spec_contract.md`. In managed mode follow `_rflow_shared/library_contract.md` without changing the selected route.
+
 Apply `_rflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below.
 
 Use only when explicitly invoked. Implement the selected task, check it and

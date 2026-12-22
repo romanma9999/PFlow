@@ -36,6 +36,7 @@ TEST_PATHS = {
     "bench_controller": ".agents/skills/_rflow_bench/tests/test_controller_machinery.py",
     "bench_routing": ".agents/skills/_rflow_bench/tests/test_routing_cases.py",
     "bench_static": ".agents/skills/_rflow_bench/tests/test_suite_static.py",
+    "library": ".agents/skills/_rflow_shared/tests/test_library.py",
     "speckit": ".agents/skills/_rflow_shared/tests/test_speckit.py",
     "check_evidence": ".agents/skills/_rflow_shared/tests/test_check_evidence.py",
     "shared_flowspec": ".agents/skills/_rflow_shared/tests/test_flowspec_wave_architecture.py",
@@ -161,7 +162,9 @@ SKILL_SCRIPT_IMPACTS = {
 }
 
 SHARED_SCRIPT_IMPACTS = {
-    "speckit.py": {TEST_PATHS["speckit"], TEST_PATHS["shared_flowspec"]},
+    **{name: {TEST_PATHS["library"], TEST_PATHS["speckit"], TEST_PATHS["shared_flowspec"]}
+       for name in ("speckit.py", "speckit_provider.py", "library.py", "library_text.py",
+                    "library_change.py", "library_identity.py", "engineering.py")},
     "execution_runtime.py": {
         TEST_PATHS["check_evidence"],
         TEST_PATHS["rexec"],

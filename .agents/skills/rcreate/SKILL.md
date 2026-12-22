@@ -6,6 +6,8 @@ argument-hint: "[task description]"
 
 # rcreate
 
+For every feature or change, apply repository discovery in `_rflow_shared/spec_contract.md` before the index prefilter.
+
 When configured, apply the relevant sections of `_rflow_shared/portable.md`.
 
 Use this skill when:

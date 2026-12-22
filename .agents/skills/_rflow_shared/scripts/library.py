@@ -1,0 +1,258 @@
+"""Repository-wide discovery, review receipts and model-sized work packets."""
+import argparse
+from collections import defaultdict, deque
+import heapq
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+from library_text import fingerprint, markdown, sha
+from rflow_config import ROOT, contained, read_mapping, resolve, specification_settings
+
+
+def provider_for(config):
+    if config["library"]["mode"] == "pure":
+        return None
+    if config["library"]["provider"] == "speckit":
+        import speckit_provider
+        return speckit_provider
+    raise ValueError("Unsupported library provider")
+
+
+def inventory(root, folder):
+    base = contained(root, folder)
+    if not base.exists():
+        return {}
+    docs = {}
+
+    def fail(error):
+        raise error
+
+    for directory, folders, files in os.walk(base, onerror=fail):
+        for entry in folders + files:
+            path = Path(directory) / entry
+            if path.is_symlink() or entry.lower() == ".git":
+                raise ValueError(f"Unsafe path or symlink: {path}")
+        for entry in files:
+            path = Path(directory) / entry
+            if path.suffix.lower() in (".md", ".markdown"):
+                if not path.is_file():
+                    raise ValueError(f"Expected regular document: {path}")
+                docs[path.relative_to(root).as_posix()] = path.read_bytes()
+    return dict(sorted(docs.items()))
+
+
+def closure(edges, seeds):
+    result = set(seeds)
+    queue = deque(sorted(result))
+    while queue:
+        for other in edges.get(queue.popleft(), ()):
+            if other not in result:
+                result.add(other)
+                queue.append(other)
+    return sorted(result)
+
+
+def changes(before, after):
+    reverse = defaultdict(set)
+    for receipt in (before, after):
+        for consumer, sources in receipt["uses"].items():
+            for source in sources:
+                reverse[source].add(consumer)
+    changed, progress = [], []
+    for name in sorted(before["files"].keys() | after["files"].keys()):
+        old, new = before["files"].get(name), after["files"].get(name)
+        if old != new:
+            (progress if old and new and old["content"] == new["content"] else changed).append(name)
+    if before["policy"] != after["policy"]:
+        changed = sorted(before["files"].keys() | after["files"].keys())
+    return {"changed": changed, "progress": progress, "review": closure(reverse, changed)}
+
+
+class Library:
+    def __init__(self, root, config=None):
+        self.root = Path(root).resolve(strict=True)
+        self.config = config or resolve(self.root)
+        self.folder = self.config["paths"]["specs"]
+        self.provider = provider_for(self.config)
+        self.compact = self.config.get("context_mode") == "compact"
+        self.docs = inventory(self.root, self.folder)
+        self.policy = {"library": self.config["library"], "root": self.folder,
+                       "settings": specification_settings(self.config)}
+        if self.provider:
+            self.provider.read(self.root, self.policy["settings"], self.docs)
+        self.receipt = self.describe(self.docs)
+
+    def describe(self, docs):
+        files, uses, blockers, tables, nodes = {}, {}, [], {}, {}
+        for name, data in docs.items():
+            text = data.decode("utf-8-sig")
+            content = self.provider.progress(name, text) if self.provider else text
+            files[name] = {"raw": sha(data), "content": sha(content.encode())}
+            lines = list(markdown(text)) if self.provider else []
+            if self.config["library"].get("engineering"):
+                tables[name] = lines
+            refs = set()
+            for number, line in lines:
+                if line.startswith("Consumes: "):
+                    refs.add(line[10:].strip())
+                if line.startswith("Test: "):
+                    from library_identity import test_link
+                    key, node = test_link(name, number, line)
+                    if key in nodes:
+                        raise ValueError(f"Duplicate ID {key}")
+                    nodes[key] = node
+                if line.startswith("Unresolved:"):
+                    blockers.append(f"{name}:{number} {line}")
+            if self.provider:
+                self.provider.inspect(name, lines, refs, blockers)
+                for key, node in self.provider.identities(self.folder, name, lines):
+                    if key in nodes:
+                        raise ValueError(f"Duplicate ID {key}")
+                    nodes[key] = node
+            for ref in refs - docs.keys():
+                blockers.append(f"{name} missing source {ref}")
+            uses[name] = refs
+
+        if tables:
+            from engineering import validate
+            engineering = validate(tables)
+            if engineering.keys() & nodes.keys():
+                raise ValueError("Duplicate engineering and test ID")
+            nodes.update(engineering)
+        for key, node in nodes.items():
+            for field in ("parents", "contracts", "verifies", "models", "satisfies"):
+                for ref in node.get(field, ()):
+                    if ref not in nodes or (node["kind"] == "test" and nodes[ref]["kind"] not in
+                                            ("FR", "SC", "NFR", "detail", "case", "system")):
+                        raise ValueError(f"{key} invalid {field} reference {ref}")
+                    uses[node["path"]].add(nodes[ref]["path"])
+        retired = read_mapping(contained(self.root, ".rflow-retired.json")) if self.provider else {}
+        if retired.keys() & nodes.keys():
+            raise ValueError("Retired ID reuse")
+        result = {"policy": self.policy, "retired": retired, "files": files, "nodes": nodes, "blockers": blockers,
+                  "uses": {k: sorted(v - {k}) for k, v in uses.items()}}
+        return {**result, "revision": fingerprint(result)}
+
+    def search(self, terms, offset=0):
+        tokens = {word.casefold() for word in re.findall(r"[\w-]+", terms)}
+        if not tokens:
+            raise ValueError("Expected search terms")
+        end = offset + (6 if self.compact else 20)
+        total = 0
+
+        def matches():
+            nonlocal total
+            for name, data in self.docs.items():
+                path = name.casefold()
+                for number, line in enumerate(data.decode("utf-8-sig").splitlines(), 1):
+                    content = line.casefold()
+                    score = sum(word in content for word in tokens)
+                    if number == 1:
+                        score += sum(word in path for word in tokens)
+                    if score:
+                        total += 1
+                        yield -score, name, number, line[:200]
+
+        hits = heapq.nsmallest(end, matches())
+        return {"revision": self.receipt["revision"], "files_searched": len(self.docs),
+                "blockers": self.receipt["blockers"], "total": total,
+                "matches": [{"path": p, "line": n, "excerpt": line} for _, p, n, line in hits[offset:end]],
+                "next": end if end < total else None}
+
+    def packets(self, items, feature=None):
+        # Suggestions only. Keep a story and its scenarios together even above target.
+        groups = defaultdict(list)
+        for key, item in items.items():
+            groups[item.get("story") or key].append(key)
+        limit = 4 if self.compact else 12
+        packets = []
+        for group in groups.values():
+            if not packets or len(packets[-1]) + len(group) > limit:
+                packets.append([])
+            packets[-1].extend(group)
+        chunks = {}
+        if feature:
+            for number, ids in enumerate(packets, 1):
+                name = f"{feature}-{number:03d}" if len(packets) > 1 else feature
+                chunks[name] = {"covers": ids, "depends_on": list(chunks)[-1:]}
+        return {"draft_chunks": chunks, "context": "compact" if self.compact else "standard", "target_items": limit,
+                "proposed": packets, "review_oversize": [p for p in packets if len(p) > limit]}
+
+
+def compare(base, current):
+    base = dict(base)
+    digest = base.pop("revision", None)
+    if fingerprint(base) != digest:
+        raise ValueError("Invalid baseline receipt")
+    from library_identity import validate_transition
+    if any(current["retired"].get(k) != v for k, v in base["retired"].items()):
+        raise ValueError("Historical retirement changed")
+    decisions = {k: v for k, v in current["retired"].items() if k not in base["retired"]}
+    return {"before": digest, "after": current["revision"], **changes(base, current),
+            "identities": validate_transition(base, current, decisions)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=ROOT)
+    actions = parser.add_subparsers(dest="action", required=True)
+    actions.add_parser("inspect")
+    actions.add_parser("template")
+    actions.add_parser("trace").add_argument("identity")
+    actions.add_parser("verify-links")
+    search = actions.add_parser("search")
+    search.add_argument("terms")
+    search.add_argument("--offset", type=int, default=0)
+    actions.add_parser("compare").add_argument("baseline", type=Path)
+    actions.add_parser("check").add_argument("revision")
+    packets = actions.add_parser("packets")
+    packets.add_argument("--feature")
+    for action in ("propose", "migrate"):
+        command = actions.add_parser(action)
+        command.add_argument("request", type=Path)
+        command.add_argument("--approve")
+    args = parser.parse_args()
+    try:
+        library = Library(args.root)
+        result = library.receipt
+        if not library.provider and args.action not in ("inspect", "search", "migrate"):
+            raise ValueError("This operation requires managed mode")
+        if args.action == "search":
+            if args.offset < 0:
+                raise ValueError("Offset cannot be negative")
+            result = library.search(args.terms, args.offset)
+        elif args.action == "verify-links":
+            from library_identity import verify_links
+            result = verify_links(library.root, result)
+        elif args.action == "trace":
+            from library_identity import trace
+            result = {**trace(result["nodes"], args.identity), "revision": result["revision"]}
+        elif args.action == "check":
+            if args.revision != result["revision"]:
+                raise ValueError("Stale library receipt. Review changed sources before continuing.")
+            result = {"revision": args.revision, "blockers": result["blockers"]}
+        elif args.action == "compare":
+            result = {**compare(read_mapping(args.baseline), result), "blockers": result["blockers"]}
+        elif args.action == "template":
+            result = {"template": library.provider.template(library.root)}
+        elif args.action == "packets":
+            items = result["nodes"] or result["files"]
+            if args.feature:
+                from speckit import Project
+                items = Project(library.root).snapshot(args.feature, library)["items"]
+            result = {**library.packets(items, args.feature), "revision": result["revision"], "blockers": result["blockers"]}
+        elif args.action in ("propose", "migrate"):
+            from library_change import prepare
+            result = prepare(library, read_mapping(args.request), args.action, args.approve)
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return int(bool(result.get("blockers")))
+    except (ValueError, OSError, KeyError, TypeError, ImportError, subprocess.SubprocessError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

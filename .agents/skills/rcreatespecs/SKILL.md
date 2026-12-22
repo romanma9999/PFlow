@@ -6,6 +6,8 @@ argument-hint: "<feature-id-or-folder> [--dry-run]"
 
 # Create a FlowSpec index
 
+Apply `_rflow_shared/library_contract.md` for managed impact review and context-sized chunk suggestions. Preserve confirmed decisions.
+
 Apply Command Token Invocation and `_rflow_shared/portable.md`. Check
 features.specifications before loading `_rflow_shared/flowspec_role_prelude.md`,
 `_rflow_shared/flowspec_contract.md` and

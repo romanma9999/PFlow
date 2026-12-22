@@ -6,6 +6,8 @@ argument-hint: "<feature-id> [<chunk-id>] [--autopilot] [--dry-run]"
 
 # rcreateplan
 
+Apply `_rflow_shared/library_contract.md` for managed impact review and context-sized chunk suggestions. Preserve confirmed decisions.
+
 When configured, apply the relevant sections of `_rflow_shared/portable.md`. Check features.specifications before loading spec contracts.
 
 `rcreateplan` uniquely owns the prompt-to-plan handoff for one existing FlowSpec

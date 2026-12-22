@@ -6,6 +6,8 @@ argument-hint: "<stage-id> <feature-id>... [--autoplan] [--dry-run]"
 
 # rplanspecs
 
+Apply `_rflow_shared/library_contract.md` for managed impact review and context-sized chunk suggestions. Preserve confirmed decisions.
+
 When configured, apply the relevant sections of `_rflow_shared/portable.md`. Check features.specifications before loading spec contracts.
 
 `rplanspecs` uniquely owns SpecExec staging. Its inputs are a FlowSpec index,

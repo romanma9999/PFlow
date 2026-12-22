@@ -6,6 +6,8 @@ argument-hint: "[optional notes] [--single] [--dry-run] [--exec] [--plan-group <
 
 # rplan
 
+For a feature or change without carried discovery, apply `_rflow_shared/spec_contract.md`. In managed mode follow `_rflow_shared/library_contract.md` without changing the selected route.
+
 Apply `_rflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below.
 
 `rplan` is the sole implementation-routing and decomposition owner. It always

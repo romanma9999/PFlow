@@ -33,6 +33,14 @@ relevant fields into context. Reuse the result for the invocation.
   Check definitions cannot waive acceptance criteria. Missing required tools
   or checks are blockers. Use the configured shell only for trusted shell tasks.
 
+## Shared library decision
+
+Read library.mode from shared rflow.yml. A legacy specifications mapping
+selects managed operation. A lone enabled flag needs an explicit decision.
+Otherwise default to pure. Ignore folder detection for mode selection.
+Reject local overrides, conflicting declarations and missing required
+capabilities. Do not load provider instructions in pure mode.
+
 ## Selected configuration
 
 When `configuration` is present in the effective settings, apply only

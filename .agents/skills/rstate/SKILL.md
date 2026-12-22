@@ -6,6 +6,8 @@ argument-hint: "validate|summarize|resume-point <run.json> | specs <feature-id>"
 
 # Read-Only Execution State
 
+For a managed library status or trace request use read-only inspect, compare or trace in `_rflow_shared/library_contract.md` and stop.
+
 When configured, apply the relevant sections of `_rflow_shared/portable.md`.
 
 For `rstate specs FEATURE` check features.specifications and run

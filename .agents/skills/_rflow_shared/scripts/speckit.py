@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,20 +13,14 @@ sys.dont_write_bytecode = True
 
 import yaml
 
+from library import Library, provider_for
+from library_text import fingerprint, sha
 from rflow_yaml import safe_load
 from rflow_config import ROOT, concurrency_limit, contained, read_mapping, resolve, specification_settings
 
 sys.path.insert(0, str(ROOT / ".agents/skills/rplan/scripts"))
 import validate_plan_shape as shape
 from validate_flowspec_workflow import CheckFailure, validate_wave_architecture
-
-
-def sha(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-def fingerprint(document):
-    return sha(json.dumps(document, sort_keys=True, separators=(",", ":")).encode())
 
 
 def dump(document):
@@ -46,71 +39,10 @@ def unique_names(values, label):
     return values
 
 
-def markdown(text):
-    """Ignore comments and fenced examples without changing source line numbers."""
-    text = re.sub(r"<!--.*?-->", lambda m: "\n" * m[0].count("\n"), text, flags=re.S)
-    fence = None
-    for number, raw in enumerate(text.splitlines(), 1):
-        line = raw.strip()
-        if fence:
-            if line.startswith(fence) and not line.strip(fence[0]):
-                fence = None
-            continue
-        block = re.match(r"(`{3,}|~{3,})", line)
-        if block:
-            fence = block[1]
-            continue
-        yield number, line
-    if fence:
-        raise ValueError("Unclosed Markdown fence")
-
-
 def trace_items(spec, tasks):
-    items = {}
-    story = None
-    scenario = 0
-
-    def record(key, path, number, line, **fields):
-        if key in items:
-            raise ValueError(f"Duplicate {key} at {path}:{number}")
-        items[key] = {"file": path, "line": number, "sha256": sha(line.encode()), **fields}
-
-    for number, line in markdown(spec):
-        if re.match(r"^#{1,3}\s", line):
-            story = None
-        heading = re.match(r"^#{2,4}\s+User Story\s+(\d+)\b", line, re.I)
-        requirement = re.match(r"^(?:[-*+]\s+)?(?:\*\*)?((?:FR|SC|NFR)-\d+)(?:\*\*)?:\s*(.+)", line)
-        if heading:
-            story = "US" + heading[1]
-            scenario = 0
-            record(story, "spec.md", number, line)
-        elif requirement:
-            record(requirement[1], "spec.md", number, line)
-        elif re.match(r"^(?:[-*+]\s+)?(?:\*\*)?(?:FR|NFR|SC)-\d+", line):
-            raise ValueError(f"Malformed requirement or success criterion at spec.md:{number}")
-        elif story and re.match(r"^(?:\d+[.)]|[-*])\s+(?:\*\*)?Given\b", line, re.I):
-            scenario += 1
-            record(f"{story}.S{scenario}", "spec.md", number, line, story=story)
-    for prefix in ("FR-", "SC-"):
-        if not any(key.startswith(prefix) for key in items):
-            raise ValueError(f"spec.md needs numbered {prefix} entries")
-    if tasks is not None:
-        count = 0
-        for number, line in markdown(tasks):
-            if not re.match(r"^[-*+]\s+\[[ xX]\]", line):
-                continue
-            task = re.match(r"^[-*+]\s+\[([ xX])\]\s+(T\d+)\s+(.+)", line)
-            if not task:
-                raise ValueError(f"Expected a task ID at tasks.md:{number}")
-            link = re.search(r"\[(US\d+)\]", task[3])
-            if link and link[1] not in items:
-                raise ValueError(f"{task[2]} references unknown {link[1]}")
-            record(task[2], "tasks.md", number, line, story=link[1] if link else None,
-                   parallel_hint="[P]" in task[3], checked=task[1].lower() == "x")
-            count += 1
-        if not count:
-            raise ValueError("tasks.md has no numbered checklist tasks")
-    return items
+    # Preserve the original parser API for existing clients.
+    from speckit_provider import trace_items as parse
+    return parse(spec, tasks)
 
 
 def chunk_map(mapping, feature, items):
@@ -139,7 +71,9 @@ class Project:
         self.root = Path(root).resolve(strict=True)
         config = resolve(self.root)
         if not config["features"]["specifications"]:
-            raise ValueError("Enable features.specifications in rflow.yml first")
+            raise ValueError("Enable a managed library in shared rflow.yml first")
+        self.config = config
+        self.provider = provider_for(config)
         self.policy = specification_settings(config)
         self.specs = config["paths"]["specs"]
         self.prompts = config["paths"]["prompts"]
@@ -151,51 +85,37 @@ class Project:
     def folder(self, feature):
         return f"{self.prompts}/flowspecs/{slug(feature)}"
 
-    def snapshot(self, feature):
+    def dependencies(self, chunks, library):
+        external = {dep for fields in chunks.values() for dep in fields.get("depends_on", [])} - chunks.keys()
+        if not external:
+            return {}
+        pins = {}
+        if not hasattr(library, "chunk_sources"):
+            library.chunk_sources = {}
+            for path in sorted(self.path(f"{self.prompts}/flowspecs").glob("*/index.yml")):
+                index = self.read_index(path.parent.name)
+                for chunk in index["chunks"]:
+                    library.chunk_sources.setdefault(chunk, []).append(index["spec_sha256"])
+        for dep in external:
+            revisions = library.chunk_sources.get(dep, [])
+            if len(revisions) > 1:
+                raise ValueError(f"Ambiguous dependency {dep}")
+            if revisions:
+                pins[dep] = revisions[0]
+        return pins
+
+    def snapshot(self, feature, library=None):
         folder = self.folder(feature)
-        base = f"{self.specs}/{feature}"
-        hashes = {}
-        blockers = []
-
-        def source(name, required=False):
-            path = self.path(name)
-            if not required and not path.exists():
-                return None
-            if not path.is_file():
-                raise ValueError(f"Missing or invalid Spec Kit file: {name}")
-            data = path.read_bytes()
-            hashes[name] = sha(data)
-            if path.suffix.lower() != ".md":
-                return None
-            text = data.decode("utf-8-sig")
-            if not text.strip():
-                raise ValueError(f"Empty Spec Kit document: {name}")
-            for number, line in markdown(text):
-                if re.search(r"\[NEEDS CLARIFICATION\b|\[CONSTITUTION CONFLICT\b|"
-                             r"constitution check\W+(?:fail(?:ed)?|blocked)\b", line, re.I):
-                    blockers.append(f"{name}:{number} unresolved clarification or constitution conflict")
-            return text
-
-        spec = source(f"{base}/spec.md", True)
-        mode = self.policy["task_source"]
-        tasks = None if mode == "derive" else source(f"{base}/tasks.md", mode == "required")
-        for doc in ("plan.md", "research.md", "data-model.md", "quickstart.md"):
-            source(f"{base}/{doc}")
-        source(self.policy["constitution"])
-        contracts = self.path(f"{base}/contracts")
-        if contracts.exists():
-            if not contracts.is_dir():
-                raise ValueError("Expected a contracts directory")
-            for path in sorted(contracts.rglob("*")):
-                if path.is_symlink() or not path.is_dir():
-                    source(path.relative_to(self.root).as_posix(), True)
-        items = trace_items(spec, tasks)
+        library = library or Library(self.root, self.config)
+        facts = self.provider.feature(library, feature)
+        items = facts["items"]
         mapping = self.path(f"{folder}/chunks.yml")
         chunks = chunk_map(read_mapping(mapping) if mapping.exists() else None, feature, items)
-        index = {"version": 1, "provider": "speckit", "feature": feature,
-                 "policy_sha256": fingerprint(self.policy),
-                 "task_source": "tasks.md" if tasks is not None else "derive",
-                 "source_hashes": hashes, "items": items, "chunks": chunks, "blockers": blockers}
+        index = {"version": 1, "provider": self.policy["provider"], "feature": feature,
+                 "policy_sha256": fingerprint(self.policy), "chunks": chunks, **facts}
+        pins = self.dependencies(chunks, library)
+        if pins:
+            index["reviewed_dependencies"] = pins
         index["spec_sha256"] = fingerprint(index)
         return index
 
@@ -205,7 +125,7 @@ class Project:
         if not path.exists():
             return None
         index = read_mapping(path)
-        if (index.get("feature") != feature or index.get("provider") != "speckit"
+        if (index.get("feature") != feature or index.get("provider") != self.policy["provider"]
                 or index.get("version") != 1 or not isinstance(index.get("items"), dict)
                 or not isinstance(index.get("source_hashes"), dict)
                 or not isinstance(index.get("chunks"), dict)
@@ -301,15 +221,18 @@ class Project:
     def build(self, features, stage_id, groups=None):
         base = f"{self.prompts}/specexec/{slug(stage_id)}"
         chunks, plans, files = {}, {}, {}
+        library = Library(self.root, self.config)
+        owners = {}
+        stale = []
         for feature in unique_names(features, "features"):
-            index = self.snapshot(feature)
+            index = self.snapshot(feature, library)
             if index["blockers"] or index != self.read_index(feature):
-                raise ValueError(f"Blocked or stale index for {feature}: {index['blockers']}")
+                stale.append((feature, index["blockers"]))
             for chunk, fields in index["chunks"].items():
                 if chunk in chunks:
                     raise ValueError(f"Duplicate chunk ID across features: {chunk}")
+                owners[chunk] = index
                 chunks[chunk] = fields
-                plans[chunk] = self.plan(index, chunk)
         if not chunks:
             raise ValueError("No chunks selected")
         if groups is None:
@@ -322,6 +245,14 @@ class Project:
                     raise ValueError(f"Unresolved dependencies or cycle: {sorted(remaining)}")
                 groups.extend([[c] for c in ready])
                 remaining.difference_update(ready)
+        if stale:
+            raise ValueError(f"Blocked or stale index for {stale}")
+        for chunk, fields in chunks.items():
+            plans[chunk] = self.plan(owners[chunk], chunk)
+            for dep in fields.get("depends_on", []):
+                if dep in owners and owners[chunk] is not owners[dep]:
+                    if owners[chunk].get("reviewed_dependencies", {}).get(dep) != owners[dep]["spec_sha256"]:
+                        raise ValueError(f"Review {chunk} against {dep} and reconcile the consumer")
         if not isinstance(groups, list):
             raise ValueError("Expected an ordered list of waves")
         waves, completed = [], {}
