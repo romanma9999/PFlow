@@ -6,40 +6,88 @@ to work that needs independent review and a recoverable Git history.
 
 ## First task
 
-In the assistant, send one prompt at a time. These are skill prompts, not
-shell commands. If your host cannot discover the [22 skills](.agents/skill_discovery_manifest.json),
-give it [rcreate](.agents/skills/rcreate/SKILL.md) and access to the referenced contracts.
+### Nominal Task Definition Flow (TDF)
+
+`TDF = rcreate → rclarify* → rrefine → rfinalize`
+
+Send **one prompt at a time** in your assistant and review each reply.
+TDF and NDF are shorthand for sequences of prompts. Enter the individual
+skill prompts in the example below. The `*` means zero or more rounds of
+clarification.
 
 ```text
 rcreate Reject empty project names and add a regression test.
+rclarify Treat whitespace-only names as empty too.
+rclarify Keep the existing error message for empty names.
+rrefine
+rfinalize
 ```
 
-Review the draft. If it already describes what you want, send `rfinalize`.
-These steps require no installation, Python or specification files.
-The assistant can return a finished prompt without editing the repository.
+Use `rclarify` whenever you have an answer or correction. Multiple rounds
+are normal. `rrefine` reviews the draft and suggests improvements. If it
+raises a question, answer with `rclarify` and review again as needed.
+Once the draft is ready, `rfinalize` returns the finished prompt.
+
+You can stop here without saving or executing anything. If the first draft
+already covers the task, the short form is `rcreate → rfinalize`. The
+readiness review is part of the nominal flow and optional in RFlow.
+
+Task definition requires no installation, Python or specification files.
+If your host cannot discover the [22 skills](.agents/skill_discovery_manifest.json),
+give it [rcreate](.agents/skills/rcreate/SKILL.md) and access to the referenced contracts.
+
+### Nominal Development Flow (NDF)
+
+`NDF = TDF → rplan --exec`
+
+After [setup](#install), complete TDF and send one more prompt to let
+RFlow choose a route and start implementation.
+
+```text
+rplan --exec
+```
+
+RFlow can execute directly, create and run one cohesive plan, or run a
+batch of plans when it can verify that the work is independent. To review
+the proposed route first, use `rplan --dry-run`. It writes nothing and
+starts no work.
 
 ## Common workflows
 
-Choose the next step that matches your intent. Replace paths in angle
-brackets with the actual paths reported by the assistant.
+Start with the [TDF](#nominal-task-definition-flow-tdf) above. Each arrow
+means to continue after the preceding step succeeds. Replace placeholders
+such as `<plan.md>` with the paths RFlow reports. For `<finalized-prompt>`,
+use the prompt returned by `rfinalize`.
 
-| Goal | Next prompt |
+| Goal | Flow |
 | --- | --- |
-| Resolve a question about empty names | `rclarify Treat whitespace-only names as empty too.` |
-| Get an optional readiness review | `rrefine` |
-| Save the final prompt without starting work | `rfinalize --save` |
-| Make a small change directly after saving | `rfinalize --exec` |
-| Save and let RFlow choose a route | `rfinalize --plan` |
-| Preview the route after finalization | `rplan --dry-run` |
-| Choose a route and run it after finalization | `rplan --exec` |
-| Get one independent verdict on a saved task | `rexec --verify <saved-prompt.md>` |
-| Require a durable run with an independent judge | `rplan --single` followed by `rexecplan <plan.md>` |
-| Inspect a run without changing it | `rstate summarize <run.json>` or `rstate resume-point <run.json>` |
+| Finish with a prompt | `TDF` |
+| Save the prompt for later | `TDF → rsavefinal` |
+| Run directly | `TDF → rexec <finalized-prompt>` |
+| Get one independent verdict on a direct run | `TDF → rsavefinal → rexec --verify <saved-prompt.md>` |
+| Preview the route | `TDF → rplan --dry-run` |
+| Prepare the handoff, plan or batch and stop | `TDF → rplan` |
+| Choose a route and run it (NDF) | `TDF → rplan --exec` |
+| Require one durable plan with an independent judge | `TDF → rplan --single → rexecplan <plan.md>` |
+| Run an independent batch when `rplan` selects it | `TDF → rplan → rexecbatch --max-concurrency <limit> <batch-index.md>` |
 
-**`rfinalize --exec` always takes the direct path.** Use `rplan --exec`
-when you want automatic routing. For a preview before execution, finalize
-with `--save`, preview with `rplan --dry-run`, then use `rplan` to create the
-artifact and follow its exact recommendation.
+When you pause after `rplan`, follow its recommended execution command.
+For a batch, use the concurrency limit it reports.
+
+### Finalization shortcuts
+
+Replace the **last** prompt in TDF with one of these shortcuts. Send it
+once, in place of plain `rfinalize`.
+
+| Last prompt | Equivalent flow |
+| --- | --- |
+| `rfinalize --save` | `TDF → rsavefinal` |
+| `rfinalize --plan` | `TDF → rsavefinal → rplan` |
+| `rfinalize --exec` | `TDF → rsavefinal → rexec <saved-prompt.md>` |
+
+**`rfinalize --exec` always takes the direct path.** For automatic routing,
+finish TDF with `rfinalize`, then send `rplan --exec` as in
+[NDF](#nominal-development-flow-ndf).
 
 ## Install
 
@@ -102,9 +150,11 @@ before relying on a specific guarantee.
 | Cohesive | `rexecplan <plan.md>` | Durable worker and judge run with bounded repairs |
 | Independent batch | `rexecbatch --max-concurrency <limit> <batch-index.md>` | Independent child runs followed by integrated review |
 
+Before resuming, inspect the run with `rstate summarize <run.json>` or
+`rstate resume-point <run.json>`.
+
 Use `rexecplan resume <run.json>` or `rexecbatch resume <run.json>` with the
-matching run type. Check the resume point first. A terminal run may only
-need cleanup.
+matching run type. A terminal run may only need cleanup.
 
 For advanced workflows see the [configuration guide](docs/configuration.md),
 [optional Spec Kit walkthrough](docs/speckit.md), [benchmark instructions](.agents/skills/rbench/SKILL.md)

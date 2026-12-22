@@ -5,6 +5,23 @@ decisions. RFlow reads the feature and owns execution planning, checks,
 implementation and recovery. Neither a Spec Kit extension nor a provider
 plugin is required. RFlow never launches the Spec Kit implementation workflow.
 
+## How Spec Kit uses the task definition flow
+
+`rcreatespecs → rcreateplan (once per chunk) → rplanspecs → rexecspecs`
+
+For each chunk, `rcreateplan` uses the short form of the
+[Nominal Task Definition Flow (TDF)](../README.md#nominal-task-definition-flow-tdf)
+and requests one cohesive plan internally.
+
+`rcreate → rfinalize → rplan --single`
+
+Resolve open decisions in the source specification before planning. Run
+`rcreateplan` for each chunk you want to include. Once the plans are ready,
+`rplanspecs` groups independent chunks into waves and orders the waves by
+dependency. Use `rexecspecs` to run the stage. Skip the separate
+[Nominal Development Flow (NDF)](../README.md#nominal-development-flow-ndf)
+for the same work to avoid starting a second implementation.
+
 ## Start with one feature
 
 1. Use the [official existing-project guide](https://github.github.io/spec-kit/how-to/existing-projects.html)
@@ -35,7 +52,6 @@ rexecspecs prompts/specexec/login-v1 --dry-run
 After reviewing the preview, ask for `rexecspecs prompts/specexec/login-v1`
 to start execution. Managed execution still requires host capabilities,
 authorization, independent verification and all existing lifecycle checks.
-Do not run a second implementation workflow for the same change.
 The archive-readiness report records coverage and never archives the source.
 
 ## What gets read
