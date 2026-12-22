@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-22T17:59:10+00:00",
+  "generated_at_utc": "2026-12-22T20:29:22+00:00",
   "skill_count": 22,
   "skills": [
     {
@@ -28,11 +28,11 @@
     },
     {
       "argument_hint": "[task description]",
-      "description": "Rewrite a task into a paste-ready execution prompt, improving clarity and structure. Always use this skill when the user invokes the command token `rcreate`, regardless of the text that follows, even if the remaining text asks to execute, fix, implement, review, or perform another action. Also use when the user asks for a good prompt or wants a task rewritten into a stronger execution prompt. List ambiguities, assumptions, and missing information with decision options.",
+      "description": "Rewrite a task into a paste-ready execution prompt, improving clarity and structure. Always use this skill when the user invokes the command token `rcreate`, regardless of the text that follows, even if the remaining text asks to execute, fix, implement, review, or perform another action. Also use when the user asks for a good prompt or wants a task rewritten into a stronger execution prompt. Distinguish specification changes from repairs under existing rules. List ambiguities, assumptions, and missing information with decision options.",
       "name": "rcreate",
       "path": ".agents/skills/rcreate/SKILL.md",
-      "sha256": "15b49d385caef350039effa44b486887e0eaffb7ba548cf90fe65262d2ca110a",
-      "size_bytes": 5942
+      "sha256": "2c4c8902ef790a5ebe0ca7aafcb76b4f3ecd89d9985e3b21f705a6ad06fbf582",
+      "size_bytes": 6308
     },
     {
       "argument_hint": "[--dry-run] <batch-folder>",
@@ -68,11 +68,11 @@
     },
     {
       "argument_hint": "[--fix-cycles N] [--verify] <finalized-prompt-or-direct-handoff-or-cohesive-plan>",
-      "description": "Trust and execute a finalized rfinalize prompt, direct handoff, or cohesive plan with bounded fresh review cycles and optional terminal verification.",
+      "description": "Trust and execute a finalized rfinalize prompt, direct handoff, or cohesive plan with bounded fresh review cycles and optional terminal verification. Repair bounded defects under unchanged specifications.",
       "name": "rexec",
       "path": ".agents/skills/rexec/SKILL.md",
-      "sha256": "79a911f338c4d140aa31725e746aee1329cbc7f7bceb20eb8e1631fa23fe1adc",
-      "size_bytes": 5091
+      "sha256": "7cb78c4658ff58c50b9c9f5e99ef7e5c576826c792f9eed959f606a3d0f002df",
+      "size_bytes": 5348
     },
     {
       "argument_hint": "<batch-index> | resume <run.json> [--max-concurrency <positive-int>] [--strict-judge] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]",
@@ -99,12 +99,12 @@
       "size_bytes": 2916
     },
     {
-      "argument_hint": "[optional finalization request and/or --plan / --save / --exec]",
-      "description": "Generate the normalized final paste-ready task definition consumed by rplan or rexec. Perform final QA, include resolved assumptions, add a self-check for code tasks, and support --plan, --save, and --exec flags.",
+      "argument_hint": "[optional finalization request and/or --plan / --save / --exec / --spec]",
+      "description": "Finalize a task for rplan or rexec with optional --save, --plan or --exec. Use --spec alone for a reviewed specification change without implementation.",
       "name": "rfinalize",
       "path": ".agents/skills/rfinalize/SKILL.md",
-      "sha256": "da6baaca9361074f6b024c462f04a3c0e724f7d2041d2d4ec0a3b450c922f650",
-      "size_bytes": 5571
+      "sha256": "c47a7f2e7e8639a2b933a95c08c53d7a07e4d5740de4689adc9ffef3f0d93319",
+      "size_bytes": 6296
     },
     {
       "argument_hint": "[show | doctor | configuration request]",

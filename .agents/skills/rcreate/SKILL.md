@@ -1,12 +1,17 @@
 ---
 name: rcreate
-description: Rewrite a task into a paste-ready execution prompt, improving clarity and structure. Always use this skill when the user invokes the command token `rcreate`, regardless of the text that follows, even if the remaining text asks to execute, fix, implement, review, or perform another action. Also use when the user asks for a good prompt or wants a task rewritten into a stronger execution prompt. List ambiguities, assumptions, and missing information with decision options.
+description: Rewrite a task into a paste-ready execution prompt, improving clarity and structure. Always use this skill when the user invokes the command token `rcreate`, regardless of the text that follows, even if the remaining text asks to execute, fix, implement, review, or perform another action. Also use when the user asks for a good prompt or wants a task rewritten into a stronger execution prompt. Distinguish specification changes from repairs under existing rules. List ambiguities, assumptions, and missing information with decision options.
 argument-hint: "[task description]"
 ---
 
 # rcreate
 
-For every feature or change, apply repository discovery in `_rflow_shared/spec_contract.md` before the index prefilter.
+For every feature or change, apply the relevance prefilter and repository
+discovery in `_rflow_shared/spec_contract.md`. Carry the cited finding and
+change classification into the draft. For a bounded defect preserve the
+unchanged rule and regression expectation. For specification-only work
+identify the owning sources and review decision for `rfinalize --spec`.
+Do not apply changes or treat the draft as approval.
 
 When configured, apply the relevant sections of `_rflow_shared/portable.md`.
 

@@ -391,6 +391,12 @@ feature folders only informs setup. New setup disables benchmarks. Select
 library.mode and, in managed repositories, library.provider only in shared
 rflow.yml. Keep personal models and client selection in rflow.local.yml.
 Use the [library migration procedure](library.md) for an existing project.
+Neither `rfinalize --spec` nor a direct repair changes the selected mode.
+Pure discovery starts at the host's optional `Spec index: <repo-relative-path>`
+declaration and includes a targeted search of unindexed Markdown under
+`paths.specs` (default `specs`). The map may live elsewhere in the repository.
+No new setting is needed. See [discovery and review](library.md#pure-discovery)
+for fallback behavior, helper options and the approval boundary.
 New installations keep lessons below ignored runtime storage. Only promote a
 reviewed, sanitized lesson by explicit request into a project rule. Moving
 roots does not move existing files. Finish active runs first, preserve old

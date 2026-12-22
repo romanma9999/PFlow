@@ -30,6 +30,32 @@ class RfinalizeDelegationModeTests(unittest.TestCase):
             r"\| `--plan` \| Delegate to `rsavefinal`, then `rplan`\s+\|",
         )
 
+    def test_spec_is_exclusive_and_stops_before_ordinary_delegation(self) -> None:
+        routing, ordinary = self.skill.split("## Behavior", 1)
+        self.assertIn("before any writes", routing.lower())
+        for option in ("--save", "--plan", "--exec", "--plan-group", "--plan-prefix", "--spec="):
+            self.assertIn(option, routing)
+        self.assertIn("specification_mode.md", routing)
+        self.assertNotIn("specification_mode.md", ordinary)
+        mode = " ".join((RFINALIZE / "specification_mode.md").read_text(encoding="utf-8").split())
+        for marker in ("Stop for explicit owner approval", "exact complete diff", "On drift",
+                       "published, reconciliation blocked", "Never replay", "hold or rejection",
+                       "rupdatespecs", "audit BASELINE.json", "verify-links", "--approve DIGEST"):
+            self.assertIn(marker, mode)
+        self.assertIn("no executable Prompt", " ".join(routing.split()))
+
+    def test_repair_boundary_is_shared_by_definition_and_execution(self) -> None:
+        skills = RFINALIZE.parent
+        for role in ("rcreate", "rfinalize", "rexec"):
+            body = (skills / role / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("spec_contract.md", body)
+            self.assertIn("defect", body)
+        contract = (skills / "_rflow_shared/spec_contract.md").read_text(encoding="utf-8")
+        repair = " ".join(contract.split("### Defect repair")[1].split("## Spec Index")[0].split())
+        for marker in ("Spec edits required: no", "stop before editing", "initial bytes",
+                       "boundary and adjacent cases", "rfinalize --exec"):
+            self.assertIn(marker, repair)
+
     def test_exec_saves_and_verifies_before_exact_path_execution(self) -> None:
         save = self.exec_branch.index("delegate the raw prompt to `rsavefinal` first")
         verify = self.exec_branch.index("existing Post-save verification (R10)")

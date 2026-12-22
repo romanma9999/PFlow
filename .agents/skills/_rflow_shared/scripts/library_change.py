@@ -118,20 +118,22 @@ def materialize(library, head, outputs, message):
         return git(root, "commit-tree", tree.decode(), "-p", head, data=message.encode()).decode()
 
 
-def prepare(library, request, action, approval=None):
+def prepare(library, request, action, approval=None, *, pure=False):
     migration = action == "migrate"
-    if not migration and not library.provider:
+    if pure and (library.provider or action != "propose"):
+        raise ValueError("--pure requires a pure Markdown proposal")
+    if not migration and not library.provider and not pure:
         raise ValueError("Controlled authoring requires managed mode")
     if migration and library.provider:
         return {"state": "already managed", "revision": library.receipt["revision"]}
     fields = {"owner", "reason", "reviews", "constitution" if migration else "edits"}
-    if not migration:
+    if not migration and not pure:
         fields.add("retire")
     if request.keys() - fields:
         raise ValueError(f"Unexpected change fields: {sorted(request.keys() - fields)}")
     owner, reason = text_field(request, "owner"), text_field(request, "reason")
     head = baseline(library.root, library.docs)
-    if (library.root / ".rflow-retired.json").exists():
+    if not pure and (library.root / ".rflow-retired.json").exists():
         git(library.root, "ls-files", "--error-unmatch", ".rflow-retired.json")
     outputs = migrate(library, request, head) if migration else edits(library, request)
     docs = {**library.docs, **{k: v for k, v in outputs.items() if k.endswith((".md", ".markdown"))}}
@@ -147,6 +149,8 @@ def prepare(library, request, action, approval=None):
                             "settings": specification_settings(candidate.config)}
         candidate.provider = provider_for(config)
         after = candidate.provider.preview(candidate, docs, outputs)
+    elif pure:
+        after = library.describe(docs)
     else:
         after = library.provider.preview(library, docs, outputs)
     from library_identity import validate_transition
@@ -160,8 +164,9 @@ def prepare(library, request, action, approval=None):
     for name, new in sorted(outputs.items()):
         path = contained(library.root, name)
         old = path.read_bytes() if path.exists() else b""
-        diff.extend(difflib.unified_diff(old.decode().splitlines(True), new.decode().splitlines(True),
-                                        fromfile=name, tofile=name))
+        for line in difflib.unified_diff(old.decode().splitlines(True), new.decode().splitlines(True),
+                                         fromfile=name if path.exists() else "/dev/null", tofile=name):
+            diff.append(line if line.endswith("\n") else line + "\n\\ No newline at end of file\n")
     reviews = request.get("reviews", {})
     if not isinstance(reviews, dict) or not all(isinstance(v, str) and v.strip() for v in reviews.values()):
         raise ValueError("Expected reviews keyed by affected path with rationale and rechecks")

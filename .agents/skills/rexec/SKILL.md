@@ -1,12 +1,16 @@
 ---
 name: rexec
-description: Trust and execute a finalized rfinalize prompt, direct handoff, or cohesive plan with bounded fresh review cycles and optional terminal verification.
+description: Trust and execute a finalized rfinalize prompt, direct handoff, or cohesive plan with bounded fresh review cycles and optional terminal verification. Repair bounded defects under unchanged specifications.
 argument-hint: "[--fix-cycles N] [--verify] <finalized-prompt-or-direct-handoff-or-cohesive-plan>"
 ---
 
 # Direct Execution
 
 For a feature or change without carried discovery, apply `_rflow_shared/spec_contract.md`. In managed mode follow `_rflow_shared/library_contract.md` without changing the selected route.
+
+For a defect under existing intent, apply the **Defect repair** section of
+`_rflow_shared/spec_contract.md` to the main pass and its evidence. Preserve
+the same boundary in any selected review cycles.
 
 Apply `_rflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below.
 

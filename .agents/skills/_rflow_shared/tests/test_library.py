@@ -10,7 +10,7 @@ import yaml
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
-from library import Library, compare
+from library import Library, compare, progressive_search
 from library_change import prepare
 from library_identity import trace, verify_links
 from rflow_config import resolve
@@ -97,6 +97,142 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
         subprocess.run([sys.executable, "-B", "-c", code, str(SCRIPTS)], cwd=self.root, check=True)
         with self.assertRaisesRegex(ValueError, "managed"):
             prepare(Library(self.root), {}, "propose")
+
+    def helper(self, *args, status=0):
+        command = [sys.executable, "-B", str(SCRIPTS / "library.py"), "--root", str(self.root), *args]
+        result = subprocess.run(command, cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(status, result.returncode, result.stderr or result.stdout)
+        return result.stderr if status == 2 else json.loads(result.stdout)
+
+    def test_progressive_recall_and_context(self):
+        from unittest.mock import patch
+
+        self.put("rflow.yml", "version: 2\npaths: {specs: policy}\n")
+        index = "map.md"
+        self.put(index, "| Alarm | policy/limits.md |\n")
+        self.put("policy/limits.md", "# Temperature\nTrip above 8 C.\n")
+        self.put("policy/field/a.markdown", "# Calibration\nSuppress alarm during service.\n")
+        for i in range(250):
+            self.put(f"policy/notes/{i}.md", "Separate domain.\n" * 100)
+        config = resolve(self.root)
+        baseline = Library(self.root)
+        # Prove the progressive path skips eager document loads and receipt generation.
+        with (patch.object(Path, "read_bytes", side_effect=AssertionError("eager load")),
+                patch.object(Library, "describe", side_effect=AssertionError("receipt"))):
+            page = progressive_search(self.root, config, "alarm", 0, index)
+        self.assertEqual(page, self.helper("search", "alarm", "--progressive", "--index", index))
+        self.assertEqual(252, page["files_searched"])
+        self.assertNotIn("revision", page)
+        self.assertEqual([("policy/limits.md", True), ("policy/field/a.markdown", False)],
+                         [(hit["path"], hit["index_hint"]) for hit in page["matches"]])
+        self.assertIn("Suppress alarm", page["matches"][1]["excerpt"])
+        context = sum(len(hit["excerpt"].encode()) for hit in page["matches"])
+        print(f"Discovery: {len(baseline.docs)} files, {sum(map(len, baseline.docs.values()))} source bytes, "
+              f"{len(page['matches'])} passages, {context} excerpt bytes")
+        self.assertLess(context, 400)
+        self.assertIsNone(page["next"])
+
+    def test_progressive_fallback_pagination_and_gaps(self):
+        search = ("search", "cooling", "--progressive")
+        self.assertEqual(0, self.helper(*search)["total"])
+        for i in range(21):
+            self.put(f"specs/{i}.md", "prefix " * 50 + "cooling\ncooling\n")
+        page = self.helper(*search)
+        self.assertEqual(20, page["next"])
+        self.assertIn("cooling", page["matches"][0]["excerpt"])
+        last = self.helper(*search, "--offset", str(page["next"]))
+        self.assertIsNone(last["next"])
+        self.assertEqual(21, len({hit["path"] for hit in page["matches"] + last["matches"]}))
+        for contents in (None, "Cooling specs/absent.md"):
+            if contents:
+                self.put("specs/map.md", contents)
+            result = self.helper(*search, "--index", "specs/map.md", status=1)
+            self.assertTrue(result["blockers"])
+            self.assertEqual(21, result["total"])
+        self.assertIn("Unsafe", self.helper(*search, "--index", "../map.md", status=2))
+        self.assertIn("Offset", self.helper(*search, "--offset", "-1", status=2))
+        self.assertIn("--progressive", self.helper("search", "a", "--index", "map.md", status=2))
+        self.put("rflow.yml", MANAGED)
+        self.assertIn("pure only", self.helper(*search, status=2))
+        self.assertIn("revision", self.helper("search", "cooling"))
+
+    def exercise_publication(self, managed):
+        flags = [] if managed else ["--pure"]
+        if managed:
+            self.put("rflow.yml", MANAGED)
+        self.put(".gitignore", "/request.yml\n/before.json\n")
+        self.commit()
+        spec = "specs/sensor/spec.md"
+        check = "specs/check.md"
+        source = ("- FR-001: Signal above 8 C\n- SC-001: Deliver within 5 s\n"
+                  "Test: V-01 | specs/check.md | sensor/FR-001, sensor/SC-001\n" if managed
+                  else "Signal above 8 C. Deliver within 5 s.")
+        request = {"owner": "Team", "reason": "Publish warning rule",
+                   "edits": [{"path": spec, "new": source}, {"path": check, "new": "Verify above 8 C within 5 s."}]}
+        command = ["propose", "request.yml", *flags]
+        self.put("request.yml", yaml.safe_dump(request))
+        initial = self.git("rev-parse", "HEAD")
+        preview = self.helper(*command)
+        self.assertIn("--- /dev/null", preview["diff"])
+        self.assertNotIn("candidate", preview)
+        self.assertEqual(initial, self.git("rev-parse", "HEAD"))
+        self.assertFalse((self.root / "specs").exists())
+        self.assertIn("Stale", self.helper(*command, "--approve", "wrong", status=2))
+        self.assertFalse(self.git("status", "--porcelain"))
+        if managed:
+            self.assertIn("pure", self.helper(*command, "--pure", status=2))
+        else:
+            self.assertIn("managed", self.helper("propose", "request.yml", status=2))
+        self.put("README.md", "New base")
+        self.commit()
+        self.assertIn("Stale", self.helper(*command, "--approve", preview["digest"], status=2))
+        self.assertFalse((self.root / "specs").exists())
+
+        def publish():
+            pending = self.helper(*command)
+            result = self.helper(*command, "--approve", pending["digest"])
+            candidate = result.pop("candidate")
+            self.assertEqual(pending, result)
+            self.assertEqual(pending["base"], self.git("rev-parse", "HEAD"))
+            self.assertEqual(pending["base"], self.git("rev-parse", candidate + "^"))
+            self.assertFalse(self.git("status", "--porcelain"))
+            self.git("merge", "--ff-only", candidate)
+            self.assertEqual({spec, check}, set(self.git("diff", "--name-only", "HEAD^").splitlines()))
+
+        publish()
+        self.assertEqual(source, (self.root / spec).read_text())
+        if managed:
+            self.assertFalse(self.helper("verify-links")["blockers"])
+            project = Project(self.root)
+            self.assertEqual("missing", project.sync("sensor", "create")["state"])
+            project.sync("sensor", "create", True)
+            self.commit()
+        before = self.helper("inspect")
+        self.put("before.json", json.dumps(before))
+        request["edits"] = [{"path": name, "old": "5 s", "new": "3 s"} for name in (spec, check)]
+        self.put("request.yml", yaml.safe_dump(request))
+        publish()
+        self.assertEqual(source.replace("5 s", "3 s"), (self.root / spec).read_text())
+        if managed:
+            audit = self.helper("audit", "before.json")
+            self.assertEqual(["sensor/SC-001"], audit["identities"]["changed"])
+            self.assertFalse(self.helper("check", audit["after"])["blockers"])
+            self.assertEqual("stale", project.sync("sensor", "update")["state"])
+            self.assertFalse(self.git("status", "--porcelain"))
+            index = project.sync("sensor", "update", True)["index"]
+            self.assertEqual("current", project.sync("sensor", "status")["state"])
+            self.assertEqual(index, self.git("diff", "--name-only"))
+            self.assertFalse(list((self.root / "prompts").rglob("plan-*.md")))
+        else:
+            self.assertFalse((self.root / "prompts").exists())
+            self.assertFalse((self.root / "rflow.yml").exists())
+            self.assertFalse((self.root / ".rflow-retired.json").exists())
+
+    def test_pure_git_publication(self):
+        self.exercise_publication(False)
+
+    def test_managed_git_publication(self):
+        self.exercise_publication(True)
 
     def test_policy_and_model_profiles(self):
         self.put("rflow.yml", MANAGED)

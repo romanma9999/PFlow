@@ -39,6 +39,84 @@ skills coordinate the helper behind these prompts. There is no second
 interview or second implementation loop. For explicitly staged work see
 [FlowSpec](speckit.md). Use one execution path per task.
 
+## Pure discovery
+
+Suppose AGENTS.md declares `Spec index: guide/map.md`. A row maps “alarm”
+to `specs/limits.md`, which says to trip above 8 °C. An unlisted
+`specs/field/calibration.md` says to suppress the alarm during service.
+Start with the map, open the relevant section and look for exceptions outside
+the map before interpreting the limit. Carry both citations. A request to
+sound the alarm during service changes intent even if called a bug.
+
+Use host search or this optional read-only helper from the root.
+
+```sh
+python -B .agents/skills/_rflow_shared/scripts/library.py search "alarm calibration" --progressive --index guide/map.md
+```
+
+Pass the declared path explicitly. The helper prioritizes literal root-relative
+Markdown paths on matching rows. Review richer metadata, globs, aliases and
+external governed roots directly. It streams all Markdown under the configured
+root, skips the map as a rule source and returns one bounded passage per hit
+file, with no library receipt. It still scans file contents. Page via
+`--offset N`, follow references, check other matches and widen the search if
+uncertain. To get every matching line or a revision use ordinary `search`.
+With no declaration omit `--index`. A missing declared map or recognized
+missing target returns fallback matches with blockers. Resolve material gaps
+before relying on results. No library is fine when no required source is
+missing. Managed mode keeps full discovery and receipts.
+
+## Specification-only review
+
+Send each prompt separately in either mode. Clarification and refinement
+are optional when the decision is already clear.
+
+```text
+rcreate Specify a temperature alarm above 8 °C for active monitoring. No implementation.
+rclarify Exclude calibration. Deliver within 5 s of the first high sample.
+rrefine
+rfinalize --spec
+```
+
+Expect a complete diff, baseline, affected consumers and checks. A first
+specification can include planned cases for 7.9, 8.0 and 8.1 °C, calibration
+and the timing boundary. Stop for approval. A rejection or cancellation leaves
+sources and indexes unchanged. If the base or request changes, review the new
+preview. Approval covers the exact delta and agreed destination only.
+`--spec` is exclusive, including with `--save`, `--plan`, `--exec` and planning
+options. Plain finalization remains prompt-only.
+
+- **Pure** uses the host's ordinary Markdown edits after review. No ID scheme
+  or provider is required. Optionally, on a clean Git base with Markdown edits
+  under the configured root, use the worked request format below with
+  `propose REQUEST.yml --pure`, then after approval repeat it with
+  `--approve DIGEST`. The same isolated Git candidate and publication checks
+  apply. Assess dependency and identity impact manually. The helper cannot
+  edit an external map or maintain a retirement ledger in pure mode.
+- **Managed** uses the controlled lifecycle below. Include verification
+  references to planned cases even when there is no code. Preserve the
+  original receipt for audit. Reconcile affected FlowSpec indexes through
+  `rupdatespecs` after review, or `rcreatespecs` for a requested new import.
+  Report stale plans, stages and evidence. A blocked refresh after integration
+  leaves the source revision published. Retry only outstanding operations
+  after verifying it.
+
+Try these follow-ups on their own resolved tasks in either mode.
+
+| Request to `rcreate` | Finish with | Expected boundary |
+| --- | --- | --- |
+| Tighten delivery from 5 s to 3 s | `rfinalize --spec` | Review sensor, gateway, display and latency cases. Keep the trip limit and calibration exception. |
+| Assess a lower sampling rate with no latency evidence | `rfinalize --spec` | Hold pending timing evidence. No source edit unless recording a separately approved decision. |
+| Fix the alarm at exactly 8 °C during monitoring | `rfinalize --exec` | Reproduce an inclusive comparison, repair it, check both sides and calibration, verify governing bytes unchanged. |
+| “Fix” the alarm so that 8 °C also trips | `rclarify` | Resolve the changed threshold semantics with the owner before specification review. |
+
+The repair uses the normal verified prompt save and direct execution. It adds
+no feature, staging, task regeneration or specification approval. Required
+safety and review gates still apply. See the disposable lifecycle and search
+tests in `.agents/skills/_rflow_shared/tests/test_library.py`. Skill routing
+checks in `.agents/skills/rfinalize/tests/test_delegation_modes.py` inspect
+the native instructions. Neither suite simulates a human approval decision.
+
 ## Deterministic operations
 
 Examples below are operator and CI equivalents of the helper operations used
@@ -57,9 +135,10 @@ python -B "$helper" packets --feature 001-alarm
 python -B "$helper" verify-links
 ```
 
-Only inspect, search and explicit forward migration are available from pure
-mode. Managed inspections include hashes, source locations, declared edges,
-test references, blockers and a revision independent of personal model IDs.
+Pure mode supports inspect, search, optional Git proposals with explicit
+`--pure` and explicit forward migration. Managed inspections include hashes,
+source locations, declared edges, test references, blockers and a revision
+independent of personal model IDs.
 Search ranks literal terms, returns a bounded page and provides a next offset.
 Search by alternate names as well. Use `Consumes: specs/path.md` on its own
 line to record a dependency on another document. Indirect consumers are

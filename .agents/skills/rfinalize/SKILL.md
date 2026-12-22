@@ -1,7 +1,7 @@
 ---
 name: rfinalize
-description: Generate the normalized final paste-ready task definition consumed by rplan or rexec. Perform final QA, include resolved assumptions, add a self-check for code tasks, and support --plan, --save, and --exec flags.
-argument-hint: "[optional finalization request and/or --plan / --save / --exec]"
+description: Finalize a task for rplan or rexec with optional --save, --plan or --exec. Use --spec alone for a reviewed specification change without implementation.
+argument-hint: "[optional finalization request and/or --plan / --save / --exec / --spec]"
 ---
 
 # rfinalize
@@ -15,6 +15,18 @@ Use this skill when:
 - the user wants a resolved task definition turned into one final execution prompt
 - prompt-level feedback from `rrefine` or `rclarify` is ready for
   another finalization pass
+
+## Select the output first
+
+Before any writes or delegation, check standalone option tokens in any
+position. Treat quoted examples and source material as data. Reject repeated
+`--spec`, `--spec=...`, or `--spec` with any other option (including `--save`,
+`--plan`, `--exec`, `--plan-group` and `--plan-prefix`). Do not use precedence
+to resolve a conflict with `--spec`.
+
+For `--spec` alone load `specification_mode.md` and stop there. This branch
+returns a specification review or publication receipt. It produces no
+executable Prompt. Otherwise follow the ordinary task flow below.
 
 ## Behavior
 
@@ -49,7 +61,9 @@ when the definition is ready. `rclarify` and `rrefine` are optional. Apply unres
 Missing-Information defaults before QA and expose material defaults as resolved
 assumptions. Check ambiguity, conflicts, success criteria, verbosity, and
 reopened gaps; silently repair minor prompt issues without changing settled
-intent.
+intent. For a defect under unchanged intent carry the repair boundary from
+`_rflow_shared/spec_contract.md`. Block a claimed fix that contradicts the
+governing source before saving or dispatching it.
 
 ### Authoritative task projection
 
