@@ -342,6 +342,12 @@ worktrees. Do not copy private configuration to reviewers.
 
 ## Capability and fallback matrix
 
+The [Nominal Task Definition Flow (TDF)](../README.md#nominal-task-definition-flow-tdf)
+needs only access to the skill instructions and their referenced contracts.
+Before starting the [Nominal Development Flow (NDF)](../README.md#nominal-development-flow-ndf),
+run `rinitrepo doctor` to check which execution and review capabilities
+your host supports.
+
 | Level | Needs | If unavailable |
 | --- | --- | --- |
 | Basic | Instruction access. File changes need write access. | Return a manual handoff. Label self-review and automated checks separately. |
