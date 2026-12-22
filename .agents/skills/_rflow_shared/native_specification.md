@@ -5,11 +5,42 @@ load_tier: workflow_on_demand
 
 # Managed specification handoff
 
-Only for a managed change of product intent. The current agent runs the
+Only for managed initialization or a managed change of product intent. The current agent runs the
 actual installed GitHub Spec Kit v1.5.1 skills. A Python invocation can
 prepare isolation or review bytes. It cannot perform a skill's reasoning.
 
+## Project constitution
+
+During managed rinitrepo, review project-wide principles with the owner.
+Read the configured constitution and its approval history. Preserve a
+previously approved constitution byte for byte. Review it against the
+installed speckit-constitution instructions without an amendment. Never
+reset existing policy to the scaffold. If approval is unclear, confirm
+the current document before proceeding. Do not treat file presence,
+a tracked draft or a generated template as approval.
+
+For new governance, after the reviewed shared setup is committed use
+`library.py native-constitution [--kit KIT_ROOT]` at the clean project root.
+In its returned stage run the actual installed
+`.agents/skills/speckit-constitution/SKILL.md` ($speckit-constitution) with
+the agreed project principles, applicable existing rules and their sources.
+Follow its scope guard, hooks, constitution-template resolver, validation,
+versioning and impact report instructions. Do not infer consequential
+policy. Defer any feature work. Keep evidence of the skill and resolver.
+Show the owner the impact report and exact proposed diff for the returned
+constitution path, excluding the temporary report from the proposed bytes.
+Require explicit review and approval before saving only those bytes. Recheck
+the clean base and diff first. On drift, reconcile and obtain new approval.
+On refusal leave the live document alone. Record the review with the normal
+project commit. Stop if approval or required principles are missing.
+Never amend governance as part of a feature change.
+
 ## Before authoring
+
+Verify the tracked constitution against its project review. If absent,
+unapproved, a scaffold or in conflict, stop and return to managed rinitrepo.
+The helper guards file presence, known template markers and byte identity.
+It cannot establish owner consent.
 
 1. Finish RFlow definition QA on the latest draft, owner decisions and
    explicit clarifications. Keep the existing objective, scope, stable IDs,

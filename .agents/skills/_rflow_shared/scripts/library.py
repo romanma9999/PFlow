@@ -261,7 +261,9 @@ def main():
     packets.add_argument("--feature")
     native = actions.add_parser("native-stage", help="Prepare a private workspace for upstream skills")
     native.add_argument("feature")
-    native.add_argument("--kit", type=Path, help="Pinned Spec Kit installation, default project root")
+    governance = actions.add_parser("native-constitution", help="Stage native constitution setup for rinitrepo")
+    for command in (native, governance):
+        command.add_argument("--kit", type=Path, help="Pinned Spec Kit installation, default project root")
     for action in ("propose", "migrate", "native-review"):
         command = actions.add_parser(action)
         if action == "native-review":
@@ -318,9 +320,9 @@ def main():
                 from speckit import Project
                 items = Project(library.root).snapshot(args.feature, library)["items"]
             result = {**library.packets(items, args.feature), "revision": result["revision"], "blockers": result["blockers"]}
-        elif args.action == "native-stage":
+        elif args.action in ("native-stage", "native-constitution"):
             from native_spec import stage
-            result = stage(library, args.feature, args.kit)
+            result = stage(library, getattr(args, "feature", None), args.kit)
         elif args.action in ("propose", "migrate", "native-review"):
             from library_change import prepare
             result = prepare(library, read_mapping(args.request), args.action, args.approve,

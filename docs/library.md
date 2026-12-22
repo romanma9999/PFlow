@@ -9,7 +9,13 @@ files directly. With no library, proceed normally. No ID, ledger, provider,
 change request or mandatory planning step is added to pure work.
 
 For a **new managed project** preview the following change with rinitrepo,
-then commit the shared rflow.yml along with the agreed project governance.
+then commit the reviewed shared settings. During managed initialization
+rinitrepo runs the installed speckit-constitution skill in a private
+`native-constitution --kit KIT_ROOT` stage. Review the impact report and
+final diff, approve and commit the constitution before the first feature.
+Existing approved constitutions are reviewed in place and preserved.
+The agent checks the actual approval record. A CLI settings check alone
+cannot establish approval. Pure setup skips all of this.
 
 ```yaml
 version: 2

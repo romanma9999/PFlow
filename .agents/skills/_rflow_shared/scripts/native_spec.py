@@ -11,7 +11,10 @@ from rflow_config import contained
 
 
 # github/spec-kit v1.5.1, 76b80b5f439b7413978c2b28c752a09f92918b3e, Codex skills, Python.
+CONSTITUTION = ".specify/memory/constitution.md"
 ASSETS = {
+    ".agents/skills/speckit-constitution/SKILL.md": "fda9039b316273443552b2970771a8c63dc4c741c7db44cdc074393da05f67ba",
+    ".specify/templates/constitution-template.md": "ce7549540fa45543cca797a150201d868e64495fdff39dc38246fb17bd4024b3",
     ".agents/skills/speckit-specify/SKILL.md": "a4e6d6369540cbb7ffe37b3205b04c919b7067178adc401f957e6b8267545684",
     ".agents/skills/speckit-clarify/SKILL.md": "e24db8b08370f83257f16f4616fce63a6a0c335af75b3a4c79fc7f93352aef00",
     ".specify/scripts/python/check_prerequisites.py": "367e0e7cf8d384167aa60d2a99ba8d40ef9ca1e49b8a35f3ec44c9c759416600",
@@ -42,10 +45,18 @@ def binding(library, feature, head):
             "feature_directory": folder, "assets": ASSETS}
 
 
+def reviewed_source(library):
+    data = library.docs.get(library.policy["settings"]["constitution"], b"")
+    if not data.strip() or re.search(rb"\[(?:PROJECT_NAME|PRINCIPLE_\d+_NAME|CONSTITUTION_VERSION)\]", data):
+        raise ValueError("Run rinitrepo to establish and review the managed constitution first")
+    return data
+
+
 def stage(library, feature, kit):
     root = library.root
     head = baseline(root, library.docs)
-    info = binding(library, feature, head)
+    info = (binding(library, feature, head) if feature is not None else
+            {"base": head, "constitution": library.policy["settings"]["constitution"], "assets": ASSETS})
     kit = kit.resolve(strict=True) if kit else root
     for source in {kit, root}:
         for name in ("extensions.yml", "presets", "templates/overrides", "extensions"):
@@ -53,12 +64,15 @@ def stage(library, feature, kit):
                 raise ValueError(f"Review custom Spec Kit layer before staging: {name}")
     inputs = assets(kit)
     constitution = library.policy["settings"]["constitution"]
-    if constitution in library.docs:
-        inputs[".specify/memory/constitution.md"] = library.docs[constitution]
-    folder = info["feature_directory"]
-    for name in (folder + "/spec.md", folder + "/checklists/requirements.md"):
-        if name in library.docs:
-            inputs[name] = library.docs[name]
+    if feature is None:
+        if constitution in library.docs:
+            inputs[CONSTITUTION] = library.docs[constitution]
+    else:
+        inputs[CONSTITUTION] = reviewed_source(library)
+        folder = info["feature_directory"]
+        for name in (folder + "/spec.md", folder + "/checklists/requirements.md"):
+            if name in library.docs:
+                inputs[name] = library.docs[name]
     tmp = contained(root, library.config["paths"]["runtime"] + "/tmp")
     tmp.mkdir(parents=True, exist_ok=True)
     path = Path(tempfile.mkdtemp(prefix="native-", dir=tmp))
@@ -79,6 +93,8 @@ def collect(library, stage_name, head, companions):
     if not isinstance(info, dict) or info != binding(library, info.get("feature"), head):
         raise ValueError("Stale native stage. Reconcile at the current base")
     assets(path)
+    if contained(path, CONSTITUTION).read_bytes() != reviewed_source(library):
+        raise ValueError("Staged constitution differs from the reviewed source")
     folder = info["feature_directory"]
     pointer = json.loads(contained(path, ".specify/feature.json").read_bytes())
     if not isinstance(pointer, dict) or pointer.get("feature_directory") != folder:

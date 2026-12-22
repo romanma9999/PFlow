@@ -230,7 +230,8 @@ def run(args):
         report["notice"] = "Some Codex efforts are unavailable. All roles will inherit effort from the client."
     if config["features"]["specifications"]:
         specs = specification_settings(config)
-        report["specifications"] = {**specs, "constitution_present": contained(root, specs["constitution"]).is_file()}
+        report["specifications"] = {**specs, "constitution_present": contained(root, specs["constitution"]).is_file(),
+                                    "before_authoring": "Review the project constitution through rinitrepo"}
     if selected:
         for key in ("configuration", "model_profile", "host", "context_mode"):
             report[key] = config[key]

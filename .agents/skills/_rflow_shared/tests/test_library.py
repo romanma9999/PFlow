@@ -244,12 +244,39 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
         self.assertIn("feature folder", self.helper("native-stage", "../alarm", status=2))
         self.assertFalse((self.root / ".runtime").exists())
 
+    def test_native_constitution_precedes_features_and_preserves_existing(self):
+        from unittest.mock import patch
+        import native_spec
+        self.put(".gitignore", "/.runtime/\n")
+        self.commit()
+        self.assertIn("managed mode", self.helper("native-constitution", status=2))
+        self.put("rflow.yml", MANAGED)
+        self.commit()
+        with patch.object(native_spec, "ASSETS", {}):
+            def stage(feature):
+                return self.root / native_spec.stage(Library(self.root), feature, None)["stage"]
+
+            name = native_spec.CONSTITUTION
+            self.assertFalse((stage(None) / name).exists())
+            with self.assertRaisesRegex(ValueError, "rinitrepo"):
+                stage("alarm")
+            source = self.put(name, "# [PROJECT_NAME] Constitution")
+            self.commit()
+            with self.assertRaisesRegex(ValueError, "rinitrepo"):
+                stage("alarm")
+            source.write_text("# Existing approved principles")
+            self.commit()
+            (stage(None) / name).write_text("Unapproved rewrite")
+            self.assertEqual((stage("alarm") / name).read_text(), "# Existing approved principles")
+            self.assertFalse(self.git("status", "--porcelain"))
+
     def test_native_review_preserves_bytes_and_rejects_drift(self):
         # Mechanical transport fixture. Actual upstream skills run separately.
         from unittest.mock import patch
         import native_spec
         self.put(".gitignore", "/.runtime/\n")
         self.put("rflow.yml", MANAGED)
+        self.put(native_spec.CONSTITUTION, "# Reviewed rules")
         self.commit()
         name = "specs/alarm/spec.md"
         source = ("# Alarm\n- **FR-001**: Signal above 8 C\n- **SC-001**: Within 5 s\n"
@@ -268,6 +295,11 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
                 return prepare(Library(self.root), req, "native-review", digest, stage_name=folder)
 
             folder = start()
+            rules = self.root / folder / native_spec.CONSTITUTION
+            rules.write_text("Changed")
+            with self.assertRaisesRegex(ValueError, "Staged constitution"):
+                review()
+            rules.write_text("# Reviewed rules")
             target = self.put(folder + "/" + name, source)
             self.put(folder + "/ignored.py", "ignored")
             preview = review()
