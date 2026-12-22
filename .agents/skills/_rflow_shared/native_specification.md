@@ -22,7 +22,7 @@ a tracked draft or a generated template as approval.
 For new governance, after the reviewed shared setup is committed use
 `library.py native-constitution [--kit KIT_ROOT]` at the clean project root.
 In its returned stage run the actual installed
-`.agents/skills/speckit-constitution/SKILL.md` ($speckit-constitution) with
+SKILL.md in the staged speckit-constitution folder ($speckit-constitution) with
 the agreed project principles, applicable existing rules and their sources.
 Follow its scope guard, hooks, constitution-template resolver, validation,
 versioning and impact report instructions. Do not infer consequential

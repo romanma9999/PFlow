@@ -137,7 +137,8 @@ class Library:
             content = self.provider.progress(name, data, lines) if self.provider else data
             raw = sha(data)
             files[name] = {"raw": raw, "content": raw if content is data else sha(content)}
-            if self.config["library"].get("engineering"):
+            # Project governance precedes the first feature and isn't a product table.
+            if self.config["library"].get("engineering") and name != self.policy["settings"]["constitution"]:
                 tables[name] = lines
             refs = set()
             for number, line in lines:

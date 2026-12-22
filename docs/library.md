@@ -183,6 +183,7 @@ Existing imports, approved-source execution and pure mode need no kit.
 | Responsibility | Owner |
 | --- | --- |
 | Draft, explicit answers, material unresolved questions | RFlow task definition and product owner |
+| Project-wide principles at managed initialization | Upstream speckit-constitution and explicit project review |
 | Formal creation or amendment and native requirements quality checklist | Upstream speckit-specify in isolation |
 | Coverage review, accepted answers, incremental edits and checklist reassessment | Upstream speckit-clarify |
 | Stable IDs and auditable planned or executable test links | Deterministic library checks plus owner review of meaning |

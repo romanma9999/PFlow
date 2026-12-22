@@ -244,6 +244,16 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
         self.assertIn("feature folder", self.helper("native-stage", "../alarm", status=2))
         self.assertFalse((self.root / ".runtime").exists())
 
+    def test_engineering_bootstrap_after_constitution(self):
+        self.put("rflow.yml", MANAGED.replace("speckit", "speckit, engineering: true"))
+        self.put(".specify/memory/constitution.md", "# Reviewed principles")
+        self.assertEqual(Library(self.root).receipt["nodes"], {})
+        self.put("specs/alarm/spec.md", "# No requirements")
+        with self.assertRaisesRegex(ValueError, "reciprocal matrix"):
+            Library(self.root)
+        self.put("specs/alarm/spec.md", SYSTEM)
+        self.assertIn("SYS-01", Library(self.root).receipt["nodes"])
+
     def test_native_constitution_precedes_features_and_preserves_existing(self):
         from unittest.mock import patch
         import native_spec
