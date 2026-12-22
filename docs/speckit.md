@@ -5,6 +5,9 @@ decisions. RFlow reads the feature and owns execution planning, checks,
 implementation and recovery. Neither a Spec Kit extension nor a provider
 plugin is required. RFlow never launches the Spec Kit implementation workflow.
 
+Start with the [managed library guide](library.md). For normal work use the
+usual RFlow prompts. The specialist path below is for explicit staged work.
+
 ## How Spec Kit uses the task definition flow
 
 `rcreatespecs → rcreateplan (once per chunk) → rplanspecs → rexecspecs`
@@ -29,11 +32,10 @@ for the same work to avoid starting a second implementation.
    any changes to host settings, skills, profiles and instructions before
    keeping them. Skip installation when consuming an existing feature.
 2. Establish the constitution from actual project rules. Use Spec Kit's
-   specify and clarify steps. Add a technical plan for significant design
-   work. Optionally generate tasks and run the analysis step. Resolve
-   outstanding decisions with the owner.
-3. Enable `features.specifications` in `rflow.yml`. New setup detects
-   `.specify/` or `specs/001-feature/spec.md`. For a custom project merge
+   template for new work. For an existing feature review a targeted amendment.
+   Preserve decisions from RFlow. Add design and analysis where useful.
+3. Declare `library: {mode: managed, provider: speckit}` in shared
+   `rflow.yml`. Detection does not enable this integration. For custom roots merge
    the [example settings](examples/speckit.yml) into shared configuration.
    Keep your existing host settings and personal model preferences.
 4. Use the following prompts in a skill-aware assistant. Review each result.
@@ -59,7 +61,7 @@ The archive-readiness report records coverage and never archives the source.
 | Input | Interpretation |
 | --- | --- |
 | `.specify/memory/constitution.md` | Governing rules. Optional at the default location. An explicitly configured file must exist. |
-| `specs/<feature>/spec.md` | Required. Include numbered FR and SC entries. The standard template also supplies user stories and Given scenarios. |
+| `specs/<feature>/spec.md` | Required. Use numbered FR and SC entries, managed engineering tables or linked adoption sources. The standard template also supplies user stories and Given scenarios. |
 | `plan.md`, `research.md`, `data-model.md`, `quickstart.md`, `contracts/` | Optional design and interface inputs. Any change invalidates the affected feature's plans. |
 | `tasks.md` | Reuse numbered task checkboxes, story links and parallelism hints. Checking a box cannot approve work. |
 
@@ -102,7 +104,7 @@ auth-login:
 Include task IDs when tasks are indexed. For cross-feature dependencies use
 unique chunk IDs and supply all involved feature IDs to `rplanspecs`. Each
 chunk has one `plan-<chunk>.md`. Its Spec Kit Trace contains the feature
-digest. The Criteria Ledger binds each item to criterion IDs and verification
+digest. New plans can use Library Trace. The Criteria Ledger binds each item to criterion IDs and verification
 checks. See the [plan contract](../.agents/skills/_rflow_shared/flowspec_contract.md).
 
 Staging under `prompts/specexec/<stage>/` defaults to sequential waves.
@@ -116,7 +118,9 @@ A parallel task hint alone is insufficient. Staging never executes a task.
 Use `rupdatespecs 001-login` for a preview. Inspect changes to IDs, contracts
 and constitution. Reconcile ownership before `rupdatespecs 001-login --apply`.
 The helper conservatively invalidates all plans within a changed feature.
-Other feature indexes remain untouched. Review dependants before replanning.
+Other indexes remain untouched. Reconcile upstream indexes first. Consumer
+plans pin cross-feature prerequisites and cannot stage against a changed
+provider until reviewed and reconciled, in dependency order.
 Use `rstate specs 001-login` for planned coverage. Only candidate-bound
 execution evidence and review can establish actual acceptance.
 

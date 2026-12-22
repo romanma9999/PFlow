@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-22T17:55:28+00:00",
+  "generated_at_utc": "2026-12-22T17:59:10+00:00",
   "skill_count": 22,
   "skills": [
     {
@@ -47,8 +47,8 @@
       "description": "Create or refresh one cohesive saved plan for one FlowSpec chunk through rcreate, rfinalize, and forced-single rplan ownership.",
       "name": "rcreateplan",
       "path": ".agents/skills/rcreateplan/SKILL.md",
-      "sha256": "df36fdd0851edb4ea528c50997448f6c06e3cb4d0b262cba006aeedb06f25208",
-      "size_bytes": 2439
+      "sha256": "928156a79c7db711bacf32f27088b72fa29ceb1f4fde250b0c5f67f2ae2f6da3",
+      "size_bytes": 2438
     },
     {
       "argument_hint": "<feature-id-or-folder> [--dry-run]",
@@ -119,8 +119,8 @@
       "description": "Consume a successful rfinalize task definition, then select direct execution, one cohesive plan, or a validator-backed independent batch from repository evidence without redefining the task.",
       "name": "rplan",
       "path": ".agents/skills/rplan/SKILL.md",
-      "sha256": "9bf72a88df76b73faa966245ad1914165c968733adbe29286c59db036c816e6f",
-      "size_bytes": 12395
+      "sha256": "f06594281a66575787a2b4f98d4b9f7db1425ee47d2c7b445b1dd7d5a5629eca",
+      "size_bytes": 12392
     },
     {
       "argument_hint": "<stage-id> <feature-id>... [--autoplan] [--dry-run]",
@@ -175,8 +175,8 @@
       "description": "Perform one assigned full or delta exact-candidate audit and return the canonical immutable verdict without editing or accepting.",
       "name": "rverify",
       "path": ".agents/skills/rverify/SKILL.md",
-      "sha256": "4f834e5e98b58d9f94ae92ebd56e4d92b8ac1308df3afcad8fdb8cd4def2edba",
-      "size_bytes": 2416
+      "sha256": "0a573c4e1d94858ad479f9123a8e9a6a57a105c463c210958c22174371fa9480",
+      "size_bytes": 2415
     }
   ],
   "source": ".agents/skills/*/SKILL.md"

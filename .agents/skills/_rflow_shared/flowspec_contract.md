@@ -34,7 +34,8 @@ verify and resume are read-only checks. Never treat structural validation
 as a semantic review or authorization to run.
 
 Each chunk has one prompts/flowspecs/<feature>/plan-<chunk>.md owned by
-rplan. Include a level-two Spec Kit Trace heading followed by exactly one
+rplan. Include a level-two Library Trace heading (legacy Spec Kit Trace allowed)
+followed by exactly one
 bullet `- spec_sha256: DIGEST` using the current index digest. In each
 Criteria Ledger criterion's source string cite the corresponding item IDs
 as `[spec:FR-001]`, `[spec:US1.S1]`, `[spec:T001]` and so on. Cover every

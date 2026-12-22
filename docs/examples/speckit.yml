@@ -1,6 +1,6 @@
 version: 1
+library: {mode: managed, provider: speckit}
 features:
-  specifications: true
   benchmarks: false
 specifications:
   provider: speckit

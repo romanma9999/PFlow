@@ -2,6 +2,7 @@
 import difflib
 import json
 import os
+from copy import copy
 from pathlib import Path
 import subprocess
 import tempfile
@@ -9,12 +10,12 @@ import tempfile
 import yaml
 
 from library import Library, changes
-from library_text import fingerprint
-from rflow_config import contained, read_settings, specification_settings
+from library_text import fingerprint, sha
+from rflow_config import contained, provider_for, read_settings, specification_settings, validate
 
 
 def git(root, *args, data=None, env=None):
-    result = subprocess.run(["git", *args], cwd=root, input=data, capture_output=True, env=env)
+    result = subprocess.run(["git", "--no-optional-locks", *args], cwd=root, input=data, capture_output=True, env=env)
     if result.returncode:
         raise ValueError(result.stderr.decode(errors="replace").strip() or "Git operation failed")
     return result.stdout.strip()
@@ -26,6 +27,8 @@ def baseline(root, docs):
     if git(root, "status", "--porcelain", "--untracked-files=normal"):
         raise ValueError("Preserve outstanding work first. A clean repository is required")
     tracked = set(git(root, "ls-files", "-z").decode().split("\0"))
+    if (root / "rflow.yml").exists() and "rflow.yml" not in tracked:
+        raise ValueError("Track the shared rflow.yml before preparing changes")
     if docs.keys() - tracked:
         raise ValueError("Library includes untracked or ignored sources")
     return git(root, "rev-parse", "HEAD").decode()
@@ -39,21 +42,37 @@ def text_field(request, key):
 
 
 def migrate(library, request, head):
-    from speckit_provider import conversion
-    settings, outputs = conversion(library, text_field(request, "constitution"))
+    target = {"mode": "managed", "provider": "speckit"}
+    provider = provider_for({"library": target})
+    settings, outputs = provider.conversion(library, text_field(request, "constitution"))
     root = library.root
     policy = read_settings(root / "rflow.yml")
     policy.setdefault("version", 1)
     policy.get("features", {}).pop("specifications", None)
-    policy["library"] = {**library.config["library"], "mode": "managed", "provider": settings["provider"]}
+    policy["library"] = target
     policy["specifications"] = settings
+    validate(policy, "candidate")
     mapping = {name: {"source": name, "sha256": info["raw"]} for name, info in library.receipt["files"].items()}
     marker = {"base": head, "mapping": mapping, "owner": request["owner"], "reason": request["reason"]}
     outputs[".rflow-library.json"] = (json.dumps(marker, indent=2) + "\n").encode()
     for name in outputs:
         if contained(root, name).exists():
             raise ValueError(f"Migration collision at {name}. Reconcile before retrying")
-    outputs["rflow.yml"] = yaml.safe_dump(policy, sort_keys=False).encode()
+    # Keep human notes when normalizing YAML. The actual normalized diff is reviewed.
+    source = root / "rflow.yml"
+    comments = []
+    if source.exists():
+        text = source.read_text(encoding="utf-8")
+        spans = [(token.start_mark.index, token.end_mark.index) for token in yaml.scan(text)
+                 if isinstance(token, yaml.ScalarToken)]
+        start = 0
+        for line in text.splitlines(keepends=True):
+            for i, char in enumerate(line):
+                if char == "#" and not any(a <= start + i < b for a, b in spans):
+                    comments.append(line[i:].rstrip() + "\n")
+                    break
+            start += len(line)
+    outputs["rflow.yml"] = ("".join(comments) + yaml.safe_dump(policy, sort_keys=False)).encode()
     return outputs
 
 
@@ -112,13 +131,15 @@ def prepare(library, request, action, approval=None):
         raise ValueError(f"Unexpected change fields: {sorted(request.keys() - fields)}")
     owner, reason = text_field(request, "owner"), text_field(request, "reason")
     head = baseline(library.root, library.docs)
+    if (library.root / ".rflow-retired.json").exists():
+        git(library.root, "ls-files", "--error-unmatch", ".rflow-retired.json")
     outputs = migrate(library, request, head) if migration else edits(library, request)
     docs = {**library.docs, **{k: v for k, v in outputs.items() if k.endswith((".md", ".markdown"))}}
+    if len({name.casefold() for name in docs}) != len(docs):
+        raise ValueError("Library paths differ only by case")
     if migration:
         config = yaml.safe_load(outputs["rflow.yml"])
         # Only the candidate selects the adapter. Never load it in pure operation.
-        from copy import copy
-        from library import provider_for
         candidate = copy(library)
         candidate.config = {**library.config, **config, "features": {"specifications": True},
                             "paths": library.config["paths"]}
@@ -146,10 +167,21 @@ def prepare(library, request, action, approval=None):
         raise ValueError("Expected reviews keyed by affected path with rationale and rechecks")
     required = set(impact["review"]) - outputs.keys()
     missing = sorted(required - reviews.keys())
+    work = {}
+    if migration:
+        prompts = contained(library.root, library.config["paths"]["prompts"])
+        for item in sorted(prompts.rglob("*")):
+            if item.is_symlink():
+                raise ValueError(f"Unsafe evidence path {item}")
+            if item.is_file() and (item.name in ("run.json", "index.yml", "spec-execution-plan.yml")
+                                   or item.suffix.lower() == ".md"):
+                work[item.relative_to(library.root).as_posix()] = sha(item.read_bytes())
     digest = fingerprint([head, library.receipt["revision"], request, after["revision"],
-                          {k: v.decode() for k, v in outputs.items()}])
+                          {k: sha(v) for k, v in outputs.items()}, work])
     result = {"base": head, "digest": digest, "identities": identities, "impact": impact, "missing_reviews": missing,
               "diff": "".join(diff), "blockers": after["blockers"]}
+    if migration:
+        result["historical_inputs"] = work
     if approval is not None:
         if approval != digest or missing or after["blockers"] or not diff:
             raise ValueError("Stale or incomplete approval. Resolve blockers and review the exact preview")

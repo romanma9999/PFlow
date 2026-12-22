@@ -13,10 +13,10 @@ sys.dont_write_bytecode = True
 
 import yaml
 
-from library import Library, provider_for
+from library import Library
 from library_text import fingerprint, sha
 from rflow_yaml import safe_load
-from rflow_config import ROOT, concurrency_limit, contained, read_mapping, resolve, specification_settings
+from rflow_config import ROOT, concurrency_limit, contained, provider_for, read_mapping, resolve, specification_settings
 
 sys.path.insert(0, str(ROOT / ".agents/skills/rplan/scripts"))
 import validate_plan_shape as shape
@@ -90,7 +90,7 @@ class Project:
         if not external:
             return {}
         pins = {}
-        if not hasattr(library, "chunk_sources"):
+        if library.chunk_sources is None:
             library.chunk_sources = {}
             for path in sorted(self.path(f"{self.prompts}/flowspecs").glob("*/index.yml")):
                 index = self.read_index(path.parent.name)
@@ -169,7 +169,7 @@ class Project:
         name = f"{self.folder(feature)}/plan-{chunk}.md"
         data = self.path(name).read_bytes()
         text = data.decode("utf-8")
-        stamp = shape.extract_section(text, "Spec Kit Trace")
+        stamp = shape.extract_section(text, "Library Trace") or shape.extract_section(text, "Spec Kit Trace")
         if stamp != "- spec_sha256: " + index["spec_sha256"]:
             raise ValueError(f"{name}: missing or stale Spec Kit Trace")
         ledger, errors = shape.parse_criteria_ledger(text, name)

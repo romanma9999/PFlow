@@ -1,0 +1,236 @@
+# RFlow library guide
+
+## Two modes, the same user prompts
+
+Pure RFlow needs no new setting. Keep using Markdown, direct edits and the
+existing execution shortcuts. Search the configured specs directory on each
+change, including unindexed documents. If Python is unavailable, read the
+files directly. With no library, proceed normally. No ID, ledger, provider,
+change request or mandatory planning step is added to pure work.
+
+For a **new managed project** preview the following change with rinitrepo,
+then commit the shared rflow.yml along with the agreed project governance.
+
+```yaml
+version: 2
+library: {mode: managed, provider: speckit}
+```
+
+An explicit pure project can set `library: {mode: pure}`. One repository
+has one mode. Use the existing `paths.specs` for a custom root. Legacy
+`specifications` mappings select the existing adapter. A legacy enabled flag
+alone needs an explicit choice. A disabled flag alone selects pure. Remove
+contradictory flags. Never put these settings in local files or overrides.
+Folders are hints only. The adapter and local authoring capabilities are
+independent of rinitrepo model selection.
+
+For a **small fix** in either mode, use e.g.
+`rcreate Fix the false alarm at exactly 8 °C under the current rule` then
+`rfinalize --exec` if direct execution is appropriate. Reproduce the fault,
+repair the comparison and run a boundary regression. Keep requirements
+unchanged. No new feature, migration, analysis ceremony or staging needed.
+Direct work retains the existing limits on acceptance.
+
+For a **behavior change**, use `rcreate`, as many `rclarify` rounds as needed,
+optional `rrefine`, then `rfinalize`. Inspect with `rplan --dry-run` or prepare
+without executing with `rplan`. Use `rplan --exec` for authorized work.
+In managed mode review the source change before implementation. The existing
+skills coordinate the helper behind these prompts. There is no second
+interview or second implementation loop. For explicitly staged work see
+[FlowSpec](speckit.md). Use one execution path per task.
+
+## Deterministic operations
+
+Examples below are operator and CI equivalents of the helper operations used
+by the skills. Run from the repository root with the configured interpreter.
+Keep receipts outside the indexed library and out of the working changes,
+e.g. in ignored runtime storage. Use a protected copy from the accepted base
+for audits. A candidate must never supply its own comparison baseline.
+
+```sh
+helper=.agents/skills/_rflow_shared/scripts/library.py
+python -B "$helper" search "alarm threshold thermal"
+python -B "$helper" inspect
+python -B "$helper" next-id 001-alarm/FR
+python -B "$helper" trace 001-alarm/FR-001
+python -B "$helper" packets --feature 001-alarm
+python -B "$helper" verify-links
+```
+
+Only inspect, search and explicit forward migration are available from pure
+mode. Managed inspections include hashes, source locations, declared edges,
+test references, blockers and a revision independent of personal model IDs.
+Search ranks literal terms, returns a bounded page and provides a next offset.
+Search by alternate names as well. Use `Consumes: specs/path.md` on its own
+line to record a dependency on another document. Indirect consumers are
+found by reverse traversal. Inventory the actual product too. Undeclared
+consumers, synonymous requirements and policy conflicts need human review.
+
+Use `next-id PREFIX` with a feature-qualified native prefix or a globally
+unique engineering prefix. It returns the next number above live and retired
+numbers. It does not reserve an ID across branches. Re-preview at the exact
+integration base. Review collisions before merging concurrent branches.
+Only controlled changes can retire an identity. Include a reason and optional
+replacement under `retire`, keyed by the old qualified ID. Keep
+`.rflow-retired.json` tracked and append-only. Reordering rows changes raw
+hashes but does not renumber requirements. For stable native scenarios append
+`[scenario:alarm-trip]` to a Given line. Old ordinal aliases remain supported.
+
+## Worked managed lifecycle
+
+1. **Create.** Agree the threshold, units, timing origin, error paths and test
+   conditions. In `specs/001-alarm/spec.md` use ordinary native lines.
+
+   ```text
+   - FR-001: Signal an alarm above 8 °C.
+   - SC-001: Deliver the alarm within 5 s of the first high sample.
+   Test: V-TRIP | tests/test_alarm.py::test_trip | 001-alarm/FR-001, 001-alarm/SC-001
+   ```
+
+   The global test ID links both ways. Keep the test body in its own file.
+   An external test plan can use a controlled Markdown file as the locator.
+   Capture a reviewed `inspect` result when freezing this revision.
+
+2. **Amend.** A gateway specification consumes the alarm spec. A mobile
+   specification consumes the gateway. Tighten 5 s to 3 s with a request stored
+   outside tracked files. The following YAML assumes both edges are declared.
+
+   ```yaml
+   owner: Product lead
+   reason: Earlier warning for refrigerated cargo
+   edits:
+     - path: specs/001-alarm/spec.md
+       old: within 5 s
+       new: within 3 s
+   reviews:
+     specs/002-gateway/spec.md: Queue budget reviewed. Rerun latency and reconnect cases.
+     specs/003-mobile/spec.md: No protocol delta. Check oldest supported client at 3 s.
+   ```
+
+   Use exact unique text including whitespace. Omit old only for a new file.
+   Several edits are applied in memory in listed order. Preview on a clean
+   tracked base with `propose REQUEST.yml`. Read the exact diff, IDs and
+   missing reviews. After recorded owner approval use
+   `propose REQUEST.yml --approve DIGEST`. Approval creates a candidate commit
+   via a temporary Git index. It changes no branch, worktree or live index.
+   Record its SHA promptly. Inspect it with `git show CANDIDATE`. Publish
+   through a reviewed branch or an authorized `git merge --ff-only CANDIDATE`
+   at the original base. Do not publish an outdated preview. An unreachable
+   candidate can be garbage collected. Recreate it from the reviewed request
+   if necessary. A digest identifies bytes and does not prove authorization.
+
+3. **Repair.** If the implementation takes four seconds under the now-approved
+   three-second rule, use the short defect path. Keep the same requirement,
+   add a failing case and verify the repaired candidate.
+
+4. **Extend.** For escalation add separately owned FRs to the alarm, gateway
+   and mobile modules. Reference each with its feature namespace. Add or
+   amend test links and design contracts in the same reviewed change. Review
+   old clients and rollback. Reconcile upstream indexes before downstream
+   plans. A refreshed provider alone cannot revalidate an unchanged consumer.
+   Run the integrated alarm scenario against the assembled result.
+
+Use `check REVISION` before dispatch and resume. Use `compare BASELINE.json`
+to identify impacted documents. A task checkbox receives a separate progress
+classification. Raw hashes still change. Rebind rather than restamp plans.
+Keep old evidence tied to its exact candidate.
+
+Run `audit BASELINE.json` on the proposed integrated revision in protected CI.
+Use `verify-links` for a first baseline. These return nonzero on structural
+errors, unresolved checks, missing links, unsupported identity removal or
+test location failures. The optional selector is a literal string checked
+in the file. Test code is never run by parsing a document. Execute the actual
+suite separately, capture candidate-bound results and independently review
+semantic coverage. A rewritten obligation under the same ID needs owner
+review even when all structural checks pass. Compare reports changes for
+review. It does not decide whether a product change should ship.
+
+## Multidisciplinary systems
+
+Enable `engineering: true` inside the managed library mapping when the
+project uses the following two-level table convention. Split the tables
+across controlled Markdown files as needed. Use one blank line between
+tables. Keep units and numerical limits in the owning row or linked contract.
+Here is a complete small example for a feature spec.
+
+```markdown
+| ID | Requirement | Owner |
+|---|---|---|
+| SYS-01 | Alarm on unsafe temperature | Product |
+
+| ID | Requirement | SYS parents | Contracts |
+|---|---|---|---|
+| EL-01 | Sample the sensor | 01 | IF-01 |
+| SW-01 | Forward an alarm within 3 s | 01 | IF-01 |
+
+| SYS parent | Detailed requirements |
+|---|---|
+| SYS-01 | EL-01, SW-01 |
+
+| Contract | Owner | Consumers | Version |
+|---|---|---|---|
+| IF-01 | EL | SW | 1 |
+
+| Model | Owner | Satisfies |
+|---|---|---|
+| M-01 | Thermal team | EL-01, SW-01 |
+
+| Case | Lead | Verifies | Models |
+|---|---|---|---|
+| V-01 | QA | EL-01, SW-01 | M-01 |
+```
+
+Use explicit numeric IDs with uppercase discipline prefixes. Detailed rows
+default to the prefix owner. Multiple parents are comma-separated. Cases,
+models and contracts are linked artifacts. Add a Test column to a case or a
+separate `Test:` link to bind executable tests. A case without a test file
+is a planning link only. The validator checks the exact reciprocal sets,
+unique IDs, typed references and verification coverage. It does not infer
+physical tolerances, model adequacy, safety certification or test outcomes.
+
+## Adopt an existing pure library
+
+1. Freeze the current Git revision and preserve untracked files. Inventory
+   all active plans, external evidence and unresolved owners. Review any
+   legacy settings. Keep using pure operation on the live branch.
+2. In an isolated clean checkout supply a migration request with owner, reason
+   and the actual approved constitution text. Use `migrate REQUEST.yml`.
+   It previews the per-document identity mapping, SHA-256 values, generated
+   files, historical inputs and missing reviews. The converter links the
+   original Markdown files in place through `000-adoption/spec.md`. It keeps
+   paths, IDs, units, relative links and old evidence intact. No specs means
+   no synthetic first feature. Existing target collisions block conversion.
+3. Review each source under `reviews` by path. Split conflicting authorities
+   or settle the precedence before approval. Linked prose is initially
+   tracked at document granularity. Formalize individual rows and test links
+   before relying on requirement-level coverage. Preserve trace aliases.
+   YAML comments move to the top of the normalized configuration. Review
+   the settings diff, especially existing host rules and any custom root.
+4. Re-preview after edits. With exact approval use
+   `migrate REQUEST.yml --approve DIGEST`. The candidate contains all
+   documents, settings and mapping together. Run checks in a disposable
+   checkout before publishing that single revision. Verify fresh discovery,
+   `rinitrepo doctor`, the old evidence links and the first plan. Preserve
+   previously running work or replan it against the new library.
+5. Interrupted preparation leaves the original branch authoritative. Retry
+   from a clean base. Already managed returns that state. Missing dependencies
+   do not change the mode. After cutover restore the missing capability,
+   repair forward or recover the entire failed cutover under review.
+
+## Context and provider boundaries
+
+The existing rinitrepo profile determines compact or standard context. The
+helper suggests sequential groups targeting four or twelve indexed items.
+It keeps story groups together and flags oversized groups. These are planning
+heuristics, not measured model capacities or authority to run in parallel.
+Review dependencies and shared resources before adopting any draft chunks.
+Keep the same tests and requirement IDs on every profile.
+
+The pinned upstream Python template resolver for Spec Kit v1.5.1 is available
+through `template` on a trusted installation using Python scripts. It checks
+the resolver and common helper fingerprints. Review the rest of the installed
+stack too. File consumption and targeted edits use the bundled adapter. No
+upstream CLI or model is needed for those operations. Native analysis needs
+a compatible host and complete spec, plan and tasks. No upstream execution
+workflow is started. A different provider needs a reviewed adapter and data
+conversion before a repository-wide switch.

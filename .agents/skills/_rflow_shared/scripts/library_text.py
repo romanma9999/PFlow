@@ -1,4 +1,5 @@
 """Common document identity and Markdown handling."""
+from collections import deque
 import hashlib
 import json
 import re
@@ -29,3 +30,14 @@ def markdown(text):
         yield number, line
     if fence:
         raise ValueError("Unclosed Markdown fence")
+
+
+def closure(edges, seeds):
+    result = set(seeds)
+    queue = deque(sorted(result))
+    while queue:
+        for other in edges.get(queue.popleft(), ()):
+            if other not in result:
+                result.add(other)
+                queue.append(other)
+    return sorted(result)

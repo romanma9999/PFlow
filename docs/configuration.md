@@ -386,12 +386,11 @@ stdin and explicitly request shutdown at termination. Never log start output.
 The legacy PowerShell client remains for existing default layouts. Use Python
 for customized paths. An unavailable socket transport blocks resident writes.
 
-Unconfigured repositories retain legacy paths and optional feature access.
-New setup disables benchmarks and detects .specify or numbered feature
-folders under specs. Set features.specifications explicitly to override the
-initial choice. Existing config stays authoritative. Old specification
-settings are left untouched. Follow the [migration steps](speckit.md)
-before switching an existing project.
+Unconfigured repositories use pure RFlow. Detection of .specify or numbered
+feature folders only informs setup. New setup disables benchmarks. Select
+library.mode and, in managed repositories, library.provider only in shared
+rflow.yml. Keep personal models and client selection in rflow.local.yml.
+Use the [library migration procedure](library.md) for an existing project.
 New installations keep lessons below ignored runtime storage. Only promote a
 reviewed, sanitized lesson by explicit request into a project rule. Moving
 roots does not move existing files. Finish active runs first, preserve old

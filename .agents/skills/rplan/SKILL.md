@@ -28,10 +28,10 @@ execution structure, and plan-local metadata. If repository evidence exposes
 a semantic conflict or missing acceptance condition, return it to
 `rclarify`/`rfinalize` instead of silently revising the task.
 
-For a Spec Kit handoff from rcreateplan, use the feature constitution,
-relevant spec.md, plan.md and contracts as governing inputs. Preserve task
+For a managed handoff from rcreateplan, use the reviewed sources,
+design decisions, governance and contracts as governing inputs. Preserve task
 IDs and acceptance scenarios. Follow `_rflow_shared/flowspec_contract.md`
-for the exact plan location, Spec Kit Trace and Criteria Ledger source tags.
+for the exact plan location, Library Trace and Criteria Ledger source tags.
 For a planned parallel wave include Batch Child Metadata using the chunk
 ID as plan_id. Respect the forced single route. Raise design conflicts to the specification
 owner before writing the execution plan. Treat [P] only as a parallelism hint.

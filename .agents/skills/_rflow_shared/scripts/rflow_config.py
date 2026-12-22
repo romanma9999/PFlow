@@ -14,8 +14,6 @@ ALIASES = {"sol": "gpt-6.2-sol", "terra": "gpt-5.6-terra"}
 COPILOT_ALIASES = {**ALIASES, "opus": "claude-opus-5.5"}
 EFFORTS = {"planner": "high", "plan_orchestrator": "high",
            "batch_orchestrator": "high", "executor": "medium", "judge": "xhigh"}
-SPEC_DEFAULTS = {"provider": "speckit", "constitution": ".specify/memory/constitution.md",
-                 "task_source": "auto", "persistence": "living"}
 CAPS = ("multi_agent", "parallel_execution", "independent_context",
         "persistent_agents", "git_worktrees", "model_selection")
 LEVELS = ("basic", "standard", "advanced")
@@ -144,10 +142,19 @@ def enforce(project, effective):
             raise ValueError(f"Cannot raise project limit {key}")
 
 
+def provider_for(config):
+    if config["library"]["mode"] == "pure":
+        return None
+    if config["library"]["provider"] == "speckit":
+        import speckit_provider
+        return speckit_provider
+    raise ValueError("Unsupported library provider")
+
+
 def specification_settings(config):
     if not config["features"]["specifications"]:
         return {}
-    return {**SPEC_DEFAULTS, "root": config["paths"]["specs"], **config.get("specifications", {})}
+    return provider_for(config).settings(config)
 
 
 def library_policy(project):

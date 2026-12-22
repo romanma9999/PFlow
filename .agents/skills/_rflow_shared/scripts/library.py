@@ -1,6 +1,6 @@
 """Repository-wide discovery, review receipts and model-sized work packets."""
 import argparse
-from collections import defaultdict, deque
+from collections import defaultdict
 import heapq
 import json
 import os
@@ -9,17 +9,8 @@ import re
 import subprocess
 import sys
 
-from library_text import fingerprint, markdown, sha
-from rflow_config import ROOT, contained, read_mapping, resolve, specification_settings
-
-
-def provider_for(config):
-    if config["library"]["mode"] == "pure":
-        return None
-    if config["library"]["provider"] == "speckit":
-        import speckit_provider
-        return speckit_provider
-    raise ValueError("Unsupported library provider")
+from library_text import closure, fingerprint, markdown, sha
+from rflow_config import ROOT, contained, provider_for, read_mapping, resolve, specification_settings
 
 
 def inventory(root, folder):
@@ -43,17 +34,6 @@ def inventory(root, folder):
                     raise ValueError(f"Expected regular document: {path}")
                 docs[path.relative_to(root).as_posix()] = path.read_bytes()
     return dict(sorted(docs.items()))
-
-
-def closure(edges, seeds):
-    result = set(seeds)
-    queue = deque(sorted(result))
-    while queue:
-        for other in edges.get(queue.popleft(), ()):
-            if other not in result:
-                result.add(other)
-                queue.append(other)
-    return sorted(result)
 
 
 def changes(before, after):
@@ -85,14 +65,16 @@ class Library:
         if self.provider:
             self.provider.read(self.root, self.policy["settings"], self.docs)
         self.receipt = self.describe(self.docs)
+        self.chunk_sources = None
 
     def describe(self, docs):
         files, uses, blockers, tables, nodes = {}, {}, [], {}, {}
         for name, data in docs.items():
             text = data.decode("utf-8-sig")
-            content = self.provider.progress(name, text) if self.provider else text
-            files[name] = {"raw": sha(data), "content": sha(content.encode())}
             lines = list(markdown(text)) if self.provider else []
+            content = self.provider.progress(name, data, lines) if self.provider else data
+            raw = sha(data)
+            files[name] = {"raw": raw, "content": raw if content is data else sha(content)}
             if self.config["library"].get("engineering"):
                 tables[name] = lines
             refs = set()
@@ -113,7 +95,7 @@ class Library:
                     if key in nodes:
                         raise ValueError(f"Duplicate ID {key}")
                     nodes[key] = node
-            for ref in refs - docs.keys():
+            for ref in sorted(refs - docs.keys()):
                 blockers.append(f"{name} missing source {ref}")
             uses[name] = refs
 
@@ -127,7 +109,7 @@ class Library:
             for field in ("parents", "contracts", "verifies", "models", "satisfies"):
                 for ref in node.get(field, ()):
                     if ref not in nodes or (node["kind"] == "test" and nodes[ref]["kind"] not in
-                                            ("FR", "SC", "NFR", "detail", "case", "system")):
+                                            ("FR", "SC", "NFR", "detail", "case", "system", "linked")):
                         raise ValueError(f"{key} invalid {field} reference {ref}")
                     uses[node["path"]].add(nodes[ref]["path"])
         retired = read_mapping(contained(self.root, ".rflow-retired.json")) if self.provider else {}
@@ -176,9 +158,11 @@ class Library:
             packets[-1].extend(group)
         chunks = {}
         if feature:
+            previous = []
             for number, ids in enumerate(packets, 1):
                 name = f"{feature}-{number:03d}" if len(packets) > 1 else feature
-                chunks[name] = {"covers": ids, "depends_on": list(chunks)[-1:]}
+                chunks[name] = {"covers": ids, "depends_on": previous}
+                previous = [name]
         return {"draft_chunks": chunks, "context": "compact" if self.compact else "standard", "target_items": limit,
                 "proposed": packets, "review_oversize": [p for p in packets if len(p) > limit]}
 
@@ -204,6 +188,8 @@ def main():
     actions.add_parser("template")
     actions.add_parser("trace").add_argument("identity")
     actions.add_parser("verify-links")
+    actions.add_parser("next-id").add_argument("prefix")
+    actions.add_parser("audit").add_argument("baseline", type=Path)
     search = actions.add_parser("search")
     search.add_argument("terms")
     search.add_argument("--offset", type=int, default=0)
@@ -225,6 +211,16 @@ def main():
             if args.offset < 0:
                 raise ValueError("Offset cannot be negative")
             result = library.search(args.terms, args.offset)
+        elif args.action == "next-id":
+            from library_identity import next_id
+            result = {"revision": result["revision"], "id": next_id(result, args.prefix)}
+        elif args.action == "audit":
+            from library_identity import verify_links
+            before = read_mapping(args.baseline)
+            delta = compare(before, result)
+            if before["policy"] != result["policy"]:
+                raise ValueError("Library policy changed. Review a repository-wide transition first")
+            result = {**delta, **verify_links(library.root, result)}
         elif args.action == "verify-links":
             from library_identity import verify_links
             result = verify_links(library.root, result)

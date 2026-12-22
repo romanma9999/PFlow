@@ -13,7 +13,7 @@ Apply `_rflow_shared/portable.md` before routing or dispatch. Its host and confi
 Apply `../_rflow_shared/testing_design_principles.md`: preserve independent
 semantic review while reusing valid mechanically bound deterministic evidence.
 
-For Spec Kit assignments follow `_rflow_shared/flowspec_contract.md`.
+For managed assignments follow `_rflow_shared/flowspec_contract.md`.
 Check candidate-bound evidence against each assigned requirement, story,
 scenario, success criterion, contract and constitution obligation. Confirm
 the source digest and trace links supplied by the owner. Report missing,

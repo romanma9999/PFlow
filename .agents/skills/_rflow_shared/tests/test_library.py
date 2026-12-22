@@ -1,5 +1,6 @@
 """Offline lifecycle tests with disposable product repositories."""
 from pathlib import Path
+import json
 import subprocess
 import sys
 import tempfile
@@ -130,6 +131,12 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
                 page = lib.search("alarm", page["next"])
             self.assertEqual(24, len(hits))
 
+    def test_documented_engineering_example(self):
+        doc = (SCRIPTS.parents[3] / "docs/library.md").read_text(encoding="utf-8")
+        self.put("rflow.yml", MANAGED.replace("speckit", "speckit, engineering: true"))
+        self.put("specs/thermal/spec.md", doc.split("```markdown\n")[1].split("```")[0])
+        self.assertEqual(6, len(Project(self.root).snapshot("thermal")["items"]))
+
     def test_empty_migration_and_outage(self):
         self.commit()
         self.publish("migrate", ADOPTION)
@@ -188,8 +195,13 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
         self.publish("propose", request)
         b0 = Library(self.root).receipt
         self.put("alarm.py", "def alarm(c): return c >= 8")
+        self.put("test_alarm.py", "from alarm import alarm\nassert not alarm(8) and alarm(8.1)")
+        command = [sys.executable, "-B", "test_alarm.py"]
+        broken = subprocess.run(command, cwd=self.root, capture_output=True, text=True)
+        self.assertIn("AssertionError", broken.stderr)
         self.commit()
         self.put("alarm.py", "def alarm(c): return c > 8")
+        subprocess.run(command, cwd=self.root, check=True)
         self.commit()
         self.assertEqual(b0, Library(self.root).receipt)
         change = {**request, "reason": "Tighter limit",
@@ -208,7 +220,11 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
                      "edits": [{"path": name, "old": "FR-001:", "new": f"FR-002: {action}\n- FR-001:"}
                                for name, action in ((spec, "Escalate"), (api, "Forward escalation"),
                                                     (app, "Display escalation"))]}
+        additions["edits"].append({"path": "specs/trace.md", "new":
+            "Test: V-ESC | acceptance.md | 001-alarm/FR-002, 002-gateway/FR-002, 003-mobile/FR-002"})
         self.publish("propose", additions)
+        upstream = trace(Library(self.root).receipt["nodes"], "V-ESC")["sources"]
+        self.assertEqual(4, len(upstream))
         for name in (spec, api, app):
             self.assertIn("FR-002", Project(self.root).snapshot(Path(name).parent.name)["items"])
 
@@ -250,6 +266,28 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
         with self.assertRaisesRegex(ValueError, "Retired ID reuse"):
             prepare(Library(self.root), request("Retired storage", b), "propose")
 
+    def test_external_edits_and_monotonic_allocation(self):
+        self.put("rflow.yml", MANAGED)
+        path = self.put("specs/alpha/spec.md", "- FR-001: A\n- SC-001: B")
+        self.put("specs/verification.md", "Test: V-01 | checks.py::test_a | alpha/FR-001, alpha/SC-001")
+        self.put("checks.py", "def test_a(): pass")
+        self.put(".rflow-retired.json", '{"alpha/FR-003":{"reason":"retired"}}')
+        command = [sys.executable, "-B", str(SCRIPTS / "library.py"), "--root", str(self.root)]
+        receipt = self.put("approved.json", subprocess.check_output(command + ["inspect"], text=True))
+        result = json.loads(subprocess.check_output(command + ["next-id", "alpha/FR"]))
+        self.assertEqual("alpha/FR-004", result["id"])
+        audit = command + ["audit", str(receipt)]
+        self.assertFalse(json.loads(subprocess.check_output(audit))["blockers"])
+        path.write_text("- FR-001: A")
+        rejected = subprocess.run(audit, capture_output=True, text=True)
+        self.assertNotEqual(0, rejected.returncode)
+        self.assertIn("invalid verifies", rejected.stderr)
+        path.write_text("- FR-001: A\n- SC-001: B")
+        (self.root / ".rflow-retired.json").unlink()
+        rejected = subprocess.run(audit, capture_output=True, text=True)
+        self.assertNotEqual(0, rejected.returncode)
+        self.assertIn("Historical retirement", rejected.stderr)
+
     def test_progress_checklist_and_scope(self):
         self.put("rflow.yml", MANAGED)
         self.put("specs/alpha/spec.md", "- FR-001: Connect\n- SC-001: Ready")
@@ -260,6 +298,10 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
         delta = compare(before, Library(self.root).receipt)
         self.assertFalse(delta["review"])
         self.assertEqual(["specs/alpha/tasks.md"], delta["progress"])
+        task.write_text("- [x] T001 Connect\n```\n- [x] T002 Example\n```")
+        example = Library(self.root).receipt
+        task.write_text("- [x] T001 Connect\n```\n- [ ] T002 Example\n```")
+        self.assertTrue(compare(example, Library(self.root).receipt)["review"])
         task.write_text("- [x] T001 Disconnect")
         self.assertTrue(compare(before, Library(self.root).receipt)["review"])
         self.put("specs/alpha/checklists/requirements.md", "- [ ] Verify contract")

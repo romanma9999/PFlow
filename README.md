@@ -89,6 +89,18 @@ once, in place of plain `rfinalize`.
 finish TDF with `rfinalize`, then send `rplan --exec` as in
 [NDF](#nominal-development-flow-ndf).
 
+## Choose how specifications are managed
+
+**Pure RFlow** is the default. Use a direct fix, a full plan or ordinary
+Markdown with no provider, registration or required IDs. Existing spec
+directories remain searchable, including documents outside the index.
+
+**RFlow + Spec Kit** uses the same prompts with a shared managed library.
+The [library guide](docs/library.md) covers stable requirement IDs, test
+links, multidisciplinary tables, controlled changes and one-time migration.
+The installed client and model profiles remain personal. Switching them
+does not change the repository decision.
+
 ## Install
 
 Use this checkout directly, or copy the complete `.agents/skills/` tree including

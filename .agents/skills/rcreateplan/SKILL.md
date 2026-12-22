@@ -34,7 +34,7 @@ Load `_rflow_shared/flowspec_role_prelude.md`,
    Do not execute implementation work.
 4. Require exactly one cohesive saved plan and validate it with
    `rplan/scripts/validate_plan_shape.py --check-lifecycle-proof`.
-5. Require the Spec Kit Trace and criteria links in the FlowSpec contract.
+5. Require the Library Trace and criteria links in the FlowSpec contract.
    Recheck status and require planned coverage for this chunk. Report the
    validated plan path, digest and outstanding dependencies.
 6. Verify direct artifact state and that no run/execution artifact was created.

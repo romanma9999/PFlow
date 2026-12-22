@@ -2,7 +2,7 @@
 from collections import defaultdict
 import re
 
-from library_text import fingerprint, sha
+from library_text import closure, fingerprint, sha
 from rflow_config import contained
 
 
@@ -23,6 +23,8 @@ def validate_transition(before, after, retirements):
     for key, node in previous.items():
         signatures[(node["kind"], node["content"])].add(key)
     for key, node in current.items():
+        if key in previous and node["content"] == previous[key]["content"] and node["kind"] == previous[key]["kind"]:
+            continue
         if key in previous and previous[key]["kind"] != node["kind"]:
             raise ValueError(f"Cannot change identity kind for {key}")
         prior = signatures.get((node["kind"], node["content"]), set())
@@ -42,7 +44,6 @@ def trace(nodes, key):
             for target in node.get(field, ()):
                 upstream[source].add(target)
                 downstream[target].add(source)
-    from library import closure
     sources = closure(upstream, [key])
     dependants = closure(downstream, [key])
     return {"id": key, "sources": sources, "dependants": dependants,
@@ -81,7 +82,21 @@ def verify_links(root, receipt):
             blockers.append(f"{key} missing test selector {selector}")
         linked.update(node["verifies"])
     for key, node in nodes.items():
-        if node["kind"] in ("FR", "NFR", "SC", "detail") and key not in linked:
+        if node["kind"] in ("FR", "NFR", "SC", "detail", "linked") and key not in linked:
             blockers.append(f"{key} missing verification link")
     return {"revision": receipt["revision"], "tests": {k: sha(v) for k, v in files.items()},
             "blockers": blockers}
+
+
+def next_id(receipt, prefix):
+    """Allocate monotonically within one namespace. Publication checks the base again."""
+    if not re.fullmatch(r"(?:[A-Za-z0-9][A-Za-z0-9_-]*/)?[A-Z][A-Z0-9]*", prefix):
+        raise ValueError("Expected an ID prefix such as SYS or feature/FR")
+    numbers = []
+    width = 3
+    for key in receipt["nodes"].keys() | receipt["retired"].keys():
+        namespace, _, suffix = key.rpartition("-")
+        if namespace == prefix and suffix.isdigit():
+            numbers.append(int(suffix))
+            width = max(width, len(suffix))
+    return f"{prefix}-{max(numbers, default=0) + 1:0{width}d}"

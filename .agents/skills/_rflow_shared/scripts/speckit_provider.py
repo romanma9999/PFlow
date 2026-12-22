@@ -4,8 +4,16 @@ import re
 import subprocess
 import sys
 
-from library_text import markdown, sha
+from library_text import closure, markdown, sha
 from rflow_config import contained
+
+
+SPEC_DEFAULTS = {"provider": "speckit", "constitution": ".specify/memory/constitution.md",
+                 "task_source": "auto", "persistence": "living"}
+
+
+def settings(config):
+    return {**SPEC_DEFAULTS, "root": config["paths"]["specs"], **config.get("specifications", {})}
 
 
 def template(root):
@@ -29,10 +37,16 @@ def template(root):
     return content
 
 
-def progress(name, text):
-    if name.endswith("/tasks.md"):
-        return re.sub(r"(?m)^([-*+] \[)[xX](\] T\d+ )", r"\g<1> \g<2>", text)
-    return text
+def progress(name, data, lines):
+    if not name.endswith("/tasks.md"):
+        return data
+    actual = {number for number, line in lines if re.match(r"[-*+] \[[xX]\] T\d+ ", line)}
+    if not actual:
+        return data
+    raw = data.splitlines(keepends=True)
+    for number in actual:
+        raw[number - 1] = re.sub(rb"\[[xX]\]", b"[ ]", raw[number - 1], count=1)
+    return b"".join(raw)
 
 
 def trace_items(spec, tasks, require_numbered=True):
@@ -104,7 +118,6 @@ def inspect(name, lines, refs, blockers):
 
 
 def feature(library, feature):
-    from library import closure
     base = f"{library.folder}/{feature}/"
     settings = library.policy["settings"]
     spec, tasks = base + "spec.md", base + "tasks.md"
@@ -134,7 +147,8 @@ def feature(library, feature):
     text = docs[spec].decode("utf-8-sig")
     task_text = docs[tasks].decode("utf-8-sig") if tasks in selected else None
     items = {key: {"file": node["path"], "line": node["line"], "sha256": node["content"]}
-             for key, node in receipt["nodes"].items() if node["path"].startswith(base) and "/" not in key and node["kind"] != "test"}
+             for key, node in receipt["nodes"].items()
+             if node["path"].startswith(base) and "/" not in key and node["kind"] != "test"}
     # Preserve linked prose as an explicit review obligation during gradual enrichment.
     for number, line in markdown(text):
         if line.startswith("Source: "):
@@ -185,6 +199,10 @@ def identities(folder, name, lines):
     if len(path) != 2 or path[1] != "spec.md":
         return
     for number, line in lines:
+        if line.startswith("Source: "):
+            source = line[8:].strip()
+            key = path[0] + "/source-" + sha(source.encode())[:16]
+            yield key, {"kind": "linked", "path": name, "line": number, "content": sha(source.encode())}
         match = re.match(r"^(?:[-*+]\s+)?(?:\*\*)?((?:FR|SC|NFR)-\d+)(?:\*\*)?:\s*(.+)", line)
         if match:
             key = path[0] + "/" + match[1]
