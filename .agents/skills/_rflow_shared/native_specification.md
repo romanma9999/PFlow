@@ -99,7 +99,9 @@ Preserve IDs by meaning and use next-id for additions. Keep test links current
 using the library change format. Resolve gaps inside the owning native skill.
 Leave ordinary downstream planning and execution artifacts alone. Stage only
 necessary companion references (for example a declared Markdown discovery map)
-at their exact repository-relative paths under the stage.
+at their exact repository-relative paths under the stage. For an existing
+companion start with a full copy of the current source. Staging copies
+only the active spec, quality checklist and constitution automatically.
 
 At the original repository root run `native-review STAGE REQUEST.yml`.
 Supply owner and reason, plus only applicable amend (exact changed IDs),

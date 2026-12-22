@@ -541,6 +541,20 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
         self.assertNotEqual(0, rejected.returncode)
         self.assertIn("Historical retirement", rejected.stderr)
 
+    def test_native_checklist_literal_does_not_mask_unresolved_intent(self):
+        self.put("rflow.yml", MANAGED)
+        item = "- [x] No [NEEDS CLARIFICATION] markers remain"
+        path = "specs/alpha/checklists/requirements.md"
+        self.put(path, item)
+        self.assertFalse(Library(self.root).receipt["blockers"])
+        for text in (item.replace("[x]", "[ ]"), item + " [NEEDS CLARIFICATION: deadline]",
+                     item + "\n[NEEDS CLARIFICATION]"):
+            self.put(path, text)
+            self.assertTrue(Library(self.root).receipt["blockers"])
+        self.put(path, item)
+        self.put("specs/alpha/spec.md", item)
+        self.assertTrue(Library(self.root).receipt["blockers"])
+
     def test_progress_checklist_and_scope(self):
         self.put("rflow.yml", MANAGED)
         self.put("specs/alpha/spec.md", "- FR-001: Connect\n- SC-001: Ready")

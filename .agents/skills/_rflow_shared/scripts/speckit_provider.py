@@ -113,6 +113,10 @@ def inspect(name, lines, refs, blockers):
     for number, line in lines:
         if line.startswith("Source: "):
             refs.add(line[8:].strip())
+        # The checked upstream quality item quotes the marker it looks for.
+        if name.endswith("/checklists/requirements.md") and re.fullmatch(
+                r"[-*+] \[[xX]\] No \[NEEDS CLARIFICATION\] markers remain", line):
+            continue
         if ("/checklists/" in name and re.match(r"[-*+] \[ \]", line)
                 or re.search(r"\[NEEDS CLARIFICATION\b|\[CONSTITUTION CONFLICT\b|"
                              r"constitution check\W+(?:fail(?:ed)?|blocked)\b", line, re.I)):
