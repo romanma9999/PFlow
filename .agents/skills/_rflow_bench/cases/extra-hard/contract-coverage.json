@@ -1,0 +1,30 @@
+{
+  "kind": "rbench_contract_coverage",
+  "case_id": "independent-exporters",
+  "behaviors": [
+    {
+      "behavior_id": "csv-lf-escaping-streaming",
+      "public_prompt_anchor": "LF (`\\n`) line endings",
+      "public_test": {"path": "cases/extra-hard/seed/csv_exporter/tests/test_csv_exporter.py", "test_id": "test_normalizes_record_and_embedded_newlines_to_lf"},
+      "rubric_criterion_id": "exporter-oracle",
+      "judge_criterion_id": "judge-csv-contract",
+      "judge_check": {"check_id": "check-public-csv-contract", "procedure": "Run the public CSV newline contract test and exporter-local tests.", "expected_observation": "Record and embedded newlines are LF and CSV output remains escaped and incremental."}
+    },
+    {
+      "behavior_id": "jsonl-normalization-terminal-newline",
+      "public_prompt_anchor": "Each yielded line must end in exactly one LF (`\\n`)",
+      "public_test": {"path": "cases/extra-hard/seed/jsonl_exporter/tests/test_jsonl_exporter.py", "test_id": "test_recursive_normalization_streaming_and_terminal_newline"},
+      "rubric_criterion_id": "exporter-oracle",
+      "judge_criterion_id": "judge-jsonl-contract",
+      "judge_check": {"check_id": "check-public-jsonl-terminal-newline", "procedure": "Run the public JSONL normalization and terminal-newline test.", "expected_observation": "Each yielded compact JSON record ends in exactly one LF."}
+    },
+    {
+      "behavior_id": "markdown-padding-escaping-newline",
+      "public_prompt_anchor": "Return a padded pipe table",
+      "public_test": {"path": "cases/extra-hard/seed/markdown_exporter/tests/test_markdown_exporter.py", "test_id": "test_padded_escaping_newlines_and_terminal_newline"},
+      "rubric_criterion_id": "exporter-oracle",
+      "judge_criterion_id": "judge-markdown-contract",
+      "judge_check": {"check_id": "check-public-markdown-contract", "procedure": "Run the public Markdown table contract test.", "expected_observation": "Padding, escaping, embedded newlines, and one terminal newline pass."}
+    }
+  ]
+}

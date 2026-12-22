@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "case.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "case_id", "level", "expected_route", "prompt", "seed", "reference", "rubric", "oracle", "coverage", "semantic_write_scopes", "required_present", "required_absent", "timeout_seconds", "timing_boundaries", "context_expectations"],
+  "properties": {
+    "kind": {"const": "rbench_case"},
+    "case_id": {"$ref": "common.schema.json#/$defs/id"},
+    "level": {"enum": ["simple", "hard", "extra-hard"]},
+    "expected_route": {"enum": ["direct", "single", "independent_batch"]},
+    "prompt": {"$ref": "#/$defs/digested_path"},
+    "seed": {"$ref": "#/$defs/digested_path"},
+    "reference": {"$ref": "#/$defs/digested_path"},
+    "rubric": {"$ref": "#/$defs/digested_path"},
+    "oracle": {"$ref": "#/$defs/digested_path"},
+    "coverage": {"$ref": "#/$defs/digested_path"},
+    "routing_fixture": {"$ref": "#/$defs/digested_path"},
+    "semantic_write_scopes": {"$ref": "common.schema.json#/$defs/nonempty_paths"},
+    "required_present": {"type": "array", "uniqueItems": true, "items": {"$ref": "common.schema.json#/$defs/path"}},
+    "required_absent": {"type": "array", "uniqueItems": true, "items": {"$ref": "common.schema.json#/$defs/path"}},
+    "timeout_seconds": {"type": "integer", "minimum": 1},
+    "timing_boundaries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "stop", "evaluator_excluded"],
+      "properties": {
+        "start": {"enum": ["immediately_before_direct_execution_dispatch", "immediately_before_rplan_dispatch"]},
+        "stop": {"const": "terminal_rflow_execution_outcome"},
+        "evaluator_excluded": {"const": true}
+      }
+    },
+    "context_expectations": {"$ref": "common.schema.json#/$defs/nonempty_strings"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"level": {"const": "simple"}}, "required": ["level"]},
+      "then": {
+        "properties": {
+          "expected_route": {"const": "direct"},
+          "timing_boundaries": {"properties": {"start": {"const": "immediately_before_direct_execution_dispatch"}}}
+        },
+        "not": {"required": ["routing_fixture"]}
+      },
+      "else": {
+        "required": ["routing_fixture"],
+        "properties": {
+          "timing_boundaries": {"properties": {"start": {"const": "immediately_before_rplan_dispatch"}}}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "digested_path": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"$ref": "common.schema.json#/$defs/path"},
+        "sha256": {"$ref": "common.schema.json#/$defs/sha256"}
+      }
+    }
+  }
+}

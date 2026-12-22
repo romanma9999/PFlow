@@ -2,7 +2,7 @@
 
 The reference checkout at `f4bfa21` passed 272 tests in 26 files. The portability
 branch passed 286 tests in 27 files on Linux with Python 3.12, including the
-[14 portability tests](../.agents/skills/_pflow_shared/tests/test_portability.py).
+[14 portability tests](../.agents/skills/_rflow_shared/tests/test_portability.py).
 The full suite ran without PowerShell on PATH in a depth-one clone whose path
 contained spaces. A separate legacy client preflight passed with PowerShell 7.
 No model or external agent service was called.
@@ -28,22 +28,22 @@ installed, run the following commands before initializing a project.
 
 ```sh
 python .agents/scripts/check_standalone.py
-python .agents/skills/_pflow_bench/scripts/controller.py validate
-python .agents/skills/_pflow_shared/scripts/run_pflow_tests.py
+python .agents/skills/_rflow_bench/scripts/controller.py validate
+python .agents/skills/_rflow_shared/scripts/run_rflow_tests.py
 ```
 
 The full suite needs Git, subprocesses and local loopback sockets. To exercise
-only the new tests, append `--test .agents/skills/_pflow_shared/tests/test_portability.py`
+only the new tests, append `--test .agents/skills/_rflow_shared/tests/test_portability.py`
 to the last command. For an installation smoke test, follow the [installation
 instructions](../README.md#install) in a temporary Git repository. Add a line
 of existing guidance to AGENTS.md and copy one [example](examples/) to
-`pflow.yml`. For the generic example, omit the entire .codex directory.
+`rflow.yml`. For the generic example, omit the entire .codex directory.
 
 ```sh
-python -B .agents/scripts/pinitrepo.py --update
-python -B .agents/scripts/pinitrepo.py --dry-run
-python -B .agents/scripts/pinitrepo.py --show-config --section roles
-python -B .agents/scripts/pinitrepo.py --validate
+python -B .agents/scripts/rinitrepo.py --update
+python -B .agents/scripts/rinitrepo.py --dry-run
+python -B .agents/scripts/rinitrepo.py --show-config --section roles
+python -B .agents/scripts/rinitrepo.py --validate
 ```
 
 The dry run should report no changes and the guidance should survive. A
@@ -52,7 +52,7 @@ is expected. For a decision test only, simulate full support with the following
 command. Never use these simulated observations to authorize real execution.
 
 ```sh
-python -B .agents/scripts/pinitrepo.py --validate --observed '{"multi_agent":true,"parallel_execution":true,"independent_context":true,"persistent_agents":true,"git_worktrees":true,"model_selection":true}'
+python -B .agents/scripts/rinitrepo.py --validate --observed '{"multi_agent":true,"parallel_execution":true,"independent_context":true,"persistent_agents":true,"git_worktrees":true,"model_selection":true}'
 ```
 
 ## Acceptance coverage
@@ -92,7 +92,7 @@ decision with supplied inputs. It does not prove the host can perform the action
 All five examples were installed in separate temporary Git repositories.
 The Codex smoke test used a placeholder model ID to check profile generation.
 It established no entitlement to a model. The generic host uses a documented
-[operations contract](../.agents/skills/_pflow_shared/portable.md) and can
+[operations contract](../.agents/skills/_rflow_shared/portable.md) and can
 require manual skill registration. Live host dispatch, persistent agent
 reactivation, independent judge acceptance, natural-language spec creation,
 Windows and macOS remain unverified. Benchmark validation checks fixtures

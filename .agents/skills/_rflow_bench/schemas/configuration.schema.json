@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "configuration.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "configuration_id", "candidate_ref", "roles", "max_concurrency", "repetitions", "timeout_seconds", "execution_parameters"],
+  "properties": {
+    "kind": {"const": "rbench_configuration"},
+    "configuration_id": {"$ref": "common.schema.json#/$defs/id"},
+    "candidate_ref": {"type": "string", "minLength": 1},
+    "roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["planner_controller", "direct_executor", "cohesive_plan_orchestrator", "batch_orchestrator", "implementation_worker", "judge"],
+      "properties": {
+        "planner_controller": {"$ref": "common.schema.json#/$defs/role_setting"},
+        "direct_executor": {"$ref": "common.schema.json#/$defs/role_setting"},
+        "cohesive_plan_orchestrator": {"$ref": "common.schema.json#/$defs/role_setting"},
+        "batch_orchestrator": {"$ref": "common.schema.json#/$defs/role_setting"},
+        "implementation_worker": {"$ref": "common.schema.json#/$defs/role_setting"},
+        "judge": {"$ref": "common.schema.json#/$defs/role_setting"}
+      }
+    },
+    "max_concurrency": {"type": "integer", "minimum": 1},
+    "repetitions": {"type": "integer", "minimum": 1},
+    "timeout_seconds": {"type": "integer", "minimum": 1},
+    "execution_parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["infrastructure_retry_limit", "semantic_repair_limit", "collect_context_metrics"],
+      "properties": {
+        "infrastructure_retry_limit": {"type": "integer", "minimum": 0, "maximum": 2},
+        "semantic_repair_limit": {"type": "integer", "minimum": 0, "maximum": 4},
+        "collect_context_metrics": {"type": "boolean"}
+      }
+    }
+  }
+}

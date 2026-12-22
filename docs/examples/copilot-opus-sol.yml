@@ -1,4 +1,4 @@
-# Copy to pflow.local.yml if this checkout needs personal Opus and Sol preferences.
+# Copy to rflow.local.yml if this checkout needs personal Opus and Sol preferences.
 version: 1
 environment:
   platform: copilot

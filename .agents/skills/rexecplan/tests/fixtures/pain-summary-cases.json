@@ -1,0 +1,24 @@
+[
+  {
+    "name": "no records added after resume",
+    "baseline_paths": [
+      ".agents/skills/_rflow_env/20260801-worker-old-friction-11111111.md"
+    ],
+    "current_paths": [
+      ".agents/skills/_rflow_env/20260801-worker-old-friction-11111111.md"
+    ],
+    "expected": "Pain files created: None"
+  },
+  {
+    "name": "filter baseline and render new paths sorted unique",
+    "baseline_paths": [
+      ".agents/skills/_rflow_env/20260801-worker-old-friction-11111111.md"
+    ],
+    "current_paths": [
+      ".agents/skills/_rflow_env/20260808-worker-new-friction-33333333.md",
+      ".agents/skills/_rflow_env/20260801-worker-old-friction-11111111.md",
+      ".agents/skills/_rflow_env/20260808-orchestrator-new-friction-22222222.md"
+    ],
+    "expected": "Pain files created:\n.agents/skills/_rflow_env/20260808-orchestrator-new-friction-22222222.md\n.agents/skills/_rflow_env/20260808-worker-new-friction-33333333.md"
+  }
+]

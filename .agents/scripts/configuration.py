@@ -11,11 +11,11 @@ import tomllib
 import yaml
 
 from copilot_profiles import check_ignored, profile_paths, render
-from pflow_catalog import RENAMED, catalog, definition, preferences, select, selected_layer
-from pflow_config import ROOT, contained, resolve, validate
+from rflow_catalog import RENAMED, catalog, definition, preferences, select, selected_layer
+from rflow_config import ROOT, contained, resolve, validate
 
-LOCAL = "pflow.local.yml"
-CODEX = "/.codex/agents/pflow-local-*.toml"
+LOCAL = "rflow.local.yml"
+CODEX = "/.codex/agents/rflow-local-*.toml"
 
 
 def choose(label, options, default=None):
@@ -43,7 +43,7 @@ def wizard(root, previous):
             return action, None, None
     configs, profiles = catalog(root)
     if action == "environment":
-        key = choose("Where do you run PFlow?", {k: v["name"] for k, v in configs.items()}, key)
+        key = choose("Where do you run RFlow?", {k: v["name"] for k, v in configs.items()}, key)
     item = configs[key]
     current = local["preferences"].get(key, {}).get("profile", item["defaults"]["model_profile"])
     labels = {"inherit": "Use the current model", "openai": "OpenAI", "anthropic": "Anthropic",
@@ -68,7 +68,7 @@ def selection(root, previous, args):
         return local
     requested = args.name or local["active"]
     if not requested:
-        raise ValueError("Choose a configuration with pinitrepo use NAME. See pinitrepo list.")
+        raise ValueError("Choose a configuration with rinitrepo use NAME. See rinitrepo list.")
     key = local["active"] = RENAMED.get(requested, requested)
     pref = dict(local["preferences"].get(key, {}))
     validate({"configuration": key, "version": 2}, LOCAL)
@@ -108,13 +108,13 @@ def selection(root, previous, args):
 
 
 def missing_files(root, config):
-    required = [".agents/scripts/pinitrepo.py", ".agents/scripts/configuration.py",
-                ".agents/scripts/copilot_profiles.py", ".agents/skills/_pflow_shared/portable.md",
-                ".agents/skills/_pflow_shared/config.schema.json",
-                ".agents/skills/_pflow_shared/scripts/pflow_config.py",
-                ".agents/skills/_pflow_shared/scripts/pflow_catalog.py"]
+    required = [".agents/scripts/rinitrepo.py", ".agents/scripts/configuration.py",
+                ".agents/scripts/copilot_profiles.py", ".agents/skills/_rflow_shared/portable.md",
+                ".agents/skills/_rflow_shared/config.schema.json",
+                ".agents/skills/_rflow_shared/scripts/rflow_config.py",
+                ".agents/skills/_rflow_shared/scripts/rflow_catalog.py"]
     required.extend(f".agents/skills/{skill}/SKILL.md" for skill in
-                    ("pinitrepo", "pcreate", "pfinalize", "pplan", "pexec", "pexecplan", "pexecbatch", "pverify"))
+                    ("rinitrepo", "rcreate", "rfinalize", "rplan", "rexec", "rexecplan", "rexecbatch", "rverify"))
     if config.get("configuration"):
         required.extend((".agents/config/environments.yml", ".agents/config/profiles.yml"))
     return [name for name in required if not contained(root, name).is_file()]
@@ -157,7 +157,7 @@ def summary(report):
 
 def marked(name, body):
     digest = sha256(body.encode()).hexdigest()
-    footer = "# PFlow generated {}" if name.endswith(".toml") else "<!-- PFlow generated {} -->"
+    footer = "# RFlow generated {}" if name.endswith(".toml") else "<!-- RFlow generated {} -->"
     return body + footer.format(digest) + "\n"
 
 
@@ -175,13 +175,13 @@ def private_agents(config):
             if role == "planner":
                 continue
             filename = role.replace("_", "-") + ".toml"
-            template = contained(ROOT, ".codex/agents/pflow-" + filename)
+            template = contained(ROOT, ".codex/agents/rflow-" + filename)
             if not template.is_file():
                 raise ValueError("Install the reference .codex/agents templates for Codex support")
             text = template.read_text(encoding="utf-8")
             header, sep, body = text.partition("developer_instructions")
             header = re.sub(r"(?m)^(name|model|model_reasoning_effort)\s*=.*\n", "", header)
-            header = f'name = "pflow_local_{role}"\n' + header
+            header = f'name = "rflow_local_{role}"\n' + header
             if role != "executor":
                 for field, key in (("model", "model"), ("model_reasoning_effort", "effort")):
                     if setting[key] != "inherit":
@@ -189,7 +189,7 @@ def private_agents(config):
             text = header + sep + body
             if not tomllib.loads(text).get("developer_instructions"):
                 raise ValueError(f"Invalid Codex template {filename}")
-            name = ".codex/agents/pflow-local-" + filename
+            name = ".codex/agents/rflow-local-" + filename
             result[name] = marked(name, text)
     return result
 
@@ -214,7 +214,7 @@ def plan(root, project, previous, local, config, changes):
                for role, name in profile_paths(True).items()}
     names = set(agents)
     candidates = set(profile_paths(True).values())
-    candidates.update(".codex/agents/pflow-local-" + role.replace("_", "-") + ".toml"
+    candidates.update(".codex/agents/rflow-local-" + role.replace("_", "-") + ".toml"
                       for role in config["roles"] if role != "planner")
     for name in sorted(candidates):
         path = contained(root, name)
@@ -232,7 +232,7 @@ def plan(root, project, previous, local, config, changes):
     if previous != local:
         path = contained(root, LOCAL)
         if path.exists() and "#" in path.read_text(encoding="utf-8"):
-            raise ValueError("Preserve comments in pflow.local.yml. Edit the selection directly and run update.")
+            raise ValueError("Preserve comments in rflow.local.yml. Edit the selection directly and run update.")
         changes[LOCAL] = yaml.safe_dump(local, sort_keys=False, allow_unicode=True)
     return names
 

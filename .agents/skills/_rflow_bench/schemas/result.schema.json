@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "result.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "result_id", "run_id", "task_key", "configuration_id", "case_id", "level", "repetition", "confirmation", "qualification_status", "route", "correctness", "identities", "source_state", "artifacts", "isolation", "timing", "context_metrics", "verification_metrics", "lifecycle", "retries", "timeouts", "resume_key", "result_sha256"],
+  "properties": {
+    "kind": {"const": "rbench_result"},
+    "result_id": {"$ref": "common.schema.json#/$defs/id"},
+    "run_id": {"$ref": "common.schema.json#/$defs/id"},
+    "task_key": {"type": "string", "minLength": 1},
+    "configuration_id": {"$ref": "common.schema.json#/$defs/id"},
+    "case_id": {"$ref": "common.schema.json#/$defs/id"},
+    "level": {"enum": ["simple", "hard", "extra-hard"]},
+    "repetition": {"type": "integer", "minimum": 1},
+    "confirmation": {"type": "boolean"},
+    "qualification_status": {"enum": ["official", "provisional", "bounded", "unsupported", "invalid"]},
+    "route": {"type": ["string", "null"], "enum": ["direct", "single", "independent_batch", null]},
+    "correctness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verdict", "eligible_for_ranking", "criteria"],
+      "properties": {
+        "verdict": {"enum": ["PASS", "FAIL", "NOT_RUN"]},
+        "eligible_for_ranking": {"type": "boolean"},
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["criterion_id", "status", "evidence_refs"],
+            "properties": {
+              "criterion_id": {"$ref": "common.schema.json#/$defs/id"},
+              "status": {"enum": ["PASS", "FAIL", "NOT_RUN"]},
+              "evidence_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+            }
+          }
+        }
+      }
+    },
+    "identities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suite", "controller", "candidate", "environment", "configuration", "case", "prompt", "reference", "grader", "baseline_profile", "baseline_result"],
+      "properties": {
+        "suite": {"$ref": "common.schema.json#/$defs/sha256"},
+        "controller": {"$ref": "common.schema.json#/$defs/sha256"},
+        "candidate": {"$ref": "common.schema.json#/$defs/sha256"},
+        "environment": {"$ref": "common.schema.json#/$defs/sha256"},
+        "configuration": {"$ref": "common.schema.json#/$defs/sha256"},
+        "case": {"$ref": "common.schema.json#/$defs/sha256"},
+        "prompt": {"$ref": "common.schema.json#/$defs/sha256"},
+        "reference": {"$ref": "common.schema.json#/$defs/sha256"},
+        "grader": {"$ref": "common.schema.json#/$defs/sha256"},
+        "baseline_profile": {"$ref": "common.schema.json#/$defs/sha256"},
+        "baseline_result": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "source_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suite_clean", "candidate_clean", "candidate_synthetic"],
+      "properties": {
+        "suite_clean": {"type": "boolean"},
+        "candidate_clean": {"type": "boolean"},
+        "candidate_synthetic": {"type": "boolean"}
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["case_repository", "planning_evidence", "execution_evidence", "grading", "telemetry", "logs"],
+      "properties": {
+        "case_repository": {"$ref": "common.schema.json#/$defs/path"},
+        "planning_evidence": {"type": ["string", "null"]},
+        "execution_evidence": {"type": ["string", "null"]},
+        "grading": {"type": ["string", "null"]},
+        "telemetry": {"type": ["string", "null"]},
+        "logs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "isolation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enforced", "capability", "evidence"],
+      "properties": {
+        "enforced": {"type": "boolean"},
+        "capability": {"enum": ["filesystem_boundary", "workspace_boundary", "unavailable"]},
+        "evidence": {"type": "string", "minLength": 1}
+      }
+    },
+    "timing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["end_to_end_ms", "planning_ms", "implementation_ms", "judging_ms", "batch_scheduling_ms", "integration_audit_ms", "evaluator_ms", "authority"],
+      "properties": {
+        "end_to_end_ms": {"type": ["number", "null"], "minimum": 0},
+        "planning_ms": {"type": ["number", "null"], "minimum": 0},
+        "implementation_ms": {"type": ["number", "null"], "minimum": 0},
+        "judging_ms": {"type": ["number", "null"], "minimum": 0},
+        "batch_scheduling_ms": {"type": ["number", "null"], "minimum": 0},
+        "integration_audit_ms": {"type": ["number", "null"], "minimum": 0},
+        "evaluator_ms": {"type": ["number", "null"], "minimum": 0},
+        "authority": {"const": "controller_monotonic"}
+      }
+    },
+    "context_metrics": {"type": "object", "additionalProperties": {"type": ["number", "integer", "string", "null"]}},
+    "verification_metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check_executions", "check_duration_ms", "duplicate_check_executions", "evidence_reuse_count", "judge_rerun_count", "judge_rerun_reasons", "retained_check_count", "run_scoped_check_count", "cleanup_failures", "infrastructure_failures", "flaky_outcomes"],
+      "properties": {
+        "check_executions": {"type": ["integer", "null"], "minimum": 0},
+        "check_duration_ms": {"type": ["number", "null"], "minimum": 0},
+        "duplicate_check_executions": {"type": ["integer", "null"], "minimum": 0},
+        "evidence_reuse_count": {"type": ["integer", "null"], "minimum": 0},
+        "judge_rerun_count": {"type": ["integer", "null"], "minimum": 0},
+        "judge_rerun_reasons": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+        "retained_check_count": {"type": ["integer", "null"], "minimum": 0},
+        "run_scoped_check_count": {"type": ["integer", "null"], "minimum": 0},
+        "cleanup_failures": {"type": ["integer", "null"], "minimum": 0},
+        "infrastructure_failures": {"type": ["integer", "null"], "minimum": 0},
+        "flaky_outcomes": {"type": ["integer", "null"], "minimum": 0}
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["terminal_reason", "terminal_detail", "infrastructure_retries", "semantic_repairs", "infrastructure_retry_budget", "semantic_repair_budget", "requested_concurrency", "planned_concurrency", "achieved_concurrency", "available_slots", "slot_wait_ms", "capacity_degraded", "capacity_affected_wall_time", "capacity_affected_eligibility"],
+      "properties": {
+        "terminal_reason": {"type": ["string", "null"], "enum": ["completed", "spawn_capacity_blocked", "agent_service_interrupted", "completed_without_result", "semantic_judge_failure", "deadline_expired", "runtime_preflight_failed", "superseded", null]},
+        "terminal_detail": {"type": ["string", "null"]},
+        "infrastructure_retries": {"type": "integer", "minimum": 0},
+        "semantic_repairs": {"type": "integer", "minimum": 0},
+        "infrastructure_retry_budget": {"type": "integer", "minimum": 0},
+        "semantic_repair_budget": {"type": "integer", "minimum": 0},
+        "requested_concurrency": {"type": ["integer", "null"], "minimum": 1},
+        "planned_concurrency": {"type": ["integer", "null"], "minimum": 1},
+        "achieved_concurrency": {"type": ["integer", "null"], "minimum": 0},
+        "available_slots": {"type": ["integer", "null"], "minimum": 0},
+        "slot_wait_ms": {"type": ["number", "null"], "minimum": 0},
+        "capacity_degraded": {"type": ["boolean", "null"]},
+        "capacity_affected_wall_time": {"type": ["boolean", "null"]},
+        "capacity_affected_eligibility": {"type": ["boolean", "null"]}
+      }
+    },
+    "retries": {"type": "integer", "minimum": 0},
+    "timeouts": {"type": "integer", "minimum": 0},
+    "resume_key": {"$ref": "common.schema.json#/$defs/sha256"},
+    "result_sha256": {"$ref": "common.schema.json#/$defs/sha256"}
+  }
+}

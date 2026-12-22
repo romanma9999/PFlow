@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "direct_execution_handoff.schema.json",
+  "title": "Immutable rplan-to-rexec direct handoff",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "created_at_utc",
+    "finalized_prompt",
+    "repository",
+    "scope",
+    "criteria_projection",
+    "routing",
+    "handoff_sha256"
+  ],
+  "properties": {
+    "kind": {"const": "direct_execution_handoff"},
+    "created_at_utc": {"$ref": "urn:rflow:schema:common#/$defs/timestamp"},
+    "finalized_prompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"$ref": "urn:rflow:schema:common#/$defs/repo_path"},
+        "sha256": {"$ref": "urn:rflow:schema:common#/$defs/sha256"}
+      }
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "base_commit", "base_tree"],
+      "properties": {
+        "identity": {"type": "string", "minLength": 1},
+        "base_commit": {"$ref": "urn:rflow:schema:common#/$defs/git_object"},
+        "base_tree": {"$ref": "urn:rflow:schema:common#/$defs/git_object"}
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["semantic_write_scopes", "required_present", "required_absent"],
+      "properties": {
+        "semantic_write_scopes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"$ref": "urn:rflow:schema:common#/$defs/repo_path"}
+        },
+        "required_present": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "urn:rflow:schema:common#/$defs/repo_path"}
+        },
+        "required_absent": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "urn:rflow:schema:common#/$defs/repo_path"}
+        }
+      }
+    },
+    "criteria_projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["criteria_ledger_sha256", "acceptance_criteria", "required_checks", "run_scoped_check_ids"],
+      "properties": {
+        "criteria_ledger_sha256": {"$ref": "urn:rflow:schema:common#/$defs/sha256"},
+        "acceptance_criteria": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "urn:rflow:schema:common#/$defs/criterion_projection"}
+        },
+        "required_checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "urn:rflow:schema:common#/$defs/check_projection"}
+        },
+        "run_scoped_check_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "urn:rflow:schema:common#/$defs/id"}
+        }
+      }
+    },
+    "routing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selected_route", "assessment_path", "assessment_sha256"],
+      "properties": {
+        "selected_route": {"const": "direct"},
+        "assessment_path": {"$ref": "urn:rflow:schema:common#/$defs/repo_path"},
+        "assessment_sha256": {"$ref": "urn:rflow:schema:common#/$defs/sha256"}
+      }
+    },
+    "handoff_sha256": {"$ref": "urn:rflow:schema:common#/$defs/sha256"}
+  }
+}

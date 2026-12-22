@@ -2,9 +2,9 @@ version: 1
 paths:
   prompts: docs/tasks
   specs: design/specs
-  runtime: .work/pflow
+  runtime: .work/rflow
   reports: docs/reports
-  lessons: .work/pflow/lessons
+  lessons: .work/rflow/lessons
 rules:
   - AGENTS.md
 verification:

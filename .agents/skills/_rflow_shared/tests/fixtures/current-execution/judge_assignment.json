@@ -1,0 +1,67 @@
+{
+  "kind": "judge_assignment",
+  "dispatch_id": "judge-1",
+  "assignment_digest": "c4a7ca2f66ea24bd8b56d41e5c277afb087c22a62c4db528bc2592e2d86899ae",
+  "run_id": "fixture-run",
+  "run_folder": "prompts/fixtures/runs/fixture-run",
+  "judge_id": "judge",
+  "role_instance_id": "judge-1",
+  "role_session": "initial_spawn",
+  "history_inherited": false,
+  "fork_turns": "none",
+  "audit_type": "initial_full",
+  "strict_judge": false,
+  "independent_full_audit": false,
+  "task": "Audit the fixture candidate.",
+  "acceptance_criteria": [
+    {
+      "id": "AC-01",
+      "source": "Definition of Done",
+      "text": "The fixture is valid.",
+      "verification_horizon": "regression",
+      "check_ids": ["check-1"],
+      "failure_action": "Reject the invalid fixture."
+    }
+  ],
+  "instructions": ["Use direct evidence."],
+  "required_checks": [
+    {
+      "id": "check-1",
+      "kind": "command",
+      "procedure": "validate fixture",
+      "expected_observation": "The fixture validates.",
+      "evidence_class": "direct",
+      "stage": "candidate",
+      "lifecycle": "retained",
+      "failure_action": "Reject the invalid fixture."
+    }
+  ],
+  "check_evidence_refs": [],
+  "run_scoped_check_ids": [],
+  "artifact_obligations": ["All fixture files exist."],
+  "base_identity": {
+    "repository_id": "example-repository",
+    "base_commit": "1111111111111111111111111111111111111111",
+    "base_tree": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "candidate_identity": {
+    "kind": "candidate_identity",
+    "repository_id": "example-repository",
+    "base_commit": "1111111111111111111111111111111111111111",
+    "parent_commit": "2222222222222222222222222222222222222222",
+    "candidate_commit": "3333333333333333333333333333333333333333",
+    "candidate_tree": "4444444444444444444444444444444444444444"
+  },
+  "previous_candidate": null,
+  "prior_verdict": null,
+  "active_finding_ids": [],
+  "active_criterion_ids": [],
+  "diff": null,
+  "checkout": {
+    "path": "prompts/.rflow/wt/a91b3eafa2b703d4/judge",
+    "expected_head": "3333333333333333333333333333333333333333",
+    "detached": true,
+    "source_read_only": true,
+    "scratch_path": ".runtime/tmp/audit/fixture"
+  }
+}

@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "independence_assessment.schema.json",
+  "title": "Rflow independent batch assessment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "batch_id",
+    "repository_evidence",
+    "safe_max_concurrency",
+    "children",
+    "pairwise",
+    "whole_set"
+  ],
+  "properties": {
+    "kind": {
+      "const": "independence_assessment"
+    },
+    "batch_id": {
+      "$ref": "urn:rflow:schema:common#/$defs/id"
+    },
+    "repository_evidence": {
+      "$ref": "#/$defs/nonempty_strings"
+    },
+    "safe_max_concurrency": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "children": {
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/child"
+      }
+    },
+    "pairwise": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/pair"
+      }
+    },
+    "whole_set": {
+      "$ref": "#/$defs/whole_set"
+    }
+  },
+  "$defs": {
+    "nonempty_strings": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "strings": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "child": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan_id",
+        "semantic_write_scopes",
+        "artifact_outputs",
+        "mutable_resources",
+        "verification_scope",
+        "acceptance_refs",
+        "verification_refs",
+        "failure_boundary",
+        "evidence_refs"
+      ],
+      "properties": {
+        "plan_id": {
+          "$ref": "urn:rflow:schema:common#/$defs/id"
+        },
+        "semantic_write_scopes": {
+          "$ref": "#/$defs/nonempty_strings"
+        },
+        "artifact_outputs": {
+          "$ref": "#/$defs/strings"
+        },
+        "mutable_resources": {
+          "$ref": "#/$defs/strings"
+        },
+        "verification_scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "acceptance_refs": {
+          "$ref": "#/$defs/nonempty_strings"
+        },
+        "verification_refs": {
+          "$ref": "#/$defs/nonempty_strings"
+        },
+        "failure_boundary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_refs": {
+          "$ref": "#/$defs/nonempty_strings"
+        }
+      }
+    },
+    "pair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "left",
+        "right",
+        "order_independent",
+        "stable_interfaces",
+        "no_cross_child_inputs",
+        "no_unresolved_shared_invariants",
+        "independently_meaningful_acceptance",
+        "failure_isolation",
+        "disjoint_ownership",
+        "deterministic_integration",
+        "material_parallel_benefit",
+        "evidence_refs"
+      ],
+      "properties": {
+        "left": {
+          "$ref": "urn:rflow:schema:common#/$defs/id"
+        },
+        "right": {
+          "$ref": "urn:rflow:schema:common#/$defs/id"
+        },
+        "order_independent": {
+          "const": true
+        },
+        "stable_interfaces": {
+          "const": true
+        },
+        "no_cross_child_inputs": {
+          "const": true
+        },
+        "no_unresolved_shared_invariants": {
+          "const": true
+        },
+        "independently_meaningful_acceptance": {
+          "const": true
+        },
+        "failure_isolation": {
+          "const": true
+        },
+        "disjoint_ownership": {
+          "const": true
+        },
+        "deterministic_integration": {
+          "const": true
+        },
+        "material_parallel_benefit": {
+          "const": true
+        },
+        "evidence_refs": {
+          "$ref": "#/$defs/nonempty_strings"
+        }
+      }
+    },
+    "proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "evidence_refs"
+      ],
+      "properties": {
+        "status": {
+          "const": "proven"
+        },
+        "evidence_refs": {
+          "$ref": "#/$defs/nonempty_strings"
+        }
+      }
+    },
+    "whole_set": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "order_independence",
+        "stable_preexisting_interfaces",
+        "no_cross_child_inputs",
+        "no_unresolved_shared_invariants",
+        "independently_meaningful_acceptance",
+        "failure_isolation",
+        "disjoint_semantic_ownership",
+        "deterministic_semantics_free_integration",
+        "material_parallel_benefit"
+      ],
+      "properties": {
+        "order_independence": {
+          "$ref": "#/$defs/proof"
+        },
+        "stable_preexisting_interfaces": {
+          "$ref": "#/$defs/proof"
+        },
+        "no_cross_child_inputs": {
+          "$ref": "#/$defs/proof"
+        },
+        "no_unresolved_shared_invariants": {
+          "$ref": "#/$defs/proof"
+        },
+        "independently_meaningful_acceptance": {
+          "$ref": "#/$defs/proof"
+        },
+        "failure_isolation": {
+          "$ref": "#/$defs/proof"
+        },
+        "disjoint_semantic_ownership": {
+          "$ref": "#/$defs/proof"
+        },
+        "deterministic_semantics_free_integration": {
+          "$ref": "#/$defs/proof"
+        },
+        "material_parallel_benefit": {
+          "$ref": "#/$defs/proof"
+        }
+      }
+    }
+  }
+}

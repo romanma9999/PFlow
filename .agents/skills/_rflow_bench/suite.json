@@ -1,0 +1,40 @@
+{
+  "kind": "rbench_suite",
+  "suite_id": "explicit-rflow-benchmark",
+  "controller": "scripts/controller.py",
+  "baseline_profile": "profiles/baseline.json",
+  "default_search_space": "search_spaces/default.json",
+  "cases": [
+    "cases/simple/case.json",
+    "cases/hard/case.json",
+    "cases/extra-hard/case.json"
+  ],
+  "candidate_allowlist": [
+    ".agents/skills/_rflow_shared",
+    ".agents/skills/rcreatebatch",
+    ".agents/skills/reditjson",
+    ".agents/skills/rexec",
+    ".agents/skills/rexecbatch",
+    ".agents/skills/rexecplan",
+    ".agents/skills/rplan",
+    ".agents/skills/rstate",
+    ".agents/skills/rverify",
+    ".codex/agents"
+  ],
+  "candidate_forbidden": [
+    ".agents/skills/rbench",
+    ".agents/skills/_rflow_bench",
+    ".runtime/rflow-bench"
+  ],
+  "ordering_seed": 8675309,
+  "supported_models": ["gpt-6.2-sol", "gpt-5.6-terra"],
+  "supported_efforts": ["low", "medium", "high", "xhigh", "max", "ultra"],
+  "role_envelopes": [
+    "planner_controller",
+    "direct_executor",
+    "cohesive_plan_orchestrator",
+    "batch_orchestrator",
+    "implementation_worker",
+    "judge"
+  ]
+}

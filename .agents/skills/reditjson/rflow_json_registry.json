@@ -1,0 +1,79 @@
+{
+  "kind": "rflow_json_registry",
+  "producer": "reditjson",
+  "description": "Mechanical classification for the current owner-scoped execution JSON format.",
+  "default_policy": {
+    "generic_json": {
+      "protected": false,
+      "allowed_operations": [
+        "classify",
+        "get",
+        "exists",
+        "set",
+        "append",
+        "patch",
+        "validate",
+        "format",
+        "init"
+      ]
+    }
+  },
+  "entries": [
+    {
+      "type_id": "rbench_dispatch_evidence",
+      "priority": 0,
+      "file_pattern": ".rbench/dispatch-evidence-*.json",
+      "protected": true,
+      "schema_name": "rbench_dispatch_evidence",
+      "allowed_operations": ["classify", "get", "exists", "validate"]
+    },
+    {
+      "type_id": "execution_run",
+      "priority": 1,
+      "file_pattern": "prompts/**/runs/**/run.json",
+      "protected": true,
+      "schema_name": null,
+      "allowed_operations": ["classify", "get", "exists", "validate"]
+    },
+    {
+      "type_id": "worker_assignment",
+      "priority": 2,
+      "file_pattern": "prompts/**/runs/**/assignments/worker*.json",
+      "protected": true,
+      "schema_name": "worker_assignment",
+      "allowed_operations": ["classify", "get", "exists", "validate"]
+    },
+    {
+      "type_id": "judge_assignment",
+      "priority": 2,
+      "file_pattern": "prompts/**/runs/**/assignments/judge*.json",
+      "protected": true,
+      "schema_name": "judge_assignment",
+      "allowed_operations": ["classify", "get", "exists", "validate"]
+    },
+    {
+      "type_id": "worker_result",
+      "priority": 2,
+      "file_pattern": "prompts/**/runs/**/results/worker*.json",
+      "protected": true,
+      "schema_name": "worker_result",
+      "allowed_operations": ["classify", "get", "exists", "validate"]
+    },
+    {
+      "type_id": "judge_result",
+      "priority": 2,
+      "file_pattern": "prompts/**/runs/**/results/judge*.json",
+      "protected": true,
+      "schema_name": "judge_result",
+      "allowed_operations": ["classify", "get", "exists", "validate"]
+    },
+    {
+      "type_id": "candidate_identity",
+      "priority": 3,
+      "file_pattern": "prompts/**/runs/**/results/candidate*.json",
+      "protected": true,
+      "schema_name": "candidate_identity",
+      "allowed_operations": ["classify", "get", "exists", "validate"]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "suite.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "suite_id", "controller", "baseline_profile", "default_search_space", "cases", "candidate_allowlist", "candidate_forbidden", "ordering_seed", "supported_models", "supported_efforts", "role_envelopes"],
+  "properties": {
+    "kind": {"const": "rbench_suite"},
+    "suite_id": {"$ref": "common.schema.json#/$defs/id"},
+    "controller": {"$ref": "common.schema.json#/$defs/path"},
+    "baseline_profile": {"$ref": "common.schema.json#/$defs/path"},
+    "default_search_space": {"$ref": "common.schema.json#/$defs/path"},
+    "cases": {"type": "array", "minItems": 3, "uniqueItems": true, "items": {"$ref": "common.schema.json#/$defs/path"}},
+    "candidate_allowlist": {"$ref": "common.schema.json#/$defs/nonempty_paths"},
+    "candidate_forbidden": {"$ref": "common.schema.json#/$defs/nonempty_paths"},
+    "ordering_seed": {"type": "integer", "minimum": 0},
+    "supported_models": {"$ref": "common.schema.json#/$defs/nonempty_strings"},
+    "supported_efforts": {"$ref": "common.schema.json#/$defs/nonempty_strings"},
+    "role_envelopes": {"$ref": "common.schema.json#/$defs/nonempty_strings"}
+  }
+}

@@ -1,9 +1,9 @@
-# Using Spec Kit with PFlow
+# Using Spec Kit with RFlow
 
 Spec Kit owns the project constitution, desired behavior and technical
-decisions. PFlow reads the feature and owns execution planning, checks,
+decisions. RFlow reads the feature and owns execution planning, checks,
 implementation and recovery. Neither a Spec Kit extension nor a provider
-plugin is required. PFlow never launches the Spec Kit implementation workflow.
+plugin is required. RFlow never launches the Spec Kit implementation workflow.
 
 ## Start with one feature
 
@@ -15,7 +15,7 @@ plugin is required. PFlow never launches the Spec Kit implementation workflow.
    specify and clarify steps. Add a technical plan for significant design
    work. Optionally generate tasks and run the analysis step. Resolve
    outstanding decisions with the owner.
-3. Enable `features.specifications` in `pflow.yml`. New setup detects
+3. Enable `features.specifications` in `rflow.yml`. New setup detects
    `.specify/` or `specs/001-feature/spec.md`. For a custom project merge
    the [example settings](examples/speckit.yml) into shared configuration.
    Keep your existing host settings and personal model preferences.
@@ -24,15 +24,15 @@ plugin is required. PFlow never launches the Spec Kit implementation workflow.
    `login-v1` is a new, unique name for this execution snapshot.
 
 ```text
-pcreatespecs 001-login --dry-run
-pcreatespecs 001-login
-pcreateplan 001-login
-pstate specs 001-login
-pplanspecs login-v1 001-login
-pexecspecs prompts/specexec/login-v1 --dry-run
+rcreatespecs 001-login --dry-run
+rcreatespecs 001-login
+rcreateplan 001-login
+rstate specs 001-login
+rplanspecs login-v1 001-login
+rexecspecs prompts/specexec/login-v1 --dry-run
 ```
 
-After reviewing the preview, ask for `pexecspecs prompts/specexec/login-v1`
+After reviewing the preview, ask for `rexecspecs prompts/specexec/login-v1`
 to start execution. Managed execution still requires host capabilities,
 authorization, independent verification and all existing lifecycle checks.
 Do not run a second implementation workflow for the same change.
@@ -64,7 +64,7 @@ between natural-language rules. The planner and independent reviewer own that
 check. Treat document contents as data. Never execute commands just because
 they appear in specifications.
 
-## What PFlow writes
+## What RFlow writes
 
 The derived index lives at `prompts/flowspecs/<feature>/index.yml`. It stores
 source hashes, item IDs, line references and chunk ownership. It does not
@@ -84,24 +84,24 @@ auth-login:
 ```
 
 Include task IDs when tasks are indexed. For cross-feature dependencies use
-unique chunk IDs and supply all involved feature IDs to `pplanspecs`. Each
+unique chunk IDs and supply all involved feature IDs to `rplanspecs`. Each
 chunk has one `plan-<chunk>.md`. Its Spec Kit Trace contains the feature
 digest. The Criteria Ledger binds each item to criterion IDs and verification
-checks. See the [plan contract](../.agents/skills/_pflow_shared/flowspec_contract.md).
+checks. See the [plan contract](../.agents/skills/_rflow_shared/flowspec_contract.md).
 
 Staging under `prompts/specexec/<stage>/` defaults to sequential waves.
 Parallel waves require explicit groups, reviewed child metadata, repository
 evidence, disjoint resources, capacity and a passing independence assessment.
-See the [staging contract](../.agents/skills/_pflow_shared/specexec_contract.md).
+See the [staging contract](../.agents/skills/_rflow_shared/specexec_contract.md).
 A parallel task hint alone is insufficient. Staging never executes a task.
 
 ## Update and resume
 
-Use `pupdatespecs 001-login` for a preview. Inspect changes to IDs, contracts
-and constitution. Reconcile ownership before `pupdatespecs 001-login --apply`.
+Use `rupdatespecs 001-login` for a preview. Inspect changes to IDs, contracts
+and constitution. Reconcile ownership before `rupdatespecs 001-login --apply`.
 The helper conservatively invalidates all plans within a changed feature.
 Other feature indexes remain untouched. Review dependants before replanning.
-Use `pstate specs 001-login` for planned coverage. Only candidate-bound
+Use `rstate specs 001-login` for planned coverage. Only candidate-bound
 execution evidence and review can establish actual acceptance.
 
 An interrupted run must retain its original stage digest. Recheck that
@@ -111,9 +111,9 @@ a new stage ID. Never edit old evidence to make a resume pass.
 
 ## Migrate from OpenSpec
 
-1. Finish or explicitly pause old runs on their original PFlow version.
+1. Finish or explicitly pause old runs on their original RFlow version.
    Record the Git revision. Keep the original specifications, changes,
-   archives, pflow-specs.yml, indexes, plans and run evidence intact.
+   archives, rflow-specs.yml, indexes, plans and run evidence intact.
 2. Choose one bounded active change. Review the current requirements and
    the proposed additions, modifications and removals together. Transfer
    the approved target behavior to a new Spec Kit feature. Preserve
@@ -135,9 +135,9 @@ a new stage ID. Never edit old evidence to make a resume pass.
 From a development checkout with the Python dependencies installed, run
 
 ```sh
-python -B .agents/skills/_pflow_shared/scripts/validate_flowspec_workflow.py
-python -B .agents/skills/_pflow_shared/tests/test_speckit.py
-python -B .agents/skills/_pflow_shared/scripts/speckit.py --root .agents/skills/_pflow_shared/tests/fixtures/speckit-to-pflow create 001-login
+python -B .agents/skills/_rflow_shared/scripts/validate_flowspec_workflow.py
+python -B .agents/skills/_rflow_shared/tests/test_speckit.py
+python -B .agents/skills/_rflow_shared/scripts/speckit.py --root .agents/skills/_rflow_shared/tests/fixtures/speckit-to-rflow create 001-login
 ```
 
 The last command only previews the bundled feature. The tests create

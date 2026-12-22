@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "judge_verdict.schema.json",
+  "title": "Canonical immutable rflow judge verdict payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "run_id",
+    "dispatch_id",
+    "assignment_digest",
+    "judge_id",
+    "role_instance_id",
+    "audit_type",
+    "candidate_identity",
+    "decision",
+    "decision_reason",
+    "criterion_evidence",
+    "check_results",
+    "actionable_findings",
+    "checkout_clean"
+  ],
+  "properties": {
+    "kind": { "const": "judge_verdict" },
+    "run_id": { "$ref": "#/$defs/id" },
+    "dispatch_id": { "$ref": "#/$defs/id" },
+    "assignment_digest": { "$ref": "#/$defs/digest" },
+    "judge_id": { "$ref": "#/$defs/id" },
+    "role_instance_id": { "$ref": "#/$defs/id" },
+    "audit_type": { "$ref": "#/$defs/audit_type" },
+    "candidate_identity": { "$ref": "candidate_identity.schema.json" },
+    "decision": {
+      "enum": ["ACCEPT", "REPAIR_REQUIRED", "FULL_AUDIT_REQUIRED", "TERMINAL_FAIL"]
+    },
+    "decision_reason": { "type": "string", "minLength": 1 },
+    "criterion_evidence": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/criterion_evidence" }
+    },
+    "check_results": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/check_result" }
+    },
+    "actionable_findings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/finding" }
+    },
+    "checkout_clean": { "const": true }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "audit_type": {
+            "enum": ["initial_full", "required_full", "integrated_full"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "decision": {
+            "enum": ["ACCEPT", "REPAIR_REQUIRED", "TERMINAL_FAIL"]
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "decision": { "const": "ACCEPT" } } },
+      "then": {
+        "properties": {
+          "criterion_evidence": { "minItems": 1 },
+          "check_results": { "minItems": 1 },
+          "actionable_findings": { "maxItems": 0 },
+          "checkout_clean": { "const": true }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "decision": { "const": "REPAIR_REQUIRED" } } },
+      "then": {
+        "properties": { "actionable_findings": { "minItems": 1 } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "decision": { "const": "FULL_AUDIT_REQUIRED" } }
+      },
+      "then": { "properties": { "audit_type": { "const": "delta" } } }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "audit_type": {
+      "enum": ["initial_full", "delta", "required_full", "integrated_full"]
+    },
+    "criterion_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["criterion_id", "status", "direct_evidence"],
+      "properties": {
+        "criterion_id": { "$ref": "#/$defs/id" },
+        "status": { "enum": ["satisfied", "unsatisfied", "blocked"] },
+        "direct_evidence": { "type": "string", "minLength": 1 }
+      }
+    },
+    "check_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "check_id",
+        "status",
+        "direct_evidence",
+        "evidence_ref",
+        "execution",
+        "rerun_reason"
+      ],
+      "properties": {
+        "check_id": { "$ref": "#/$defs/id" },
+        "status": { "enum": ["passed", "failed", "blocked", "not_run"] },
+        "direct_evidence": { "type": "string", "minLength": 1 },
+        "evidence_ref": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "minLength": 1 }
+          ]
+        },
+        "execution": { "enum": ["reused", "rerun", "performed", "deferred"] },
+        "rerun_reason": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "enum": [
+                "missing",
+                "stale_candidate",
+                "stale_procedure",
+                "stale_environment",
+                "corrupt",
+                "nondeterministic",
+                "insufficient",
+                "disputed"
+              ]
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "execution": { "const": "rerun" } },
+            "required": ["execution"]
+          },
+          "then": {
+            "properties": {
+              "rerun_reason": { "type": "string" }
+            }
+          },
+          "else": {
+            "properties": {
+              "rerun_reason": { "type": "null" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "execution": { "const": "reused" } },
+            "required": ["execution"]
+          },
+          "then": {
+            "properties": {
+              "evidence_ref": { "type": "string", "minLength": 1 },
+              "status": { "const": "passed" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "execution": { "const": "deferred" } },
+            "required": ["execution"]
+          },
+          "then": {
+            "properties": {
+              "evidence_ref": { "type": "null" },
+              "status": { "const": "not_run" }
+            }
+          }
+        }
+      ]
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "finding_id",
+        "criterion_id",
+        "problem",
+        "location",
+        "expected_behavior",
+        "direct_observation",
+        "repair_suggestion"
+      ],
+      "properties": {
+        "finding_id": { "$ref": "#/$defs/id" },
+        "criterion_id": { "$ref": "#/$defs/id" },
+        "problem": { "type": "string", "minLength": 1 },
+        "location": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "minLength": 1 }
+          ]
+        },
+        "expected_behavior": { "type": "string", "minLength": 1 },
+        "direct_observation": { "type": "string", "minLength": 1 },
+        "repair_suggestion": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "minLength": 1 }
+          ]
+        }
+      }
+    }
+  }
+}

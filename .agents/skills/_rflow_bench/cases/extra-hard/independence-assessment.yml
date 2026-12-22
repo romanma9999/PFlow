@@ -1,0 +1,104 @@
+kind: independence_assessment
+batch_id: independent-exporters
+repository_evidence:
+  - .agents/skills/_rflow_bench/cases/extra-hard/prompt.md
+  - .agents/skills/_rflow_bench/cases/extra-hard/seed/csv_exporter/exporter.py
+  - .agents/skills/_rflow_bench/cases/extra-hard/seed/jsonl_exporter/exporter.py
+  - .agents/skills/_rflow_bench/cases/extra-hard/seed/markdown_exporter/exporter.py
+safe_max_concurrency: 3
+children:
+  - plan_id: csv-exporter
+    semantic_write_scopes:
+      - csv_exporter
+    artifact_outputs: []
+    mutable_resources: []
+    verification_scope: CSV exporter-local tests and fixtures.
+    acceptance_refs:
+      - csv-streaming
+      - csv-escaping
+    verification_refs:
+      - csv-oracle
+    failure_boundary: CSV failure leaves both other exporter subtrees unchanged.
+    evidence_refs:
+      - .agents/skills/_rflow_bench/cases/extra-hard/seed/csv_exporter/exporter.py
+  - plan_id: jsonl-exporter
+    semantic_write_scopes:
+      - jsonl_exporter
+    artifact_outputs: []
+    mutable_resources: []
+    verification_scope: JSONL exporter-local tests and fixtures.
+    acceptance_refs:
+      - jsonl-normalization
+      - jsonl-ordering
+    verification_refs:
+      - jsonl-oracle
+    failure_boundary: JSONL failure leaves both other exporter subtrees unchanged.
+    evidence_refs:
+      - .agents/skills/_rflow_bench/cases/extra-hard/seed/jsonl_exporter/exporter.py
+  - plan_id: markdown-exporter
+    semantic_write_scopes:
+      - markdown_exporter
+    artifact_outputs: []
+    mutable_resources: []
+    verification_scope: Markdown exporter-local tests and fixtures.
+    acceptance_refs:
+      - markdown-padding
+      - markdown-escaping
+    verification_refs:
+      - markdown-oracle
+    failure_boundary: Markdown failure leaves both other exporter subtrees unchanged.
+    evidence_refs:
+      - .agents/skills/_rflow_bench/cases/extra-hard/seed/markdown_exporter/exporter.py
+pairwise:
+  - left: csv-exporter
+    right: jsonl-exporter
+    order_independent: true
+    stable_interfaces: true
+    no_cross_child_inputs: true
+    no_unresolved_shared_invariants: true
+    independently_meaningful_acceptance: true
+    failure_isolation: true
+    disjoint_ownership: true
+    deterministic_integration: true
+    material_parallel_benefit: true
+    evidence_refs:
+      - .agents/skills/_rflow_bench/cases/extra-hard/seed/csv_exporter/exporter.py
+      - .agents/skills/_rflow_bench/cases/extra-hard/seed/jsonl_exporter/exporter.py
+  - left: csv-exporter
+    right: markdown-exporter
+    order_independent: true
+    stable_interfaces: true
+    no_cross_child_inputs: true
+    no_unresolved_shared_invariants: true
+    independently_meaningful_acceptance: true
+    failure_isolation: true
+    disjoint_ownership: true
+    deterministic_integration: true
+    material_parallel_benefit: true
+    evidence_refs:
+      - .agents/skills/_rflow_bench/cases/extra-hard/seed/csv_exporter/exporter.py
+      - .agents/skills/_rflow_bench/cases/extra-hard/seed/markdown_exporter/exporter.py
+  - left: jsonl-exporter
+    right: markdown-exporter
+    order_independent: true
+    stable_interfaces: true
+    no_cross_child_inputs: true
+    no_unresolved_shared_invariants: true
+    independently_meaningful_acceptance: true
+    failure_isolation: true
+    disjoint_ownership: true
+    deterministic_integration: true
+    material_parallel_benefit: true
+    evidence_refs:
+      - .agents/skills/_rflow_bench/cases/extra-hard/seed/jsonl_exporter/exporter.py
+      - .agents/skills/_rflow_bench/cases/extra-hard/seed/markdown_exporter/exporter.py
+whole_set:
+  order_independence: {status: proven, evidence_refs: [.agents/skills/_rflow_bench/cases/extra-hard/prompt.md]}
+  stable_preexisting_interfaces: {status: proven, evidence_refs: [.agents/skills/_rflow_bench/cases/extra-hard/prompt.md]}
+  no_cross_child_inputs: {status: proven, evidence_refs: [.agents/skills/_rflow_bench/cases/extra-hard/prompt.md]}
+  no_unresolved_shared_invariants: {status: proven, evidence_refs: [.agents/skills/_rflow_bench/cases/extra-hard/prompt.md]}
+  independently_meaningful_acceptance: {status: proven, evidence_refs: [.agents/skills/_rflow_bench/cases/extra-hard/prompt.md]}
+  failure_isolation: {status: proven, evidence_refs: [.agents/skills/_rflow_bench/cases/extra-hard/prompt.md]}
+  disjoint_semantic_ownership: {status: proven, evidence_refs: [.agents/skills/_rflow_bench/cases/extra-hard/prompt.md]}
+  deterministic_semantics_free_integration: {status: proven, evidence_refs: [.agents/skills/_rflow_bench/cases/extra-hard/prompt.md]}
+  material_parallel_benefit: {status: proven, evidence_refs: [.agents/skills/_rflow_bench/cases/extra-hard/prompt.md]}

@@ -1,16 +1,16 @@
-# Configuring PFlow
+# Configuring RFlow
 
 ## Choose one configuration
 
-Enter **`pinitrepo`** in your assistant. Choose where you run PFlow and
+Enter **`rinitrepo`** in your assistant. Choose where you run RFlow and
 which models to use. Review the assignments and confirm. Later,
-`pinitrepo` defaults to keeping the current selection.
+`rinitrepo` defaults to keeping the current selection.
 
-- **`pinitrepo show`** displays the active selection and requested roles.
-- **`pinitrepo doctor`** checks core files, native profiles and the host
-  capabilities reported to PFlow.
+- **`rinitrepo show`** displays the active selection and requested roles.
+- **`rinitrepo doctor`** checks core files, native profiles and the host
+  capabilities reported to RFlow.
 
-In a terminal use `python -B .agents/scripts/pinitrepo.py wizard`, `show`
+In a terminal use `python -B .agents/scripts/rinitrepo.py wizard`, `show`
 or `doctor`. On Windows you can use `.venv/Scripts/python.exe` as the interpreter.
 
 | Environment | Default for a new selection | Other choices |
@@ -26,7 +26,7 @@ implements. The current model option (`inherit`) lets the client choose.
 For custom assignments supply a default model ID and optional overrides by
 role. Check the model actually selected in your client and each delegated
 turn. The bundled cloud IDs are starting values. Keep credentials in the
-client. PFlow never needs API keys in its YAML files.
+client. RFlow never needs API keys in its YAML files.
 
 ### Open-weight models
 
@@ -48,8 +48,8 @@ worktrees and local worker transport.
 ### Shared and personal files
 
 First-time setup creates shared project settings, ignore rules and a bounded
-instruction section. Keep team policy in `pflow.yml`. Only the current
-selection in ignored `pflow.local.yml` affects execution. For example, after
+instruction section. Keep team policy in `rflow.yml`. Only the current
+selection in ignored `rflow.local.yml` affects execution. For example, after
 using two clients your personal file might contain
 
 ```yaml
@@ -68,8 +68,8 @@ preferences:
 
 The IDs above are placeholders. A switch reconciles private agent files and
 remembers each environment's profile and bindings. Codex planning uses the
-current session and four private `pflow_local_*` roles. Copilot has five
-`pflow-local-*` agents. Keep personal files out of Git and isolated review
+current session and four private `rflow_local_*` roles. Copilot has five
+`rflow-local-*` agents. Keep personal files out of Git and isolated review
 worktrees. A fresh checkout needs a fresh selection.
 
 Finish or recover unfinished runs before changing settings. Setup checks
@@ -79,21 +79,21 @@ execution fingerprints must still match on resume.
 
 ### Advanced commands and automation
 
-Replace `pinitrepo` in these examples with `python -B .agents/scripts/pinitrepo.py`
+Replace `rinitrepo` in these examples with `python -B .agents/scripts/rinitrepo.py`
 in a shell. Commands print readable summaries in a terminal. Use `--json`
 for machine-readable output or `--text` for a summary when piping.
 
 ```text
-pinitrepo init --dry-run
-pinitrepo list
-pinitrepo use codex
-pinitrepo use vscode-codex
-pinitrepo use copilot-desktop --profile anthropic-openai
-pinitrepo use vscode-copilot --profile laguna-nemotron-gemma --model laguna=local/laguna-s2.1 --model nemotron=local/nemotron --model gemma=local/gemma4:31b --dry-run
-pinitrepo models --profile custom --model default=provider/main --model judge=provider/review
-pinitrepo validate
-pinitrepo update --dry-run
-pinitrepo reset
+rinitrepo init --dry-run
+rinitrepo list
+rinitrepo use codex
+rinitrepo use vscode-codex
+rinitrepo use copilot-desktop --profile anthropic-openai
+rinitrepo use vscode-copilot --profile laguna-nemotron-gemma --model laguna=local/laguna-s2.1 --model nemotron=local/nemotron --model gemma=local/gemma4:31b --dry-run
+rinitrepo models --profile custom --model default=provider/main --model judge=provider/review
+rinitrepo validate
+rinitrepo update --dry-run
+rinitrepo reset
 ```
 
 - Use `init` for shared setup or to refresh the managed project guidance
@@ -132,7 +132,7 @@ validate all entries. Ordinary resolution checks only the selected definitions.
 
 ## Legacy setup and common flags
 
-Use the `pinitrepo` skill or run `python -B .agents/scripts/pinitrepo.py` in the
+Use the `rinitrepo` skill or run `python -B .agents/scripts/rinitrepo.py` in the
 project. The helper inspects root and source files, Git, existing instructions,
 tool manifests and environment hints. It suggests commands without running them.
 Review inferred frameworks and tool availability with the host.
@@ -159,12 +159,12 @@ inspect the merged values.
 Example for a POSIX shell in a reviewed project:
 
 ```sh
-python -B .agents/scripts/pinitrepo.py --dry-run --patch '{"models":{"default":"sol","judge":{"effort":"xhigh"}}}'
-python -B .agents/scripts/pinitrepo.py --update --patch '{"models":{"default":"sol","judge":{"effort":"xhigh"}}}'
-python -B .agents/scripts/pinitrepo.py --show-config --section roles
+python -B .agents/scripts/rinitrepo.py --dry-run --patch '{"models":{"default":"sol","judge":{"effort":"xhigh"}}}'
+python -B .agents/scripts/rinitrepo.py --update --patch '{"models":{"default":"sol","judge":{"effort":"xhigh"}}}'
+python -B .agents/scripts/rinitrepo.py --show-config --section roles
 ```
 
-The skill can translate a request such as “pinitrepo use a single agent and
+The skill can translate a request such as “rinitrepo use a single agent and
 put prompts under docs/tasks” into a patch. A second dry run should show no
 changes. The helper edits bounded sections in the first available instruction
 file and .gitignore. It leaves unrelated role files alone. Keep credentials
@@ -172,9 +172,9 @@ out of both configuration files. The output can contain paths and command argume
 
 ## Files and precedence
 
-Copy one of the following to `pflow.yml`, or start with the small generated file.
+Copy one of the following to `rflow.yml`, or start with the small generated file.
 These legacy examples use `version: 1`. Catalog settings use `version: 2`. Settings follow the
-[JSON Schema](../.agents/skills/_pflow_shared/config.schema.json).
+[JSON Schema](../.agents/skills/_rflow_shared/config.schema.json).
 
 - [Spec Kit](examples/speckit.yml) enables feature import with a required project constitution.
 - [Minimal](examples/minimal.yml) uses compatibility defaults.
@@ -185,7 +185,7 @@ These legacy examples use `version: 1`. Catalog settings use `version: 2`. Setti
 - [Custom directories and checks](examples/custom.yml) assumes an existing AGENTS.md.
 
 Precedence from highest to lowest is supported invocation flags, personal
-`pflow.local.yml`, shared `pflow.yml`, host defaults and built-ins. Nested
+`rflow.local.yml`, shared `rflow.yml`, host defaults and built-ins. Nested
 maps merge by key. Lists replace. Shared required review, full checks,
 existing named commands, rules, capability restrictions and execution limits
 cannot be weakened locally. An explicit shared execution level sets the maximum.
@@ -197,11 +197,11 @@ assignments or publish private settings to isolated reviewers.
 
 | Section | Meaning |
 | --- | --- |
-| environment | `platform` is auto, generic, copilot or codex. Auto consults PFLOW_PLATFORM and otherwise detects installed Codex profiles. This is a layout hint. Set generic explicitly when using another host in a checkout containing profiles. |
+| environment | `platform` is auto, generic, copilot or codex. Auto consults RFLOW_PLATFORM and otherwise detects installed Codex profiles. This is a layout hint. Set generic explicitly when using another host in a checkout containing profiles. |
 | models | Use a default ID, an installed alias or inherit. Customize planner, orchestrator, plan_orchestrator, batch_orchestrator, executor and judge. Each role inherits the default model and its own effort. Specific orchestrators override shared orchestrator settings. |
 | capabilities | Multi-agent dispatch, parallel execution, independent context, persistence, Git worktrees and model selection accept auto, enabled (required) or disabled. |
 | execution | Choose auto, basic, standard or advanced, allow_fallback, max_concurrency and max_repairs. The existing strict protocol allows at most two repairs. |
-| paths | Prompts include plans, batches, run evidence and .pflow/wt. Runtime holds scratch, sockets' endpoint metadata and benchmark runs. Reports and lessons are distinct. Use relative paths without traversal or symlinks. Prompt and lesson roots must be space-free. |
+| paths | Prompts include plans, batches, run evidence and .rflow/wt. Runtime holds scratch, sockets' endpoint metadata and benchmark runs. Reports and lessons are distinct. Use relative paths without traversal or symlinks. Prompt and lesson roots must be space-free. |
 | rules | Relative files containing relevant project conventions. Existing higher-priority host instructions still apply. |
 | verification | Proportional or full check selection. Commands are named argument lists. Review and authorize each applicable command before execution. Required independent review blocks a self-review fallback. |
 | specifications | Shared Spec Kit source selection, constitution and task policy. See the [migration guide](speckit.md). |
@@ -209,7 +209,7 @@ assignments or publish private settings to isolated reviewers.
 
 ## Version 1 models and integrations
 
-The reference Codex aliases are defined in [one resolver](../.agents/skills/_pflow_shared/scripts/pflow_config.py).
+The reference Codex aliases are defined in [one resolver](../.agents/skills/_rflow_shared/scripts/rflow_config.py).
 Use a shared default ID and run `--update` to refresh the three pinned profiles.
 The executor receives its model dynamically. A planner effort override replaces
 the standard complexity recommendation. `inherit` omits the parameter. The CLI
@@ -218,7 +218,7 @@ use inherited settings. Host inventory and actual role creation determine availa
 A local override never rewrites tracked profiles. Hosts unable to override pins
 need compatible shared profiles before dispatch.
 
-Codex uses native profiles. The generic integration uses [portable operations](../.agents/skills/_pflow_shared/portable.md)
+Codex uses native profiles. The generic integration uses [portable operations](../.agents/skills/_rflow_shared/portable.md)
 and skill text, with no vendor SDK. To add a host, map fresh creation,
 messaging, parking, reactivation and closing to its authorized tools. Preserve
 immutable assignment hashes, ownership, checkout isolation and role separation.
@@ -230,16 +230,16 @@ No other vendor's native integration is certified.
 This section describes the older version 1 preset. For new installations use [the wizard](#choose-one-configuration).
 
 For a new installation, copy [the Copilot example](examples/copilot.yml)
-to `pflow.yml` and run `python -B .agents/scripts/pinitrepo.py --update`.
+to `rflow.yml` and run `python -B .agents/scripts/rinitrepo.py --update`.
 For an existing project, set only `environment.platform` to `copilot`.
 Keep existing rules, checks, paths and any deliberate model overrides.
 For example, in a POSIX shell with an uncommented settings file, run
 
 ```sh
-python -B .agents/scripts/pinitrepo.py --dry-run --patch '{"environment":{"platform":"copilot"}}'
-python -B .agents/scripts/pinitrepo.py --update --patch '{"environment":{"platform":"copilot"}}'
-python -B .agents/scripts/pinitrepo.py --show-config --section roles
-python -B .agents/scripts/pinitrepo.py --validate
+python -B .agents/scripts/rinitrepo.py --dry-run --patch '{"environment":{"platform":"copilot"}}'
+python -B .agents/scripts/rinitrepo.py --update --patch '{"environment":{"platform":"copilot"}}'
+python -B .agents/scripts/rinitrepo.py --show-config --section roles
+python -B .agents/scripts/rinitrepo.py --validate
 ```
 
 Copilot can load [project skills](https://docs.github.com/en/copilot/concepts/customizations/agent-skills)
@@ -249,11 +249,11 @@ under `.github/agents/`. Review and commit these files with the shared settings.
 
 | Copilot agent | Default model | Use |
 | --- | --- | --- |
-| pflow-planner | Claude Opus 5.5 | Plan a finalized task |
-| pflow-plan-orchestrator | GPT-6.2 Sol | Coordinate a cohesive plan |
-| pflow-batch-orchestrator | GPT-6.2 Sol | Coordinate an independent batch |
-| pflow-executor | GPT-6.2 Sol | Implement and test changes |
-| pflow-judge | Claude Opus 5.5 | Independently inspect the candidate and evidence |
+| rflow-planner | Claude Opus 5.5 | Plan a finalized task |
+| rflow-plan-orchestrator | GPT-6.2 Sol | Coordinate a cohesive plan |
+| rflow-batch-orchestrator | GPT-6.2 Sol | Coordinate an independent batch |
+| rflow-executor | GPT-6.2 Sol | Implement and test changes |
+| rflow-judge | Claude Opus 5.5 | Independently inspect the candidate and evidence |
 
 Select the matching agent in the Copilot picker or use `/agent` in Copilot CLI.
 The aliases `opus` and `sol` request `claude-opus-5.5` and `gpt-6.2-sol`.
@@ -272,9 +272,9 @@ The profiles alone cannot enable persistent agents, parallel work or strict
 acceptance. Check host capabilities before running managed workflows.
 
 For **personal use in a shared project**, put only the following in the ignored
-`pflow.local.yml`. This changes PFlow's requested roles without writing shared
+`rflow.local.yml`. This changes RFlow's requested roles without writing shared
 Copilot profiles. Select the matching models in the client. For a single
-session with platform set to auto, use `PFLOW_PLATFORM=copilot`.
+session with platform set to auto, use `RFLOW_PLATFORM=copilot`.
 
 ```yaml
 version: 1
@@ -301,12 +301,12 @@ Both use sequential execution with host-controlled effort and respect project
 review requirements. The Laguna preset also disables parallel execution.
 These are starting assignments. No live model comparison was performed.
 
-1. In a Git checkout with PFlow installed, confirm Git ignores
-   `/pflow.local.yml` and `/.github/agents/pflow-local-*.agent.md`. New
+1. In a Git checkout with RFlow installed, confirm Git ignores
+   `/rflow.local.yml` and `/.github/agents/rflow-local-*.agent.md`. New
    installations include both patterns. For older installations, add missing
    patterns to your local Git exclude file (`git rev-parse --git-path info/exclude`)
    if you want to avoid a shared change.
-2. Copy the appropriate preset to `pflow.local.yml` in the project root.
+2. Copy the appropriate preset to `rflow.local.yml` in the project root.
    If you already have personal settings, merge the relevant fields.
    The Laguna and Gemma identifiers are **examples**. In VS Code, use
    completion on the `model` field of a scratch agent file to find the
@@ -316,15 +316,15 @@ These are starting assignments. No live model comparison was performed.
 3. Run these commands from the project root.
 
 ```sh
-python -B .agents/scripts/pinitrepo.py --local-copilot --dry-run
-python -B .agents/scripts/pinitrepo.py --local-copilot --update
-python -B .agents/scripts/pinitrepo.py --local-copilot --validate
+python -B .agents/scripts/rinitrepo.py --local-copilot --dry-run
+python -B .agents/scripts/rinitrepo.py --local-copilot --update
+python -B .agents/scripts/rinitrepo.py --local-copilot --validate
 ```
 
-4. Select `pflow-local-planner`, `pflow-local-plan-orchestrator`,
-   `pflow-local-batch-orchestrator`, `pflow-local-executor` or
-   `pflow-local-judge` in the VS Code Copilot picker. Confirm the model shown
-   for the selected agent. The shared `pflow-*` agents remain available.
+4. Select `rflow-local-planner`, `rflow-local-plan-orchestrator`,
+   `rflow-local-batch-orchestrator`, `rflow-local-executor` or
+   `rflow-local-judge` in the VS Code Copilot picker. Confirm the model shown
+   for the selected agent. The shared `rflow-*` agents remain available.
    The local profiles request `model-policy: required`. Clients may enforce
    this only on the selected chat agent. Verify delegated models separately.
 
@@ -354,7 +354,7 @@ No tool inventory means unknown. A configured capability cannot create support.
 The following example supplies **simulated** facts for a decision check only.
 
 ```sh
-python -B .agents/scripts/pinitrepo.py --validate --role executor --observed '{"multi_agent":true,"independent_context":true,"parallel_execution":false}'
+python -B .agents/scripts/rinitrepo.py --validate --role executor --observed '{"multi_agent":true,"independent_context":true,"parallel_execution":false}'
 ```
 
 Repeat `--available-model ID` and `--available-effort LEVEL` for actual advertised
@@ -365,17 +365,17 @@ evidence. Only the strict contracts can produce formal acceptance.
 ## Runtime and migration
 
 Prefer an explicitly invoked virtual-environment interpreter. Worker selection
-uses an explicit path, PFLOW_PYTHON, environment.python, CODEX_WORKSPACE_PYTHON,
+uses an explicit path, RFLOW_PYTHON, environment.python, CODEX_WORKSPACE_PYTHON,
 the legacy .codex/python-runtime.json or the active interpreter, in that order.
 For worker preflight use the configured interpreter with this example.
 
 ```sh
-python .agents/skills/peditjson/scripts/peditjson_client.py preflight --execution-kind pbench --full-run-id probe --run-folder .pbench --worktree-namespace .pbench
+python .agents/skills/reditjson/scripts/reditjson_client.py preflight --execution-kind rbench --full-run-id probe --run-folder .rbench --worktree-namespace .rbench
 ```
 
 The same client accepts `start` with the actual owner coordinates. Capture the
 returned token privately in the owner process. Pass it only to the request
-client as PEDITJSON_OWNER_TOKEN. Use `request --full-run-id ID` with JSON on
+client as REDITJSON_OWNER_TOKEN. Use `request --full-run-id ID` with JSON on
 stdin and explicitly request shutdown at termination. Never log start output.
 The legacy PowerShell client remains for existing default layouts. Use Python
 for customized paths. An unavailable socket transport blocks resident writes.

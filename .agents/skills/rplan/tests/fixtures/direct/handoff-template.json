@@ -1,0 +1,70 @@
+{
+  "created_at_utc": "2026-08-02T00:00:00.000Z",
+  "criteria_projection": {
+    "acceptance_criteria": [
+      {
+        "check_ids": [
+          "slug-oracle"
+        ],
+        "failure_action": "Reject incorrect slug behavior.",
+        "id": "slug-behavior",
+        "source": "Definition of Done item 1",
+        "text": "Slug behavior is correct.",
+        "verification_horizon": "regression"
+      },
+      {
+        "check_ids": [
+          "scope-diff"
+        ],
+        "failure_action": "Reject out-of-scope changes.",
+        "id": "scope",
+        "source": "Scope boundary",
+        "text": "The change stays in scope.",
+        "verification_horizon": "task_only"
+      }
+    ],
+    "criteria_ledger_sha256": "ea07b3e604e3aa4b218122741cdd7af031509c909a8b194df6c78d365cf9379b",
+    "required_checks": [
+      {
+        "evidence_class": "direct",
+        "expected_observation": "All slug behavior cases pass.",
+        "failure_action": "Record the failing case and reject the candidate.",
+        "id": "slug-oracle",
+        "kind": "command",
+        "lifecycle": "retained",
+        "procedure": "Run the slug behavior oracle.",
+        "stage": "candidate"
+      },
+      {
+        "evidence_class": "direct",
+        "expected_observation": "Only declared paths changed.",
+        "failure_action": "Reject out-of-scope changes.",
+        "id": "scope-diff",
+        "kind": "inspection",
+        "lifecycle": "none",
+        "procedure": "Inspect the exact candidate diff.",
+        "stage": "candidate"
+      }
+    ],
+    "run_scoped_check_ids": []
+  },
+  "finalized_prompt": {
+    "path": ".agents/skills/rplan/tests/fixtures/direct/finalized-prompt.md"
+  },
+  "kind": "direct_execution_handoff",
+  "routing": {
+    "assessment_path": ".agents/skills/rplan/tests/fixtures/direct/routing-assessment.json",
+    "selected_route": "direct"
+  },
+  "scope": {
+    "required_absent": [],
+    "required_present": [
+      "src/text_utils.py",
+      "tests/test_text_utils.py"
+    ],
+    "semantic_write_scopes": [
+      "src/text_utils.py",
+      "tests/test_text_utils.py"
+    ]
+  }
+}

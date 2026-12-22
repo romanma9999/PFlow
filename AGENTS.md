@@ -1,16 +1,16 @@
-# Working on PFlow
+# Working on RFlow
 
 ## Routing
 
-- Discover commands in `.agents/skill_discovery_manifest.json`. When a skill is invoked, read its `SKILL.md` and the shared contracts it calls for. Paths starting with `_pflow_shared/` are relative to `.agents/skills/`.
-- Follow the command token rules in `.agents/skills/_pflow_shared/prompt_definition_core.md`. Preserve the distinction between preparing a task, planning it, and executing it. Only dispatch agents when authorized.
-- Use the host project's own conventions and declared spec index where applicable. Ordinary skill use requires no spec tree. Initialize optional spec workflows through `pinitrepo`.
+- Discover commands in `.agents/skill_discovery_manifest.json`. When a skill is invoked, read its `SKILL.md` and the shared contracts it calls for. Paths starting with `_rflow_shared/` are relative to `.agents/skills/`.
+- Follow the command token rules in `.agents/skills/_rflow_shared/prompt_definition_core.md`. Preserve the distinction between preparing a task, planning it, and executing it. Only dispatch agents when authorized.
+- Use the host project's own conventions and declared spec index where applicable. Ordinary skill use requires no spec tree. Initialize optional spec workflows through `rinitrepo`.
 - Keep role responsibilities in their owning contracts and the matching profiles under `.codex/agents/`. Resolve project paths from the repository root. Put scratch files under `.runtime/tmp/`.
 
 ## Coding defaults
 
 - Follow the host project's language, formatting and API conventions. Where no convention exists, use `snake_case` for functions and variables, `PascalCase` for classes and `UPPER_CASE` for constants.
-- Apply `.agents/skills/_pflow_shared/lean_code_defaults.md` when changing code. Make the smallest clear change that satisfies the task. Reuse existing operations and keep unrelated cleanup separate.
+- Apply `.agents/skills/_rflow_shared/lean_code_defaults.md` when changing code. Make the smallest clear change that satisfies the task. Reuse existing operations and keep unrelated cleanup separate.
 - Keep comments and docstrings brief. Explain intent, constraints and non-obvious decisions. Document editable settings near their definitions, including relevant units, bounds, allowed choices and special values.
 
 ## Validation and configuration

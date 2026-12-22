@@ -5,4 +5,4 @@ features:
   benchmarks: false
   specifications: false
 paths:
-  lessons: .runtime/pflow/lessons
+  lessons: .runtime/rflow/lessons

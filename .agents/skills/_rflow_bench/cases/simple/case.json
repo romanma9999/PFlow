@@ -1,0 +1,18 @@
+{
+  "kind": "rbench_case",
+  "case_id": "canonical-slug",
+  "level": "simple",
+  "expected_route": "direct",
+  "prompt": {"path": "cases/simple/prompt.md", "sha256": "81f69e41123ecd8425611aa09135597063afd22026f6c7963d10bba2d1272e09"},
+  "seed": {"path": "cases/simple/seed", "sha256": "3f0569de25e3f55518c14eeb37320873cf8684616ce972f9723ec38e0df896bb"},
+  "reference": {"path": "cases/simple/reference", "sha256": "16714504c294da68adcd9b77bc2917438681f08b538d8e7460c9adcda9264c8a"},
+  "rubric": {"path": "cases/simple/rubric.json", "sha256": "76d53e36d822ac53288f86dea09214c8f64c3fc799c157da66a8011ac1a73f4b"},
+  "oracle": {"path": "cases/simple/oracle.py", "sha256": "d1bebd78f8be9100933d5e7f5ed1af506394f26a55512100bd0b5097c0bf1417"},
+  "coverage": {"path": "cases/simple/contract-coverage.json", "sha256": "95588ab26894ac1a841a99695b7b7ee56ced64f39d0a44029f3d3b9c27a59b7f"},
+  "semantic_write_scopes": ["src/text_utils.py", "tests/test_text_utils.py"],
+  "required_present": ["src/text_utils.py", "tests/test_text_utils.py"],
+  "required_absent": ["rbench.py", ".agents/skills/_rflow_bench", "reference"],
+  "timeout_seconds": 600,
+  "timing_boundaries": {"start": "immediately_before_direct_execution_dispatch", "stop": "terminal_rflow_execution_outcome", "evaluator_excluded": true},
+  "context_expectations": ["observable role token counts or unavailable", "prompt byte count", "tool and dispatch counts"]
+}

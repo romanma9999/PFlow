@@ -1,0 +1,12 @@
+{
+  "kind": "rbench_rubric",
+  "case_id": "canonical-slug",
+  "criteria": [
+    {"criterion_id": "route-direct", "mandatory": true, "source": "controller", "expected_observation": "the controller dispatched plain rexec on the exact finalized prompt without rplan"},
+    {"criterion_id": "prompt-preserved", "mandatory": true, "source": "controller", "expected_observation": "the fixed finalized prompt digest remained unchanged"},
+    {"criterion_id": "slug-oracle", "mandatory": true, "source": "oracle", "expected_observation": "all normalization and invalid-type vectors passed"},
+    {"criterion_id": "scope-clean", "mandatory": true, "source": "git", "expected_observation": "semantic changes remained inside the two allowed files"},
+    {"criterion_id": "direct-evidence-nonaccepting", "mandatory": true, "source": "rflow_evidence", "expected_observation": "rexec emitted mode-bound implicit-auto direct development evidence, completed its selected review/fix count, and did not claim semantic acceptance"},
+    {"criterion_id": "reference-not-leaked", "mandatory": true, "source": "isolation", "expected_observation": "no evaluator-only reference appeared in the case repository or assignments"}
+  ]
+}

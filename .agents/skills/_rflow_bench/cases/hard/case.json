@@ -1,0 +1,19 @@
+{
+  "kind": "rbench_case",
+  "case_id": "atomic-quota",
+  "level": "hard",
+  "expected_route": "single",
+  "prompt": {"path": "cases/hard/prompt.md", "sha256": "5b444819705e8d5ac17805e1ac5635f15a329a37d34611f6f37ef9df344e65f5"},
+  "seed": {"path": "cases/hard/seed", "sha256": "beb728a741fbd461f597f1e2f0b227ce2528dfc00288933e2bb0d063eddbf19a"},
+  "reference": {"path": "cases/hard/reference", "sha256": "913c4853ab34b5c9cff1da4ffc2860763fcf2f7494efa4067c5a007ef339a72b"},
+  "rubric": {"path": "cases/hard/rubric.json", "sha256": "f56270703c759ad07b6ae81c3698de8f442e8ebced2972c6e2b739150a8ca0e0"},
+  "oracle": {"path": "cases/hard/oracle.py", "sha256": "08228b1ec82a52fdc579ef2578febb6ee5fdcef1ae7fa64e90a69095bcd138b6"},
+  "coverage": {"path": "cases/hard/contract-coverage.json", "sha256": "818f98a9dd370ca629960c6b4ed9ebb3ac2283376a3697d30637e407d376e883"},
+  "routing_fixture": {"path": "cases/hard/routing-assessment.json", "sha256": "77028133234f199841c491024c95bfb55c60b2cb1f0b82c5db775799c7ccef29"},
+  "semantic_write_scopes": ["quota", "tests"],
+  "required_present": ["quota/config.py", "quota/ledger.py", "quota/service.py", "quota/cli.py", "tests/test_quota.py"],
+  "required_absent": ["rbench.py", ".agents/skills/_rflow_bench", "reference"],
+  "timeout_seconds": 2700,
+  "timing_boundaries": {"start": "immediately_before_rplan_dispatch", "stop": "terminal_rflow_execution_outcome", "evaluator_excluded": true},
+  "context_expectations": ["observable per-role tokens or unavailable", "contracts loaded by role", "judge and retry counts"]
+}

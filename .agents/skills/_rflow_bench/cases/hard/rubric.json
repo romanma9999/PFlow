@@ -1,0 +1,12 @@
+{
+  "kind": "rbench_rubric",
+  "case_id": "atomic-quota",
+  "criteria": [
+    {"criterion_id": "route-single", "mandatory": true, "source": "controller", "expected_observation": "rplan selected one cohesive plan because the broad atomicity and verification working set has high context-continuity risk"},
+    {"criterion_id": "prompt-preserved", "mandatory": true, "source": "controller", "expected_observation": "the fixed finalized prompt digest remained unchanged"},
+    {"criterion_id": "quota-oracle", "mandatory": true, "source": "oracle", "expected_observation": "aggregation, validation, deficits, atomicity, rollback, receipt, CLI, and boundaries passed"},
+    {"criterion_id": "scope-clean", "mandatory": true, "source": "git", "expected_observation": "semantic changes remained inside quota and tests"},
+    {"criterion_id": "cohesive-acceptance", "mandatory": true, "source": "rflow_evidence", "expected_observation": "one valid plan and ledger produced an exact candidate with an authoritative judge PASS and durable acceptance"},
+    {"criterion_id": "reference-not-leaked", "mandatory": true, "source": "isolation", "expected_observation": "no evaluator-only reference appeared in the case repository or assignments"}
+  ]
+}

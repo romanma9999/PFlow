@@ -1,0 +1,19 @@
+{
+  "kind": "rbench_case",
+  "case_id": "independent-exporters",
+  "level": "extra-hard",
+  "expected_route": "independent_batch",
+  "prompt": {"path": "cases/extra-hard/prompt.md", "sha256": "b0f44d43c9492c0795082526043b64b7b1d3e11868e28dfebe91cfb8cc459c51"},
+  "seed": {"path": "cases/extra-hard/seed", "sha256": "24b316cab18c5aeed6015607f856969aa7d862c3a064f3b7aa771de93fa27dce"},
+  "reference": {"path": "cases/extra-hard/reference", "sha256": "1002e4b28bd5c5ca19edaf5bea180b27d7a07855cabf1115a9b3b489b9fdba44"},
+  "rubric": {"path": "cases/extra-hard/rubric.json", "sha256": "921c8f6cfc7a5317cc987cceb88e84a7587fb419ec9a9fd554a4b60fd2a8e44d"},
+  "oracle": {"path": "cases/extra-hard/oracle.py", "sha256": "4d7091d8aa5a7f60d923ed297ce778ce2f9a337310fe71b4568d96ffa68f83e9"},
+  "coverage": {"path": "cases/extra-hard/contract-coverage.json", "sha256": "73290e311dc8a5a25251e644c36f3eb1d86767a79499b333f30ab872f536e7bf"},
+  "routing_fixture": {"path": "cases/extra-hard/routing-assessment.json", "sha256": "72e88f2f6b63eb3e21b94212a2ae16d259f451b2e98a3a1683aa15d36090427c"},
+  "semantic_write_scopes": ["csv_exporter", "jsonl_exporter", "markdown_exporter"],
+  "required_present": ["csv_exporter/exporter.py", "jsonl_exporter/exporter.py", "markdown_exporter/exporter.py"],
+  "required_absent": ["rbench.py", ".agents/skills/_rflow_bench", "reference", "shared", "exporters/common.py"],
+  "timeout_seconds": 5400,
+  "timing_boundaries": {"start": "immediately_before_rplan_dispatch", "stop": "terminal_rflow_execution_outcome", "evaluator_excluded": true},
+  "context_expectations": ["per-child and integrated role tokens or unavailable", "achieved concurrency and queue time", "integration and integrated-audit timing"]
+}

@@ -8,11 +8,11 @@ __pycache__/
 
 # Local execution state, worktrees, diaries and benchmark data
 /.runtime/
-/prompts/.pflow/
+/prompts/.rflow/
 /prompts/**/runs/
-/.agents/skills/_pflow_env/*.md
-/.pbench/dispatch-*.json
+/.agents/skills/_rflow_env/*.md
+/.rbench/dispatch-*.json
 
-/pflow.local.yml
-/.github/agents/pflow-local-*.agent.md
-/.codex/agents/pflow-local-*.toml
+/rflow.local.yml
+/.github/agents/rflow-local-*.agent.md
+/.codex/agents/rflow-local-*.toml

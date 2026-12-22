@@ -171,7 +171,7 @@ def check(root: Path, manifest_path: Path) -> int:
         print(f"{manifest_path.as_posix()}: stale manifest; run refresh", file=sys.stderr)
         return 1
 
-    required = {"pcreate", "pexec", "pexecplan", "pverify", "pplan", "pfinalize"}
+    required = {"rcreate", "rexec", "rexecplan", "rverify", "rplan", "rfinalize"}
     names = {str(skill["name"]) for skill in generated["skills"]}
     missing = sorted(required - names)
     if missing:

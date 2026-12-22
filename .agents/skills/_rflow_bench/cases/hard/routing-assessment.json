@@ -1,0 +1,42 @@
+{
+  "kind": "rplan_routing_assessment",
+  "context_continuity": {
+    "risk": "high",
+    "confidence": "high",
+    "rationale": "Atomicity across configuration, ledger, service, CLI, and boundary tests creates a broad working set and heavy debugging load.",
+    "repository_and_specification_surface": ["quota package", "CLI boundary", "atomic rollback tests"],
+    "expected_exploration_and_implementation_breadth": "broad",
+    "expected_verification_and_debugging_load": "heavy",
+    "context_loss_likelihood": "high",
+    "repository_evidence": [
+      ".agents/skills/_rflow_bench/cases/hard/prompt.md",
+      ".agents/skills/_rflow_bench/cases/hard/seed/quota/service.py"
+    ]
+  },
+  "formal_acceptance_requested": true,
+  "explicit_override": "none",
+  "base_route": "single",
+  "batch_plausibility": {
+    "multiple_cohesive_outcomes": false,
+    "apparently_disjoint_ownership": false,
+    "no_visible_correctness_coupling": false,
+    "material_parallel_benefit": false,
+    "repository_evidence": [
+      ".agents/skills/_rflow_bench/cases/hard/prompt.md"
+    ]
+  },
+  "independence_assessment_path": null,
+  "selected_route": "single",
+  "recommendation": {
+    "execution": "rexecplan prompts/rbench-atomic-quota-plan.md",
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "high",
+    "task_complexity": "hard",
+    "context_continuity_risk": "high",
+    "assessment_confidence": "high",
+    "assurance_level": "judge-backed acceptance",
+    "reason": "The cross-package working set and verification load create high context-continuity risk while the task remains cohesive.",
+    "decomposition": "none",
+    "acceptance_advisory": null
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "kind": "rplan_routing_assessment",
+  "context_continuity": {
+    "risk": "low",
+    "confidence": "high",
+    "rationale": "The finalized fixture has a focused implementation and verification surface with low material context-loss risk.",
+    "repository_and_specification_surface": [
+      ".agents/skills/rplan/tests/fixtures/direct/finalized-prompt.md",
+      ".agents/skills/rplan/SKILL.md"
+    ],
+    "expected_exploration_and_implementation_breadth": "narrow",
+    "expected_verification_and_debugging_load": "light",
+    "context_loss_likelihood": "low",
+    "repository_evidence": [
+      ".agents/skills/rplan/tests/fixtures/direct/finalized-prompt.md",
+      ".agents/skills/rplan/SKILL.md"
+    ]
+  },
+  "formal_acceptance_requested": false,
+  "explicit_override": "none",
+  "base_route": "direct",
+  "batch_plausibility": {
+    "multiple_cohesive_outcomes": false,
+    "apparently_disjoint_ownership": false,
+    "no_visible_correctness_coupling": true,
+    "material_parallel_benefit": false,
+    "repository_evidence": [
+      ".agents/skills/rplan/tests/fixtures/direct/finalized-prompt.md"
+    ]
+  },
+  "independence_assessment_path": null,
+  "selected_route": "direct",
+  "recommendation": {
+    "execution": "rexec .agents/skills/rplan/tests/fixtures/direct/direct-handoff.json",
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "task_complexity": "medium",
+    "context_continuity_risk": "low",
+    "assessment_confidence": "high",
+    "assurance_level": "direct development evidence",
+    "reason": "The repository-backed working set is focused and continuity risk is low.",
+    "decomposition": "none",
+    "acceptance_advisory": null
+  }
+}

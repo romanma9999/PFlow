@@ -1,0 +1,44 @@
+{
+  "kind": "judge_verdict",
+  "run_id": "fixture-run",
+  "dispatch_id": "judge-1",
+  "assignment_digest": "c4a7ca2f66ea24bd8b56d41e5c277afb087c22a62c4db528bc2592e2d86899ae",
+  "judge_id": "judge",
+  "role_instance_id": "judge-1",
+  "audit_type": "initial_full",
+  "candidate_identity": {
+    "kind": "candidate_identity",
+    "repository_id": "example-repository",
+    "base_commit": "1111111111111111111111111111111111111111",
+    "parent_commit": "2222222222222222222222222222222222222222",
+    "candidate_commit": "3333333333333333333333333333333333333333",
+    "candidate_tree": "4444444444444444444444444444444444444444"
+  },
+  "decision": "REPAIR_REQUIRED",
+  "decision_reason": "The fixture defect remains.",
+  "criterion_evidence": [
+    { "criterion_id": "AC-01", "status": "unsatisfied", "direct_evidence": "Fixture finding remains." }
+  ],
+  "check_results": [
+    {
+      "check_id": "check-1",
+      "status": "failed",
+      "direct_evidence": "Fixture check failed.",
+      "evidence_ref": null,
+      "execution": "performed",
+      "rerun_reason": null
+    }
+  ],
+  "actionable_findings": [
+    {
+      "finding_id": "finding-1",
+      "criterion_id": "AC-01",
+      "problem": "Fixture defect",
+      "location": "fixture.json",
+      "expected_behavior": "The fixture check passes.",
+      "direct_observation": "The fixture check failed.",
+      "repair_suggestion": null
+    }
+  ],
+  "checkout_clean": true
+}

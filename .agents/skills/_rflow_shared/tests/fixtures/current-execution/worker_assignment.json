@@ -1,0 +1,46 @@
+{
+  "kind": "worker_assignment",
+  "dispatch_id": "worker-1",
+  "assignment_digest": "535b7bc9db19562a52a13c36d9a5589b3cd91cf8222beec710aa79f1a7e42bbd",
+  "run_id": "fixture-run",
+  "repository_id": "example-repository",
+  "run_folder": "prompts/fixtures/runs/fixture-run",
+  "worker_id": "worker",
+  "role_instance_id": "worker-1",
+  "role_session": "initial_spawn",
+  "strict_judge": false,
+  "history_inherited": false,
+  "fork_turns": "none",
+  "mode": "initial",
+  "task": "Implement the fixture task.",
+  "acceptance_criteria": [
+    {
+      "id": "AC-01",
+      "source": "Definition of Done",
+      "text": "The fixture is valid.",
+      "verification_horizon": "regression",
+      "check_ids": ["check-1"],
+      "failure_action": "Reject the invalid fixture."
+    }
+  ],
+  "instructions": ["Return structured evidence."],
+  "required_checks": [
+    {
+      "id": "check-1",
+      "kind": "command",
+      "procedure": "validate fixture",
+      "expected_observation": "The fixture validates.",
+      "evidence_class": "direct",
+      "stage": "candidate",
+      "lifecycle": "retained",
+      "failure_action": "Reject the invalid fixture."
+    }
+  ],
+  "worktree": {
+    "path": "prompts/.rflow/wt/a91b3eafa2b703d4/impl",
+    "expected_head": "2222222222222222222222222222222222222222"
+  },
+  "expected_parent": "2222222222222222222222222222222222222222",
+  "current_candidate": null,
+  "authoritative_verdict": null
+}

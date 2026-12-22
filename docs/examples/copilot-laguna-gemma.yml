@@ -1,4 +1,4 @@
-# Copy to pflow.local.yml. Replace both example IDs with your VS Code provider IDs.
+# Copy to rflow.local.yml. Replace both example IDs with your VS Code provider IDs.
 version: 1
 environment:
   platform: copilot

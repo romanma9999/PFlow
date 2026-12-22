@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evidence-receipt.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "run_id", "task_key", "phase", "action_sha256", "evidence_path", "evidence_sha256", "size_bytes", "received_at_utc", "received_wall_time_ns", "received_monotonic_ns", "deadline_at_utc", "receipt_sha256"],
+  "properties": {
+    "kind": {"const": "rbench_evidence_receipt"},
+    "run_id": {"$ref": "common.schema.json#/$defs/id"},
+    "task_key": {"type": "string", "minLength": 1},
+    "phase": {"enum": ["planning", "execution"]},
+    "action_sha256": {"$ref": "common.schema.json#/$defs/sha256"},
+    "evidence_path": {"$ref": "common.schema.json#/$defs/path"},
+    "evidence_sha256": {"$ref": "common.schema.json#/$defs/sha256"},
+    "size_bytes": {"type": "integer", "minimum": 1},
+    "received_at_utc": {"$ref": "common.schema.json#/$defs/timestamp"},
+    "received_wall_time_ns": {"type": "integer", "minimum": 1},
+    "received_monotonic_ns": {"type": "integer", "minimum": 1},
+    "deadline_at_utc": {"$ref": "common.schema.json#/$defs/timestamp"},
+    "receipt_sha256": {"$ref": "common.schema.json#/$defs/sha256"}
+  }
+}
