@@ -17,8 +17,8 @@ Load `_rflow_shared/flowspec_role_prelude.md`,
 
 - `rinitrepo` owns initial configuration and managed instruction sections.
 - The shared helper owns derived index creation, impact analysis and refresh.
-- `rcreateplan` owns one forced-single cohesive plan per chunk.
-- `rplanspecs` owns validation and ordered wave staging.
+- `rplanspecs` coordinates chunk planning, validation and ordered wave staging.
+  Delegate execution only for explicit `--exec` after successful staging.
 - `rexecspecs` owns ordered wave execution.
 - `rplan` owns plan content and plan-shape validation.
 - `rcreatebatch` owns batch-index composition.
@@ -53,6 +53,22 @@ python -B .agents/skills/_rflow_shared/scripts/speckit.py sync FEATURE
 - Synchronization cannot edit authoritative sources, plan, stage or execute.
   Status, verify and resume are read-only. Staging uses its own preview and
   authorized --apply. Never treat structural validation as approval to run.
+
+## Internal chunk planning
+
+For each unplanned or eligible needs_review chunk, load the bootstrap
+context and `plan_path_contract.md`. Check owned IDs, sources, dependencies,
+design, constitution and verification hooks. Resolve material conflicts with
+the owner first. Reuse current valid plans unchanged. Preserve reviewed
+decisions and historical evidence during replanning.
+
+Use `rcreate`, `rfinalize`, then `rplan --single` for one cohesive plan per
+chunk. Carry the approved feature, chunk, source digest and ownership through
+the handoff. Supply reviewed Batch Child Metadata for intended parallel waves
+with plan_id equal to the chunk ID. Never split the assigned chunk.
+Do not execute implementation work. Check the saved plan with
+`validate_plan_shape.py --check-lifecycle-proof` and recheck status for planned
+coverage before staging. No execution artifacts belong to this step.
 
 ## Chunk plan state
 

@@ -37,7 +37,6 @@ REQUIRED_ROLE_FILES = [
     ".agents/skills/_rflow_shared/flowspec_bootstrap_context_contract.md",
     ".agents/skills/_rflow_shared/specexec_contract.md",
     ".agents/skills/rinitrepo/SKILL.md",
-    ".agents/skills/rcreateplan/SKILL.md",
     ".agents/skills/rplanspecs/SKILL.md",
     ".agents/skills/rexecspecs/SKILL.md",
 ]
@@ -54,7 +53,6 @@ RFLOW_SKILL_NAMES = {
     "rverify",
     "rstate",
     "rinitrepo",
-    "rcreateplan",
     "rplanspecs",
     "rexecspecs",
 }
@@ -209,6 +207,7 @@ def validate_role_artifacts() -> list[str]:
             "_rflow_shared/flowspec_bootstrap_context_contract.md",
             "_rflow_shared/specexec_contract.md",
             "speckit.py sync FEATURE", "--apply DIGEST", "needs_review",
+            "Internal chunk planning", "rplan --single", "Do not execute implementation work",
             "Validation Expectations",
         ],
         "flowspec_contract.md",
@@ -284,26 +283,12 @@ def validate_role_artifacts() -> list[str]:
         "rinitrepo/SKILL.md",
     )
 
-    rcreateplan = read_text(REPO_ROOT / ".agents/skills/rcreateplan/SKILL.md")
-    require_contains(
-        rcreateplan,
-        [
-            "Index synchronization",
-            "rcreate",
-            "rfinalize",
-            "rplan --single",
-            "nonexistent local CLI",
-            "Do not execute implementation work",
-        ],
-        "rcreateplan/SKILL.md",
-    )
-
     rplanspecs = read_text(REPO_ROOT / ".agents/skills/rplanspecs/SKILL.md")
     require_contains(
         rplanspecs,
         [
             "Index synchronization",
-            "validate_plan_shape.py",
+            "Internal chunk planning", "--exec", "speckit.py plan", "stage_sha256",
             "`rcreatebatch` or `rexecbatch`",
             "batch-source-order.yml",
             "independence-assessment.yml",
@@ -318,7 +303,7 @@ def validate_role_artifacts() -> list[str]:
             "!! rcreatebatch <wave-folder>",
             "!! rexecbatch --max-concurrency <wave-safe-max> <wave-folder>/batch-index.md",
             "`rexecplan <copied-plan-path>`",
-            "Never execute child plans directly",
+            "Never execute child plans directly", "speckit.py resolve", "offer_resume",
             "--dry-run",
         ],
         "rexecspecs/SKILL.md",

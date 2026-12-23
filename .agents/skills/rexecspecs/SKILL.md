@@ -1,7 +1,7 @@
 ---
 name: rexecspecs
 description: Execute a staged SpecExec plan wave by wave, delegating each independent multi-child wave through rcreatebatch and rexecbatch.
-argument-hint: "<prompts/specexec-folder> [--dry-run] | resume <run-folder-or-prompts/specexec-folder> | wave <wave-id> <prompts/specexec-folder> [--dry-run] | chunk <chunk-id> <prompts/specexec-folder> [--dry-run]"
+argument-hint: "<feature-id>... [--dry-run] | <stage-path> [--dry-run] | resume <feature-id-or-run-path> | wave <wave-id> <feature-id-or-stage-path> [--dry-run] | chunk <chunk-id> <feature-id-or-stage-path> [--dry-run]"
 ---
 
 # rexecspecs
@@ -23,17 +23,26 @@ Load `_rflow_shared/flowspec_role_prelude.md`,
 
 ## Procedure
 
-1. Run `python -B .agents/skills/_rflow_shared/scripts/speckit.py verify STAGE`
-   using the staged directory name. Bind stage_sha256 to the run manifest.
+1. Resolve exact arguments with
+   `python -B .agents/skills/_rflow_shared/scripts/speckit.py resolve <arguments>`
+   before any writes. For an internal handoff require the supplied stage
+   path and digest to match. Follow the SpecExec contract for selection,
+   run reservation and recovery. On offer_resume, already_completed or
+   review_overlap report existing runs and stop for explicit user direction. On preview show the selected scope,
+   predecessor checks, order and would-run commands, then stop.
+   On resume recover the exact recorded selection, evidence and digest.
+   For a new authorized run use the begin helper and require started.
    Before each wave, resume and final publication, run the same helper with
    `resume STAGE --expected-sha256 DIGEST` using the original run digest.
    Stop on missing evidence, changed sources, plans or proof. Never substitute
    a newly computed digest. Return stale features to planning for review.
-   Never refresh an index during execution or resume. Validate the staged SpecExec plan, source hashes, ordered wave dependencies,
+   Never refresh an index during execution or resume. Validate the staged
+   SpecExec plan, source hashes, ordered wave dependencies,
    copied cohesive plans, source order, and independence evidence.
-2. Execute waves sequentially. A wave starts only after every predecessor wave
+2. Execute only the selected scope. Process waves sequentially. A wave starts only after every predecessor wave
    passes.
-3. For a multi-child wave use the verified wave's `max_concurrency` as
+3. For a single selected chunk use step 4 only for that chunk. For a full
+   multi-child wave use the verified wave's `max_concurrency` as
    `<wave-safe-max>`. Keep its independence proof unchanged if capacity
    forces serialization. In one fresh isolated wave worker invoke:
 

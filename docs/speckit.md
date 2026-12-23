@@ -9,22 +9,32 @@ verification and recovery. Do not launch Spec Kit implementation.
 Start with the [managed library guide](library.md). For normal work use the
 usual RFlow prompts. The specialist path below is for explicit staged work.
 
-## How Spec Kit uses the task definition flow
+## Plan and implement an approved feature
 
-`rcreateplan (once per chunk) → rplanspecs → rexecspecs`
+Send `rplanspecs 001-login --exec` to plan and implement an approved feature.
+RFlow checks the index, reuses current plans, generates eligible missing
+plans and reviews stale plans before regeneration. Internally each chunk uses
+`rcreate → rfinalize → rplan --single`. RFlow stages the result and passes
+the verified snapshot to `rexecspecs`. Resolve open specification decisions
+before planning. Use only one implementation path for the same work.
 
-For each chunk, `rcreateplan` uses the short form of the
-[Nominal Task Definition Flow (TDF)](../README.md#nominal-task-definition-flow-tdf)
-and requests one cohesive plan internally.
+| Goal | Assistant prompt |
+| --- | --- |
+| Preview planning without writes | `rplanspecs 001-login --dry-run` |
+| Prepare or reuse a stage and stop | `rplanspecs 001-login` |
+| Plan and execute multiple features | `rplanspecs 001-login 002-profile --exec` |
+| Preview a prepared stage | `rexecspecs 001-login --dry-run` |
+| Execute the exact prepared feature set | `rexecspecs 001-login 002-profile` |
+| Select a reviewed stage explicitly | `rexecspecs prompts/specexec/001-login-a83f27c91d42` |
+| Resume a single-feature run | `rexecspecs resume 001-login` |
+| Resume by exact run folder | `rexecspecs resume <run-path>` |
+| Preview one wave | `rexecspecs wave wave-001 001-login --dry-run` |
+| Execute one chunk after prerequisites pass | `rexecspecs chunk auth-base 001-login` |
 
-`rcreate → rfinalize → rplan --single`
-
-Resolve open decisions in the source specification before planning. Run
-`rcreateplan` for each chunk you want to include. Once the plans are ready,
-`rplanspecs` groups independent chunks into waves and orders the waves by
-dependency. Use `rexecspecs` to run the stage. Skip the separate
-[Nominal Development Flow (NDF)](../README.md#nominal-development-flow-ndf)
-for the same work to avoid starting a second implementation.
+Use the reported path for explicit selection. A wave or chunk can also take
+a stage path. When upgrading, omit the former positional stage name and
+`--autoplan`. Every planning argument other than flags is a feature ID.
+Existing named stages remain available by their exact paths after validation.
 
 ## Start with one feature
 
@@ -40,18 +50,16 @@ for the same work to avoid starting a second implementation.
    the [example settings](examples/speckit.yml) into shared configuration.
    Keep your existing host settings and personal model preferences.
 4. Use the following prompts in a skill-aware assistant. Review each result.
-   Replace `001-login` with your feature's directory name. The stage name
-   `login-v1` is a new, unique name for this execution snapshot.
+   Replace `001-login` with your feature's directory name.
 
 ```text
 rstate specs 001-login
-rcreateplan 001-login
+rplanspecs 001-login
 rstate specs 001-login
-rplanspecs login-v1 001-login
-rexecspecs prompts/specexec/login-v1 --dry-run
+rexecspecs 001-login --dry-run
 ```
 
-After reviewing the preview, ask for `rexecspecs prompts/specexec/login-v1`
+After reviewing the preview, ask for `rexecspecs 001-login`
 to start execution. Managed execution still requires host capabilities,
 authorization, independent verification and all existing lifecycle checks.
 The archive-readiness report records coverage and never archives the source.
@@ -107,7 +115,15 @@ chunk has one `plan-<chunk>.md`. Its Spec Kit Trace contains the feature
 digest. New plans can use Library Trace. The Criteria Ledger binds each item to criterion IDs and verification
 checks. See the [plan contract](../.agents/skills/_rflow_shared/flowspec_contract.md).
 
-Staging under `prompts/specexec/<stage>/` defaults to sequential waves.
+RFlow generates the stage folder under `prompts/specexec/` from the feature
+and a digest of validated inputs. Identical inputs reuse the same verified
+stage. Changed inputs produce a separate snapshot. Execution always checks
+freshness and requires exactly one matching current stage. If several are
+eligible, choose the reported path explicitly. Each run has its own identity.
+An active run prompts for resume. Completed work requires explicit authorization
+to repeat.
+
+Staging defaults to sequential waves.
 Parallel waves require explicit groups, reviewed child metadata, repository
 evidence, disjoint resources, capacity and a passing independence assessment.
 See the [staging contract](../.agents/skills/_rflow_shared/specexec_contract.md).
@@ -120,10 +136,10 @@ is missing. During managed setup, `rinitrepo` can offer to import a selected
 feature. After managed publication, `rfinalize --spec` reconciles affected
 indexes and required new imports within the approved scope.
 
-For existing features or external changes, `rcreateplan` and `rplanspecs`
-check the index before planning. They create a missing index or refresh a
+For existing features or external changes, `rplanspecs` checks
+the index before planning. It creates a missing index or refreshes a
 stale one after review and authorization. Current indexes stay untouched.
-Use `rcreateplan 001-login --dry-run` for a preview without writes.
+Use `rplanspecs 001-login --dry-run` for a preview without writes.
 Resolve changes to ownership, IDs, contracts and governance before continuing.
 The helper conservatively invalidates all plans within a changed feature.
 Other indexes remain untouched. Reconcile upstream indexes first. Consumer
@@ -134,8 +150,8 @@ execution evidence and review can establish actual acceptance.
 
 An interrupted run must retain its original stage digest. Recheck that
 digest and the source, plan, copy and evidence hashes before continuing.
-On mismatch preserve the previous stage, reconcile the change and choose
-a new stage ID. Never edit old evidence to make a resume pass.
+On mismatch preserve the previous stage, reconcile the change and run
+`rplanspecs` again. Never edit old evidence to make a resume pass.
 
 ## Migrate from OpenSpec
 

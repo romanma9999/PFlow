@@ -37,7 +37,7 @@ execution structure, and plan-local metadata. If repository evidence exposes
 a semantic conflict or missing acceptance condition, return it to
 `rclarify`/`rfinalize` instead of silently revising the task.
 
-For a managed handoff from rcreateplan, use the reviewed sources,
+For an internal chunk handoff from rplanspecs, use the reviewed sources,
 design decisions, governance and contracts as governing inputs. Preserve task
 IDs and acceptance scenarios. Follow `_rflow_shared/flowspec_contract.md`
 for the exact plan location, Library Trace and Criteria Ledger source tags.

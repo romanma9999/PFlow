@@ -1,58 +1,55 @@
 ---
 name: rplanspecs
-description: Audit FlowSpec chunk plans and stage dependency-ordered waves whose members are mutually independent cohesive plans.
-argument-hint: "<stage-id> <feature-id>... [--autoplan] [--dry-run]"
+description: Plan approved managed features, prepare a verified execution stage and optionally delegate it to rexecspecs.
+argument-hint: "<feature-id>... [--dry-run | --exec]"
 ---
 
-# rplanspecs
+# Plan managed features
 
-Apply `_rflow_shared/library_contract.md` for managed impact review and context-sized chunk suggestions. Preserve confirmed decisions.
+Apply Command Token Invocation and `_rflow_shared/portable.md`. Require
+features.specifications. Load the shared FlowSpec role prelude,
+`_rflow_shared/flowspec_contract.md`, `_rflow_shared/library_contract.md`,
+`_rflow_shared/specexec_contract.md` and the independence contract.
 
-When configured, apply the relevant sections of `_rflow_shared/portable.md`. Check features.specifications before loading spec contracts.
+## Preflight
 
-`rplanspecs` uniquely owns SpecExec staging. Its inputs are a FlowSpec index,
-context/dependency metadata, validated plans and selected features; its outputs are
-a validated SpecExec plan, sequential waves, and copied cohesive plans. It
-writes staging artifacts only and must not compose batch indexes or execute
-waves.
-
-Load `_rflow_shared/flowspec_role_prelude.md`,
-`_rflow_shared/flowspec_contract.md`, `_rflow_shared/specexec_contract.md`, and
-`_rflow_shared/independence_contract.md`.
-
-## Procedure
-
-1. Follow **Index synchronization** in the FlowSpec contract for selected
-   features in dependency order. In a dry run report missing or stale inputs
-   without writing. Require current indexes before planning or staging.
-   Validate selected chunks, source freshness, plan metadata, criteria,
-   verification hooks, dependencies, exclusive resources, and artifacts.
-2. With `--autoplan` outside a dry run, call `rcreateplan` for eligible missing/stale chunks.
-3. Require every selected chunk to have one cohesive plan that passes
-   `validate_plan_shape.py`.
-4. Place dependency predecessors in earlier waves. Cross-wave dependencies are
-   explicit and sequential.
-5. Within each wave, group only mutually independent chunks. Produce structured
-   repository-backed independence evidence for that wave. If independence
-   cannot be proven, use a one-child sequential wave or restage the coupled
-   chunks as a cohesive FlowSpec chunk; never create dependent batch children.
-6. Review dependencies against tasks.md, plan.md, contracts and the repository.
-   Require the index to declare all cross-chunk prerequisites and exclusive
-   resources. Resolve missing relationships with the owner and repeat index synchronization first.
-7. For each approved parallel wave prepare `batch-source-order.yml` and
-   `independence-assessment.yml` per the SpecExec contract. Never assume a
-   task flag or model availability proves safety.
-8. Preview the following helper with the ordered feature IDs. Add --waves
-   only when using the reviewed explicit groups. Append --apply to stage
-   `plan-copy.yml`, copied plans and `spec-execution-plan.yml` only after
-   successful preflight. Run verify on the result. With --dry-run neither
-   invoke writing roles nor create evidence. Report missing inputs.
+Run the configured interpreter from the root with the exact skill arguments.
 
 ```sh
-python -B .agents/skills/_rflow_shared/scripts/speckit.py stage STAGE FEATURE
+python -B .agents/skills/_rflow_shared/scripts/speckit.py plan FEATURE [FEATURE ...] [--dry-run | --exec]
 ```
 
-Do not run `rcreatebatch` or `rexecbatch`.
+Each positional token identifies a selected feature. Never infer a stage name.
+Reject legacy stage prefixes, unknown flags, duplicates and conflicting modes
+before writes. If an old stage name could also be a feature, confirm the
+intended feature list before proceeding. Stop on ambiguity or blockers.
+Review the source decision, governance, IDs and cross-feature prerequisites.
+Never use planning as approval to change product requirements.
 
-Command Token Invocation: invoke skills through prompt routing, not shell
-commands or local rflow CLI shims.
+## Preparation
+
+1. Follow **Index synchronization** in dependency order. Review dependencies
+   against tasks, design inputs, contracts and actual consumers. Resolve
+   missing relationships and exclusive resources before continuing.
+2. Reuse current plans. For missing or stale plans follow
+   **Internal chunk planning** in the FlowSpec contract after impact review. Require every
+   selected chunk to pass `validate_plan_shape.py` and have current coverage.
+3. Order dependencies across waves. Use sequential waves by default. Group
+   independent chunks only with reviewed `batch-source-order.yml` and
+   `independence-assessment.yml` per the SpecExec contract. Never infer
+   independence from task flags, available models or capacity.
+4. Preview the shared stage helper with the same features and reviewed grouping.
+   In `--dry-run` perform only read-only checks throughout. Report proposed
+   synchronization, plans, dependencies, waves and missing inputs. Stop before
+   any writing invocation, plan generation, evidence creation or execution.
+5. Otherwise publish or reuse the exact preview per the SpecExec contract.
+   Report the verified stage path, stage_sha256, coverage and next command.
+   Without `--exec` stop here.
+
+## Execution handoff
+
+Only in execute mode, require the returned handoff and delegate once to
+`rexecspecs <verified-stage-path>` with the exact returned digest. Require matching resolution and all execution
+preflights. Preserve the executor's blocked, interrupted or completed outcome.
+Do not run `rcreatebatch` or `rexecbatch` directly, implement, or start another
+execution when a handoff fails.

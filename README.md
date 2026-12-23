@@ -33,7 +33,7 @@ already covers the task, the short form is `rcreate → rfinalize`. The
 readiness review is part of the nominal flow and optional in RFlow.
 
 Task definition requires no installation, Python or specification files.
-If your host cannot discover the [20 skills](.agents/skill_discovery_manifest.json),
+If your host cannot discover the [19 skills](.agents/skill_discovery_manifest.json),
 give it [rcreate](.agents/skills/rcreate/SKILL.md) and access to the referenced contracts.
 
 ### Nominal Development Flow (NDF)
@@ -121,6 +121,11 @@ RFlow prepares the draft. Native Spec Kit specifies and clarifies it in
 isolation. After approval RFlow owns planning, execution and verification.
 The [library guide](docs/library.md) covers stable requirement IDs, test
 links, multidisciplinary tables, controlled changes and one-time migration.
+For a full approved feature use `rplanspecs 001-login --exec`. To review the
+plans first, use `rplanspecs 001-login`, then `rexecspecs 001-login`.
+Replace `001-login` with your feature ID. Use this staged path once per task
+instead of also launching NDF. See [managed development](docs/speckit.md).
+
 The installed client and model profiles remain personal. Switching them
 does not change the repository decision.
 

@@ -223,8 +223,17 @@ class Project:
                 raise ValueError(f"{child['plan_id']}: independence proof omits traced criteria or checks")
         return {ref: sha(self.path(ref).read_bytes()) for ref in sorted(refs)}
 
-    def build(self, features, stage_id, groups=None):
-        base = f"{self.prompts}/specexec/{slug(stage_id)}"
+    def build(self, features, stage_id, groups=None, *, proofs_root=None, automatic=False):
+        # Rebuild older named snapshots in their original format on verification.
+        automatic = automatic or stage_id is None
+        if automatic:
+            features = sorted(slug(f) for f in unique_names(features, "features"))
+        base = f"{self.prompts}/specexec/{slug(stage_id)}" if stage_id else None
+        if proofs_root:
+            if not self.path(proofs_root).is_relative_to(self.path(f"{self.prompts}/flowspecs")):
+                raise ValueError("Reviewed wave inputs must be under the FlowSpec root")
+        elif base:
+            proofs_root = f"{base}/waves"
         chunks, plans, files = {}, {}, {}
         library = Library(self.root, self.config)
         owners = {}
@@ -260,13 +269,12 @@ class Project:
                         raise ValueError(f"Review {chunk} against {dep} and reconcile the consumer")
         if not isinstance(groups, list):
             raise ValueError("Expected an ordered list of waves")
-        waves, completed = [], {}
+        waves, completed, inputs = [], {}, {}
         for order, group in enumerate(groups, 1):
             unique_names(group, "wave")
             wave_id = f"wave-{order:03d}"
-            folder = f"{base}/waves/{wave_id}"
             required, resources, copies = set(), set(), []
-            for pos, chunk in enumerate(group, 1):
+            for chunk in group:
                 if chunk not in chunks or chunk in completed:
                     raise ValueError(f"Unknown or repeated chunk: {chunk}")
                 fields = chunks[chunk]
@@ -278,20 +286,19 @@ class Project:
                 if resources & used:
                     raise ValueError(f"Shared resources in {wave_id}")
                 resources.update(used)
-                binding, data = plans[chunk]
-                dest = f"{folder}/plans/{pos:02d}-{chunk}/plan-{chunk}.md"
-                files[dest] = data
-                copy = f"{folder}/copies/{chunk}/plan-copy.yml"
-                files[copy] = dump({"chunk_id": chunk, "copied_plan_path": dest, **binding})
-                copies.append(copy)
+                copies.append(f"copies/{chunk}/plan-copy.yml")
             wave = {"wave_id": wave_id, "order": order, "dependencies": sorted(required),
                     "chunk_ids": group, "plan_copy_metadata_paths": copies, "wave_safe_max_concurrency": 1}
             if len(group) > 1:
+                if not proofs_root:
+                    raise ValueError("Parallel waves require reviewed inputs under --proofs")
+                folder = f"{proofs_root}/{wave_id}"
                 for key, filename in (("batch_source_order", "batch-source-order.yml"),
                                       ("independence_assessment", "independence-assessment.yml")):
                     name = f"{folder}/{filename}"
                     wave[key + "_path"] = name
-                    wave[key + "_sha256"] = sha(self.path(name).read_bytes())
+                    inputs[name] = self.path(name).read_bytes()
+                    wave[key + "_sha256"] = sha(inputs[name])
                 source = read_mapping(self.path(wave["batch_source_order_path"]))
                 expected = [{"plan_id": c, "folder": f"plans/{i:02d}-{c}"} for i, c in enumerate(group, 1)]
                 if source.get("children") != expected:
@@ -302,12 +309,43 @@ class Project:
             completed.update(dict.fromkeys(group, wave_id))
         if completed.keys() != chunks.keys():
             raise ValueError("Wave schedule omits selected chunks")
-        manifest = {"version": 1, "features": features, "waves": waves,
-                    "files": {path: sha(data) for path, data in files.items()}}
-        proofs = validate_wave_architecture(manifest, self.path(base), repo_root=self.root)
+        proofs = validate_wave_architecture({"waves": waves}, self.path(base or self.prompts), repo_root=self.root)
         for wave in waves:
             if wave["wave_id"] in proofs:
                 wave["evidence"] = self.check_children(proofs[wave["wave_id"]], plans)
+        for name, data in inputs.items():
+            if self.path(name).read_bytes() != data:
+                raise ValueError(f"Wave input changed during validation: {name}")
+
+        manifest = {"version": 2 if automatic else 1, "features": features, "waves": waves}
+        if automatic:
+            # Hash the validated inputs before introducing any stage-relative paths.
+            identity = fingerprint({
+                "features": features, "plans": {chunk: binding for chunk, (binding, _) in plans.items()},
+                "waves": [{k: v for k, v in wave.items() if not k.endswith("_path")} for wave in waves],
+                "policy": self.policy, "prompts": self.prompts,
+            })
+            generated = f"{features[0][:48]}-{identity[:12]}"
+            if stage_id and stage_id != generated:
+                raise ValueError("Stale or modified stage identity")
+            base = f"{self.prompts}/specexec/{generated}"
+            manifest.update(inputs_sha256=identity, stage=base)
+
+        for wave in waves:
+            folder = f"{base}/waves/{wave['wave_id']}"
+            for key in ("batch_source_order_path", "independence_assessment_path"):
+                if key in wave and automatic:
+                    source = wave[key]
+                    wave[key] = f"{folder}/{Path(source).name}"
+                    files[wave[key]] = inputs[source]
+            copies = wave["plan_copy_metadata_paths"]
+            for pos, chunk in enumerate(wave["chunk_ids"], 1):
+                binding, data = plans[chunk]
+                dest = f"{folder}/plans/{pos:02d}-{chunk}/plan-{chunk}.md"
+                files[dest] = data
+                copies[pos - 1] = f"{folder}/{copies[pos - 1]}"
+                files[copies[pos - 1]] = dump({"chunk_id": chunk, "copied_plan_path": dest, **binding})
+        manifest["files"] = {path: sha(data) for path, data in files.items()}
         files[f"{base}/spec-execution-plan.yml"] = dump(manifest)
         return files, manifest
 
@@ -316,8 +354,30 @@ class Project:
         return [dict(wave, max_concurrency=concurrency_limit(wave["wave_safe_max_concurrency"], self.limit))
                 for wave in manifest["waves"]]
 
-    def stage(self, features, stage_id, groups=None, apply=False):
-        files, manifest = self.build(features, stage_id, groups)
+    def stage(self, features, stage_id=None, groups=None, apply=False, *, proofs_root=None, expected=None):
+        files, manifest = self.build(features, stage_id, groups, proofs_root=proofs_root)
+        digest = fingerprint(manifest)
+        if expected is not None and expected != digest:
+            raise ValueError("Staging inputs changed. Review the new preview.")
+        if stage_id is None:
+            base = manifest["stage"]
+            result = {"stage": base, "stage_sha256": digest, "waves": self.execution_waves(manifest)}
+            destination = self.path(base)
+            if destination.exists():
+                self.verify(destination.name, digest)
+                return {**result, "state": "reused"}
+            if not apply:
+                return {**result, "state": "preview"}
+            # Publish the complete directory together. Never overwrite an earlier snapshot.
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".preparing-") as temp:
+                for name, data in files.items():
+                    write(Path(temp) / Path(name).relative_to(base), data)
+                if destination.exists():
+                    raise ValueError("Stage appeared during publication. Retry after verification.")
+                Path(temp).rename(destination)
+            self.verify(destination.name, digest)
+            return {**result, "state": "prepared"}
         for name in files:
             if self.path(name).exists():
                 raise ValueError(f"Refusing to overwrite {name}. Choose a fresh stage ID.")
@@ -329,11 +389,13 @@ class Project:
     def verify(self, stage_id, expected=None):
         name = f"{self.prompts}/specexec/{slug(stage_id)}/spec-execution-plan.yml"
         saved = read_mapping(self.path(name))
+        if saved.get("version") not in (1, 2) or not isinstance(saved.get("waves"), list):
+            raise ValueError(f"Missing or invalid stage manifest: {name}")
         digest = fingerprint(saved)
         if expected and expected != digest:
             raise ValueError("Stage differs from recorded run. Do not resume.")
         groups = [wave["chunk_ids"] for wave in saved["waves"]]
-        files, manifest = self.build(saved["features"], stage_id, groups)
+        files, manifest = self.build(saved["features"], stage_id, groups, automatic=saved["version"] == 2)
         for path, data in files.items():
             if self.path(path).read_bytes() != data:
                 raise ValueError(f"Stale or modified staging artifact: {path}")
@@ -366,11 +428,19 @@ def main():
         command.add_argument("feature")
         if action != "status":
             command.add_argument("--apply", action="store_true")
-    stage = commands.add_parser("stage")
-    stage.add_argument("stage_id")
+    for action in ("plan", "resolve"):
+        request = commands.add_parser(action, allow_abbrev=False)
+        request.add_argument("tokens", nargs=argparse.REMAINDER)
+    begin = commands.add_parser("begin", allow_abbrev=False)
+    begin.add_argument("--repeat", action="store_true")
+    begin.add_argument("digest")
+    begin.add_argument("tokens", nargs=argparse.REMAINDER)
+    stage = commands.add_parser("stage", allow_abbrev=False)
+    stage.add_argument("--proofs")
+    stage.add_argument("--exec", action="store_true", help="Return a verified executor handoff after applying")
     stage.add_argument("features", nargs="+")
     stage.add_argument("--waves", type=json.loads)
-    stage.add_argument("--apply", action="store_true")
+    stage.add_argument("--apply", metavar="DIGEST")
     for action in ("verify", "resume"):
         check = commands.add_parser(action)
         check.add_argument("stage_id")
@@ -378,11 +448,25 @@ def main():
     args = parser.parse_args()
     try:
         project = Project(args.root)
-        if args.action == "sync":
+        if args.action in ("plan", "resolve", "begin"):
+            import spec_execution
+            if args.action == "plan":
+                result = spec_execution.planning_request(project, args.tokens)
+            elif args.action == "resolve":
+                result = spec_execution.resolve_execution(project, args.tokens)
+            else:
+                result = spec_execution.begin(project, args.tokens, args.digest, args.repeat)
+        elif args.action == "sync":
             result = project.sync(args.feature, "sync", apply=args.expected_digest is not None,
                                   expected_digest=args.expected_digest)
         elif args.action == "stage":
-            result = project.stage(args.features, args.stage_id, args.waves, args.apply)
+            if args.exec and args.apply is None:
+                raise ValueError("Execution handoff requires a reviewed stage digest")
+            result = project.stage(args.features, groups=args.waves, proofs_root=args.proofs,
+                                   apply=args.apply is not None, expected=args.apply)
+            if args.exec:
+                result["handoff"] = {"skill": "rexecspecs", "target": result["stage"],
+                                     "stage_sha256": result["stage_sha256"]}
         elif args.action in ("verify", "resume"):
             result = project.verify(args.stage_id, args.expected_sha256)
         else:

@@ -40,7 +40,7 @@ class SpecKitTests(unittest.TestCase):
 
     def invoke(self, script, *args):
         return json.loads(subprocess.check_output([sys.executable, "-B", str(script), "--root",
-                          str(self.root), *args], text=True, cwd=self.root))
+                          str(self.root), *args], text=True, cwd=self.root, stderr=subprocess.PIPE))
 
     def prepare(self, feature, depends=None, resources=None):
         folder = self.project.folder(feature)
@@ -142,7 +142,9 @@ class SpecKitTests(unittest.TestCase):
                     agents = self.invoke(SETUP, "--local-copilot", "--update")["copilot_agents"]
                     self.assertEqual(5, len(agents))
                     self.invoke(SETUP, "--local-copilot", "--validate")
-                result = self.invoke(script, "stage", stage_id, self.feature, "--apply")
+                preview = self.invoke(script, "stage", self.feature)
+                result = self.invoke(script, "stage", self.feature, "--apply", preview["stage_sha256"])
+                stage_id = Path(result["stage"]).name
                 state = self.invoke(script, "resume", stage_id, "--expected-sha256", result["stage_sha256"])
                 self.assertEqual("validated", state["state"])
             if platform == "copilot":
@@ -285,6 +287,131 @@ class SpecKitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cycle"):
             p.stage(["x", "y"], "blocked")
 
+    def test_feature_planning_and_execution_syntax(self):
+        script = SHARED / "scripts/speckit.py"
+        before = self.files()
+        for flag, mode in (([], "plan"), (["--dry-run"], "preview"), (["--exec"], "execute")):
+            request = self.invoke(script, "plan", self.feature, *flag)
+            self.assertEqual(mode, request["mode"])
+            self.assertEqual("missing", request["features"][0]["state"])
+            self.assertEqual("unplanned", request["features"][0]["coverage"][self.feature]["state"])
+        for args in (["plan", "old-stage", self.feature], ["plan", self.feature, "--autoplan"],
+                     ["plan", self.feature, "--exec", "--dry-run"], ["plan", self.feature, "--exec", "--exec"],
+                     ["plan", self.feature, self.feature], ["resolve", "resume", self.feature, "--dry-run"],
+                     ["resolve", "../outside"], ["resolve", self.feature, "--exec"]):
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.invoke(script, *args)
+        self.assertEqual(before, self.files())
+
+    def test_generated_stage_is_stable_bound_and_immutable(self):
+        from spec_execution import resolve_execution
+        p = self.project
+        self.prepare("beta")
+        self.prepare("alpha", ["beta"])
+        before = self.files()
+        preview = p.stage(["beta", "alpha"])
+        self.assertEqual(before, self.files())
+        first = p.stage(["alpha", "beta"], apply=True, expected=preview["stage_sha256"])
+        self.assertEqual(preview["stage"], first["stage"])
+        self.assertRegex(first["stage"], r"^prompts/specexec/alpha-[a-f0-9]{12}$")
+        stage = self.root / first["stage"]
+        prior = self.files()
+        self.assertEqual("reused", p.stage(["beta", "alpha"], apply=True)["state"])
+        self.assertEqual(first["stage"], resolve_execution(p, ["beta", "alpha"])["stage"])
+        self.assertEqual(prior, self.files())
+        with self.assertRaisesRegex(ValueError, "No prepared"):
+            resolve_execution(p, ["alpha"])
+        path = self.root / "prompts/flowspecs/alpha/plan-alpha.md"
+        path.write_text("Reviewed detail.\n" + path.read_text())
+        with self.assertRaisesRegex(ValueError, "Stale"):
+            resolve_execution(p, ["alpha", "beta"])
+        with self.assertRaisesRegex(ValueError, "inputs changed"):
+            p.stage(["alpha", "beta"], apply=True, expected=preview["stage_sha256"])
+        second = p.stage(["beta", "alpha"], apply=True)
+        self.assertNotEqual(first["stage"], second["stage"])
+        self.assertEqual(second["stage"], resolve_execution(p, ["alpha", "beta"])["stage"])
+        for name, data in prior.items():
+            if (self.root / name).is_relative_to(stage):
+                self.assertEqual(data, (self.root / name).read_bytes())
+        copy = next((self.root / second["stage"]).rglob("plan-alpha.md"))
+        copy.write_text("corrupt")
+        with self.assertRaisesRegex(ValueError, "modified"):
+            p.stage(["alpha", "beta"], apply=True)
+        self.assertEqual("corrupt", copy.read_text())
+
+    def test_resolution_requires_unique_current_stage_and_valid_scope(self):
+        from spec_execution import resolve_execution
+        p = self.project
+        self.prepare("alpha")
+        self.prepare("beta")
+        first = p.stage(["alpha", "beta"], apply=True)
+        second = p.stage(["alpha", "beta"], groups=[["beta"], ["alpha"]], apply=True)
+        self.assertNotEqual(first["stage"], second["stage"])
+        with self.assertRaisesRegex(ValueError, "Multiple current stages"):
+            resolve_execution(p, ["alpha", "beta"])
+        self.assertEqual("preview", resolve_execution(p, ["wave", "wave-001", first["stage"], "--dry-run"])["action"])
+        self.assertEqual({"chunk": "alpha"}, resolve_execution(p, ["chunk", "alpha", second["stage"]])["selection"])
+        for mode in ("wave", "chunk"):
+            with self.assertRaisesRegex(ValueError, "Unknown"):
+                resolve_execution(p, [mode, "bad", second["stage"]])
+
+    def test_exec_handoff_and_partial_resume_keep_exact_scope(self):
+        self.prepare(self.feature)
+        script = SHARED / "scripts/speckit.py"
+        preview = self.invoke(script, "stage", self.feature)
+        self.assertNotIn("handoff", preview)
+        digest = preview["stage_sha256"]
+        args = ("stage", self.feature, "--apply", digest)
+        published = self.invoke(script, *args)
+        self.assertNotIn("handoff", published)
+        stage = published["stage"]
+        reused = self.invoke(script, *args, "--exec")
+        self.assertEqual({"skill": "rexecspecs", "target": stage, "stage_sha256": digest}, reused["handoff"])
+        self.assertEqual("start", self.invoke(script, "resolve", stage)["action"])
+        self.assertFalse((self.root / stage / "runs").exists())
+        started = self.invoke(script, "begin", digest, "wave", "wave-001", stage)
+        record = self.root / started["run"] / "spec-run.yml"
+        data = yaml.safe_load(record.read_text())
+        record.write_text(yaml.safe_dump(dict(data, status="interrupted")))
+        resume = self.invoke(script, "resolve", "resume", self.feature)
+        self.assertEqual({"wave": "wave-001"}, resume["selection"])
+        record.write_text(yaml.safe_dump(dict(data, selection={})))
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.invoke(script, "resolve", "resume", self.feature)
+        record.write_text(yaml.safe_dump(dict(data, status="completed")))
+        self.assertEqual("review_overlap", self.invoke(script, "resolve", stage)["action"])
+        self.assertEqual("already_completed", self.invoke(script, "resolve", "wave", "wave-001", stage)["action"])
+
+    def test_bound_run_resolution_resume_and_repeat(self):
+        from spec_execution import begin, resolve_execution
+        p = self.project
+        self.prepare(self.feature)
+        result = p.stage([self.feature], apply=True)
+        target = [self.feature]
+        digest = result["stage_sha256"]
+        before = self.files()
+        self.assertTrue(resolve_execution(p, [*target, "--dry-run"])["dry_run"])
+        with self.assertRaises(ValueError):
+            begin(p, target, "0" * 64)
+        self.assertEqual(before, self.files())
+        started = begin(p, target, digest)
+        self.assertEqual("offer_resume", begin(p, target, digest)["action"])
+        self.assertEqual(started["run"], resolve_execution(p, ["resume", self.feature])["run"])
+        self.assertEqual("resume", resolve_execution(p, ["resume", started["run"]])["action"])
+        record = self.root / started["run"] / "spec-run.yml"
+        data = yaml.safe_load(record.read_text())
+        record.write_text(yaml.safe_dump(dict(data, stage_sha256="0" * 64)))
+        with self.assertRaisesRegex(ValueError, "inconsistent"):
+            resolve_execution(p, ["resume", self.feature])
+        record.write_text(yaml.safe_dump(dict(data, status="completed")))
+        self.assertEqual("already_completed", begin(p, target, digest)["action"])
+        with self.assertRaisesRegex(ValueError, "resumable"):
+            resolve_execution(p, ["resume", self.feature])
+        self.assertNotEqual(started["run"], begin(p, target, digest, repeat=True)["run"])
+        self.spec.write_text(self.spec.read_text() + "\n- FR-003: Drift.\n")
+        with self.assertRaisesRegex(ValueError, "stale"):
+            resolve_execution(p, ["resume", self.feature])
+
     def test_independent_wave_requires_evidence(self):
         p = self.project
         self.prepare("alpha")
@@ -314,6 +441,13 @@ class SpecKitTests(unittest.TestCase):
         wave = p.verify("parallel")["waves"][0]
         self.assertEqual(2, wave["wave_safe_max_concurrency"])
         self.assertEqual(1, wave["max_concurrency"])
+        proofs = "prompts/flowspecs/alpha/proofs"
+        shutil.copytree(self.root / base, self.root / proofs / "wave-001")
+        auto = p.stage(group, groups=[group], proofs_root=proofs, apply=True)
+        self.assertEqual(1, auto["waves"][0]["max_concurrency"])
+        self.assertEqual("reused", p.stage(group, groups=[group], proofs_root=proofs, apply=True)["state"])
+        self.put(f"{proofs}/wave-001/independence-assessment.yml", "invalid: true")
+        self.assertEqual("validated", p.verify(Path(auto["stage"]).name)["state"])
         self.put(f"{base}/independence-assessment.yml", "safe_max_concurrency: 2\n")
         with self.assertRaises(CheckFailure):
             p.verify("parallel")

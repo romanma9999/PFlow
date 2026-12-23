@@ -43,31 +43,67 @@ coverage is complete, structured evidence is valid, and blockers are empty.
 
 ## Spec Kit staging and resume
 
-Use `scripts/speckit.py stage STAGE FEATURE [FEATURE ...]`. Stage every
-chunk in the selected features. Include prerequisite features. With no
-explicit groups, the helper orders individual waves by dependencies.
-For independent work, pass a JSON list of ordered groups with --waves.
-For example, use `--waves '[["setup"],["alpha","beta"]]'` in a POSIX shell.
+Use the configured interpreter with `-B .agents/skills/_rflow_shared/scripts/speckit.py`
+from the repository root for these internal operations.
 
-A parallel wave requires prior reviewed batch-source-order.yml and
-independence-assessment.yml under prompts/specexec/STAGE/waves/wave-002
-for the example above. Use plans/01-alpha and plans/02-beta as its child
-folders. Cite existing repository files, including the original plans.
-Require the exact Batch Child Metadata section from
-`_rflow_shared/batch_child_metadata_contract.md` in each child. Check that
-the proof matches the actual work, acceptance criteria, checks and current
-repository. An invalid proof blocks staging. Use a new stage with sequential
-waves if necessary. An existing batch index is never staging input.
+### Stage
 
-The helper records source bindings and item-to-check coverage in each
-copies/<chunk>/plan-copy.yml. The ordered manifest hashes the copies and
-metadata, source order, assessment and referenced evidence. Every verification
-rebuilds from the original inputs, including the constitution when present.
-Keep the original stage_sha256 in the run manifest. Verify it with resume
-before continuing or publishing results. Missing or changed inputs block the
-run. Preserve evidence and stage afresh after review. Do not reuse a stage ID.
+Preview `stage FEATURE [FEATURE ...]` for all selected features including
+prerequisites. With no grouping, dependencies determine sequential waves.
+For parallel work supply reviewed groups, for example
+`--waves '[["setup"],["alpha","beta"]]' --proofs prompts/flowspecs/alpha/proofs`.
+Use configured roots. Each parallel group needs a reviewed
+`wave-002/batch-source-order.yml` and `wave-002/independence-assessment.yml`
+under that proof directory, using its actual wave number. Use
+`plans/01-alpha` and `plans/02-beta` for the child folders. Cite stable
+repository files, including the original plans. Reuse unchanged proofs.
+Require matching Batch Child Metadata, disjoint ownership, complete checks
+and independent acceptance. Invalid proof blocks staging. Resolve or
+explicitly revise the grouping. Never use a batch index as staging input.
+
+After review repeat the identical helper arguments with `--apply DIGEST`
+using the preview's stage_sha256. Only in execute mode also pass `--exec`
+on that apply call to return the executor handoff. Accept only prepared or reused. The
+generated folder uses a readable feature prefix and a short input digest.
+The full input identity and exact manifest digest bind plans, source hashes,
+wave order, evidence and planning policy. Dispatch capacity is checked live.
+Never overwrite history, repair staged files in place or select by timestamp.
+A dry run may report a proposed stage but must never apply or delegate.
+
+### Resolve and reserve
+
+Pass the original execution arguments to `resolve`. Feature selection requires
+one verified exact feature set. Otherwise report the blocker and candidate
+paths. For no valid stage return to `rplanspecs`. An explicit stage path must
+also verify. For wave or chunk selection require accepted evidence for every
+predecessor before dispatch. A selected chunk runs only its copied plan via
+`rexecplan`. Never expand its scope to siblings or claim integrated acceptance.
+A partial run cannot declare the full specification complete.
+
+For a new authorized execution, after capability checks, call
+`begin DIGEST <same execution arguments>` using the resolved stage_sha256.
+Require action started before dispatch. Bind to the returned run folder.
+An existing active run requires resume. A completion record prevents implicit
+repetition but does not prove acceptance. Verify its evidence before reporting
+success. Only an explicit request to repeat completed work (including a reviewed partial overlap) authorizes the
+internal `begin --repeat DIGEST <arguments>`. Stop on unresolved partial work.
+Each attempt gets a distinct `runs/<run-id>/spec-run.yml` within the stage.
+
+The SpecExec owner updates that manifest atomically at wave boundaries and
+before terminal reporting. Preserve run_id, stage_sha256, selection and scope_sha256.
+Record current_wave, evidence references, coverage, blockers and resume state.
+Use running or interrupted for resumable progress, failed or blocked for
+terminal failures and completed only after the selected scope passes.
+On `resume` require a unique resumable record or an explicit run path.
+Recover the original selection and validate evidence before continuing.
+Never redispatch a completed wave or create a second run on resume.
+
+Use `resume STAGE --expected-sha256 DIGEST` with the original directory
+basename and manifest digest before each wave and final publication. Verify
+the original inputs, copies, proof and source hashes. On drift stop, retain
+evidence and replan. Never substitute a new digest.
 
 Report actual coverage separately from planned coverage. For each item cite
-the candidate, criterion, check, evidence and judge decision. Only the execution
-owners may publish verdicts. Archive readiness is a report and never moves or
-edits Spec Kit artifacts.
+the candidate, criterion, check, evidence and judge decision. Only execution
+owners may publish verdicts. Archive readiness never moves or edits Spec Kit
+artifacts.
