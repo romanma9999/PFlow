@@ -117,9 +117,10 @@ def inspect(name, lines, refs, blockers):
         if name.endswith("/checklists/requirements.md") and re.fullmatch(
                 r"[-*+] \[[xX]\] No \[NEEDS CLARIFICATION\] markers remain", line):
             continue
-        if ("/checklists/" in name and re.match(r"[-*+] \[ \]", line)
-                or re.search(r"\[NEEDS CLARIFICATION\b|\[CONSTITUTION CONFLICT\b|"
-                             r"constitution check\W+(?:fail(?:ed)?|blocked)\b", line, re.I)):
+        if "/checklists/" in name and re.match(r"[-*+]\s+\[ \]", line):
+            blockers.append(f"{name}:{number} outstanding checklist item")
+        if re.search(r"\[NEEDS CLARIFICATION\b|\[CONSTITUTION CONFLICT\b|"
+                     r"constitution check\W+(?:fail(?:ed)?|blocked)\b", line, re.I):
             blockers.append(f"{name}:{number} unresolved clarification or constitution conflict")
 
 

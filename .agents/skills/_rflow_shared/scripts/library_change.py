@@ -130,7 +130,7 @@ def prepare(library, request, action, approval=None, *, pure=False, stage_name=N
     native = action == "native-review"
     fields = {"owner", "reason", "reviews"}
     if native:
-        fields.update(("amend", "companions"))
+        fields.update(("amend", "companions", "checklists", "checklist_skip", "checklist_review"))
     else:
         fields.add("constitution" if migration else "edits")
     if not migration and not pure:
@@ -143,10 +143,10 @@ def prepare(library, request, action, approval=None, *, pure=False, stage_name=N
         git(library.root, "ls-files", "--error-unmatch", ".rflow-retired.json")
     if native:
         from native_spec import collect, check_ids
-        info, outputs = collect(library, stage_name, head, request.get("companions", []))
+        info, outputs = collect(library, stage_name, head, request)
         if info.get("task_type") == "constitution":
             from native_spec import APPROVAL
-            if request.keys() & {"amend", "retire", "companions"}:
+            if request.keys() - {"owner", "reason", "reviews"}:
                 raise ValueError("Constitution review only accepts owner, reason and reviews")
             name = info["constitution"]
             record = {"path": name, "sha256": sha(outputs[name]), "owner": owner, "base": head}
@@ -182,6 +182,9 @@ def prepare(library, request, action, approval=None, *, pure=False, stage_name=N
     if native:
         from library_identity import verify_links
         check_ids(library.receipt, after, identities, request.get("amend", []))
+        review = info.get("checklist_review", {})
+        if "skip" in review and any(identities.values()):
+            raise ValueError("Changed requirement or test identities require domain checklist review")
         links = verify_links(library.root, after, docs)
     if decisions:
         retired = {**library.receipt["retired"], **decisions}
@@ -222,5 +225,7 @@ def prepare(library, request, action, approval=None, *, pure=False, stage_name=N
         if approval != digest or missing or result["blockers"] or not diff:
             raise ValueError("Stale or incomplete approval. Resolve blockers and review the exact preview")
         message = f"Library {action} approved by {owner}\n\n{reason}\n\n{digest}\n{json.dumps(reviews)}\n"
+        if native and "checklist_review" in info:
+            message += "Checklist review: " + json.dumps(info["checklist_review"], sort_keys=True) + "\n"
         result["candidate"] = materialize(library, head, outputs, message)
     return result

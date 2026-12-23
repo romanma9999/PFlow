@@ -196,6 +196,8 @@ Existing imports, approved-source execution and pure mode need no kit.
 | Project-wide principles at managed initialization | Upstream speckit-constitution and explicit project review |
 | Formal creation or amendment and native requirements quality checklist | Upstream speckit-specify in isolation |
 | Coverage review, accepted answers, incremental edits and checklist reassessment | Upstream speckit-clarify |
+| Domain-specific requirements questions | Upstream speckit-checklist, generated unchecked |
+| Confirmation that every question is satisfied | Designated reviewer, recorded against the exact preview |
 | Stable IDs and auditable planned or executable test links | Deterministic library checks plus owner review of meaning |
 | Exact approval, Git publication and reconciliation | RFlow orchestration |
 | Planning, implementation, verification and recovery | Existing RFlow roles |
@@ -212,13 +214,61 @@ using Test lines. Locators prove presence only. An unchanged source does
 not require another native authoring pass. Native analyze needs a plan and
 tasks, so it is outside specification-only publication.
 
+## Domain checklist review
+
+Use the same `rfinalize --spec` prompt. RFlow also applies this review when
+an authorized implementation needs new managed requirements. It selects
+domains from the project definition and feature risks after clarification.
+The same pinned installation supplies `speckit-checklist`. Restage any
+unpublished drafts made with the previous asset set. Before a plan exists,
+the [native handoff](../.agents/skills/_rflow_shared/native_specification.md)
+uses the pinned path and template helpers for the checklist setup step.
+
+For an alarm, `checklists/timing.md` might ask whether the five-second
+deadline starts at the first high sample or after filtering. A separate
+`checklists/sensor.md` might ask which measurement uncertainty applies.
+The built-in `checklists/requirements.md` remains separate.
+
+The assistant prepares a private native review request like this one.
+
+```yaml
+owner: Product lead
+reason: Define alarm behavior
+checklists: [timing, sensor]
+```
+
+1. Run `library.py native-review STAGE REQUEST.yml`. The initial diff shows
+   unchecked items. Outstanding items block approval (exit 1). Review the
+   questions, requirements and other blockers. Resolve gaps before proceeding.
+2. Only after the designated reviewer confirms **all** new items, add the
+   following decision to the request, substituting the real reviewer and
+   `native.stage.checklist_review.digest` from that preview.
+
+   ```yaml
+   checklist_review:
+     reviewer: Systems lead
+     digest: "<unchecked checklist review digest>"
+   ```
+
+3. Repeat the preview. The staged questions stay unchecked. The proposed
+   publication now shows checked items. Obtain explicit owner approval for
+   the complete diff and use the new top-level `digest` with `--approve`.
+   The candidate commit records the reviewer, checklist IDs and review
+   digest. Preserve the underlying authorization separately.
+
+For an editorial-only amendment use `checklist_skip: Correct spelling in the introduction`
+instead of both checklist fields. Changed identities or checklist files
+prevent this shortcut. Never use it for a change in meaning. Bounded repairs
+under approved requirements, pure Markdown and constitution updates keep
+their existing workflows.
+
 ## Worked managed lifecycle
 
 1. **Create.** Agree the threshold, units, timing origin, error paths and test
    conditions. Send `rcreate Specify the temperature alarm as feature 001-alarm`,
    clarify the limit and deadline, then `rfinalize --spec`. The agent runs
    `library.py native-stage 001-alarm --kit KIT_ROOT`, enters the returned
-   stage and executes both installed skills with the resolved definition.
+   stage and runs Specify, Clarify and the relevant domain checklists.
    The [handoff](../.agents/skills/_rflow_shared/native_specification.md)
    defines the required evidence. Example lines from a resulting spec:
 
@@ -240,13 +290,14 @@ tasks, so it is outside specification-only publication.
    owner: Product lead
    reason: Earlier warning for refrigerated cargo
    amend: [001-alarm/SC-001]
+   checklists: [timing]
    reviews:
      specs/002-gateway/spec.md: Queue budget reviewed. Rerun latency and reconnect cases.
      specs/003-mobile/spec.md: No protocol delta. Check oldest supported client at 3 s.
    ```
 
-   Give the changed limit and unchanged rules to the same two skills in a
-   fresh stage. The request holds decisions only. For creation omit amend.
+   Give the changed limit and unchanged rules to Specify and Clarify in a
+   fresh stage. Append timing questions and follow the reviewer step above. The request holds decisions only. For creation omit amend.
    At the project root preview with `native-review STAGE REQUEST.yml` using
    the returned repo-relative stage. Inspect the exact diff, missing reviews,
    checklist, links and IDs. For reviewed discovery or trace companions,

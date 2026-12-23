@@ -172,7 +172,10 @@ directories remain searchable, including documents outside the index.
 **RFlow + Spec Kit** uses the same prompts with a shared managed library.
 For managed authoring [install the pinned skills](docs/library.md#native-authoring-setup).
 RFlow prepares the draft. Native Spec Kit specifies and clarifies it in
-isolation. After approval RFlow owns planning, execution and verification.
+isolation. For new features and material amendments it generates focused
+[requirements checklists](docs/library.md#domain-checklist-review). A reviewer
+confirms the requirements before the owner approves publication. RFlow then
+owns planning, execution and verification.
 The [library guide](docs/library.md) covers stable requirement IDs, test
 links, multidisciplinary tables, controlled changes and one-time migration.
 For a full approved feature use `rplanspecs 001-login --exec`. To review the

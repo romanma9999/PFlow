@@ -344,6 +344,102 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
             with self.assertRaisesRegex(ValueError, "Missing approval"):
                 stage("alarm")
 
+    def test_custom_checklist_rows_require_unchecked_sequential_questions(self):
+        from native_spec import reviewed_copy
+        prior = b"- [x] CHK001 Is the unit defined?\r\n"
+        added = b"\n- [ ] CHK002 Is the threshold inclusive?\n"
+        ids, result = reviewed_copy("timing.md", prior, prior + added)
+        self.assertEqual(["CHK002"], ids)
+        self.assertEqual(prior + added.replace(b"[ ]", b"[x]"), result)
+        for data in (prior, added, prior + added.replace(b"[ ]", b"[x]"),
+                     prior + added.replace(b"002", b"003"), prior + added * 2,
+                     prior + b"\n- [ ] CHK002\n", prior + b"\n- [ ] Missing ID\n",
+                     prior + b"\n```\n" + added + b"```\n", prior + b"<!--" + added + b"-->"):
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                reviewed_copy("timing.md", prior, data)
+
+    def test_native_domain_review_is_bound_to_exact_staged_outputs(self):
+        from unittest.mock import patch
+        import native_spec
+        self.put(".gitignore", "/.runtime/\n")
+        self.put("rflow.yml", MANAGED)
+        self.put(native_spec.CONSTITUTION, "# Reviewed rules")
+        self.commit()
+        request = {"owner": "Product", "reason": "Alarm", "checklists": ["timing", "sensor"]}
+        spec = "specs/alarm/spec.md"
+        checks = "specs/alarm/checklists/"
+        text = ("- FR-001: Signal above 8 C\n- SC-001: Within 5 s\n"
+                "Test: V-01 | specs/alarm/spec.md::High sample | alarm/FR-001, alarm/SC-001\n"
+                "High sample: 9 C triggers an alarm\n")
+        asset = native_spec.CHECKLIST_SKILL
+        kit = self.root / ".runtime/kit"
+        self.put(".runtime/kit/" + asset, "fixture")
+        with patch.object(native_spec, "ASSETS", {asset: native_spec.sha(b"fixture")}):
+            def stage():
+                result = native_spec.stage(Library(self.root), "alarm", kit, native_spec.sha(b"# Reviewed rules"))
+                self.put(result["stage"] + "/.specify/feature.json", '{"feature_directory":"specs/alarm"}')
+                return result["stage"]
+
+            def review(digest=None, **options):
+                return prepare(Library(self.root), {**request, **options}, "native-review", digest, stage_name=folder)
+
+            folder = stage()
+            self.assertEqual("fixture", (self.root / folder / asset).read_text())
+            source = self.put(folder + "/" + spec, text)
+            self.put(folder + "/" + checks + "requirements.md", "- [x] Reviewed")
+            question = "- [ ] CHK001 Is the unit defined?\n"
+            timing = self.put(folder + "/" + checks + "timing.md", question)
+            sensor = self.put(folder + "/" + checks + "sensor.md", "- [ ] CHK001 Is accuracy specified?\n")
+            for domains in ([], ["sensor"], ["sensor", "sensor"], ["../x"], ["requirements"], ["missing"]):
+                with self.subTest(domains=domains), self.assertRaises(ValueError):
+                    review(checklists=domains)
+            with self.assertRaisesRegex(ValueError, "companions"):
+                review(companions=[checks + "sensor.md"])
+            with self.assertRaisesRegex(ValueError, "skip"):
+                review(checklist_skip="minor")
+            pending = review()
+            self.assertEqual(2, sum("outstanding checklist item" in msg for msg in pending["blockers"]))
+            with self.assertRaisesRegex(ValueError, "incomplete approval"):
+                review(pending["digest"])
+            decision = {"reviewer": "Systems QA", "digest": pending["native"]["stage"]["checklist_review"]["digest"]}
+            request["checklist_review"] = decision
+            preview = review()
+            self.assertFalse(preview["blockers"])
+            self.assertIn("+- [x] CHK001", preview["diff"])
+            self.assertEqual(question, timing.read_text())
+            with self.assertRaisesRegex(ValueError, "Stale"):
+                review(pending["digest"])
+            for target in (source, sensor):
+                saved = target.read_text()
+                target.write_text(saved + "\nChanged")
+                with self.assertRaisesRegex(ValueError, "Stale"):
+                    review(preview["digest"])
+                target.write_text(saved)
+            result = review(preview["digest"])
+            self.assertFalse((self.root / spec).exists())
+            self.assertIn("Systems QA", self.git("log", "-1", "--format=%B", result["candidate"]))
+            self.git("merge", "--ff-only", result["candidate"])
+            self.assertFalse(Project(self.root).snapshot("alarm")["blockers"])
+            self.assertEqual(question.replace("[ ]", "[x]"), (self.root / checks / "timing.md").read_text())
+            folder = stage()
+            self.put(folder + "/" + spec, text + "\nEditorial clarification.\n")
+            request = {"owner": "Product", "reason": "Wording"}
+            with self.assertRaisesRegex(ValueError, "domains"):
+                review()
+            self.assertFalse(review(checklist_skip="No change to behavior or evidence")["blockers"])
+            self.put(folder + "/" + spec, text.replace("5 s", "4 s"))
+            with self.assertRaisesRegex(ValueError, "identities"):
+                review(checklist_skip="Minor", amend=["alarm/SC-001"])
+            self.put(folder + "/" + spec, text + "\nEditorial clarification.\n")
+            self.put(folder + "/" + checks + "timing.md", question.replace("[ ]", "[x]") +
+                     "- [ ] CHK002 Is the clock source defined?\n")
+            with self.assertRaisesRegex(ValueError, "skip"):
+                review(checklist_skip="No change")
+            self.assertTrue(review(checklists=["timing"])["blockers"])
+            self.put(folder + "/" + asset, "drift")
+            with self.assertRaisesRegex(ValueError, "pinned"):
+                review(checklists=["timing"])
+
     def test_native_review_preserves_bytes_and_rejects_drift(self):
         # Mechanical transport fixture. Actual upstream skills run separately.
         from unittest.mock import patch
@@ -377,12 +473,22 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
             rules.write_text("# Reviewed rules")
             target = self.put(folder + "/" + name, source)
             self.put(folder + "/ignored.py", "ignored")
+            req["checklist_skip"] = "New feature"
+            with self.assertRaisesRegex(ValueError, "skip"):
+                review()
+            del req["checklist_skip"]
+            self.put(folder + "/specs/alarm/checklists/timing.md", "- [ ] CHK001 Is timing defined?")
+            req["checklists"] = ["timing"]
+            pending = review()["native"]["stage"]["checklist_review"]
+            req["checklist_review"] = {"reviewer": "Systems", "digest": pending["digest"]}
             preview = review()
             self.assertFalse(preview["blockers"])
             self.assertFalse((self.root / name).exists())
             self.assertFalse(self.git("status", "--porcelain"))
             target.write_text(source.replace("Planned case:", "Lost:"))
+            decision = req.pop("checklist_review")
             self.assertIn("missing test selector", str(review()["blockers"]))
+            req["checklist_review"] = decision
             with self.assertRaisesRegex(ValueError, "Stale"):
                 review(preview["digest"])
             target.write_text(source)
@@ -398,8 +504,12 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
             with self.assertRaisesRegex(ValueError, "Stale native"):
                 review(preview["digest"])
             folder = start()
+            del req["checklist_review"]
             target = self.root / folder / name
             self.assertEqual(source, target.read_text())
+            timing = "specs/alarm/checklists/timing.md"
+            self.put(folder + "/" + timing, (self.root / timing).read_text() +
+                     "\n- [ ] CHK002 Is the revised delay quantified?")
             target.write_text(source.replace("5 s", "3 s"))
             with self.assertRaisesRegex(ValueError, "exact amended IDs"):
                 review()

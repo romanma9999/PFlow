@@ -72,7 +72,7 @@ the constitution workflow above. A stale tracked receipt requires review.
 Use the returned stage as working root only for native skills. Pass
 SPECIFY_INIT_DIR as its absolute path and SPECIFY_FEATURE_DIRECTORY as the
 returned relative feature_directory. Do not inherit a different feature.
-Load and execute these two files in order, using the host's skill mechanism
+Start with these two files in order, using the host's skill mechanism
 or following the complete installed instructions directly in this session.
 Do not resolve a same-named global copy.
 
@@ -91,13 +91,79 @@ Do not resolve a same-named global copy.
    If a consequential question is genuinely open, pause and return just
    that decision with options to the owner. Resume the native step with
    the answer, keeping the live source unchanged. Never invent consent.
-3. Record skill paths and versions, inputs and answer sources, actual helper
+3. Follow **Domain checklists after clarification** below.
+4. Record skill paths and versions, inputs and answer sources, actual helper
    commands and results, questions answered or outstanding, quality findings,
    files and hashes. A pinned asset or a passing parser alone is no evidence
    of native execution. Never use only a template, an RFlow requirements
    writer, or hand-authored replacement prose outside the native steps.
    Native analyze requires plan and tasks. Do not create them to satisfy it.
    Do not follow suggested native plan, tasks, implement or converge handoffs.
+
+## Domain checklists after clarification
+
+For new managed features and material amendments select the smallest set of
+domains that covers the changed obligations. Use the reviewed constitution,
+project disciplines, environments, evidence gates, intended users, feature
+scope and risk. Explain the selection briefly. For example, a sensor alarm
+may need timing and sensor accuracy, while a login change may need recovery
+and accessibility. Reuse settled decisions. Only an editorial amendment with
+unchanged obligations, test links and checklist files may use a nonempty
+`checklist_skip` rationale instead. Existing approved features, bounded fixes,
+pure mode and constitution review do not run this step.
+
+For each selected domain, follow the SKILL.md in the staged
+speckit-checklist folder (`$speckit-checklist`) in the same
+isolated feature context. Supply the domain, audience, depth, affected IDs
+and known answers. Keep the upstream ownership, questions, template,
+generation and reporting rules. Use the following setup for v1.5.1.
+
+- When the source includes a plan, run the skill's normal prerequisite.
+  Stop on failure. Treat existing plan and task documents as context only.
+- Before planning, the upstream prerequisite requires a plan even with
+  `--require-spec`. Replace only its setup step with these pinned helpers
+  from the stage root, using the same feature environment as clarification.
+
+  ```sh
+  python -B .specify/scripts/python/check_prerequisites.py --json --paths-only
+  python -B .specify/scripts/python/resolve_template.py checklist-template --json
+  ```
+
+  Require the exact staged FEATURE_DIR and nonempty FEATURE_SPEC. Use
+  TEMPLATE_CONTENT and only the documents actually present there. Record
+  the adapted setup. Never create a placeholder plan or launch planning.
+  If the host cannot apply this adaptation, stop and report the blocker.
+
+Write only `checklists/<domain>.md` below the selected feature. Use lowercase
+slugs such as `timing`. Preserve existing bytes and append unchecked questions
+numbered from `- [ ] CHK001` or the next number in that file. Cite requirements
+or flag gaps. Keep `requirements.md` under Specify and Clarify ownership.
+Never pre-check generated questions. Review quality of the requirements
+themselves. No checkbox demonstrates implementation success.
+
+## Reviewer decision before publication
+
+After finalizing stable IDs, links and companions, include `checklists` as a
+list of domain slugs in the native review request. Omit `checklist_review`
+initially. Use `native-review STAGE REQUEST.yml`. Exit 1 with outstanding
+items is the expected pending preview. Inspect all other blockers too.
+Show the reviewer the actual questions grouped by file and ID, linked
+requirements, gaps, diff and `native.stage.checklist_review.digest`.
+
+Wait for a designated reviewer to confirm every new item against that
+exact preview. Assist evaluation only on their explicit request. Partial
+review, rejection or uncertainty leaves the stage pending. Return open
+decisions to the owner, revise through the owning native skills and repeat
+review on changed bytes. Never infer sign-off from generation, a prior
+review, or the request to implement.
+
+Only after explicit complete sign-off add `checklist_review` with `reviewer`
+and the exact nested `digest` to the request. Leave staged files unchecked.
+The helper projects the reviewed markers into the proposed diff. Recheck
+the diff and obtain separate publication approval using the new top-level
+digest. A changed base, spec, companion or checklist requires fresh review.
+The reviewer record binds a decision to content. The host must establish
+authority and retain the actual decision.
 
 ## Return to RFlow
 
@@ -112,7 +178,8 @@ relevant documents on demand; this does not guarantee semantic coverage.
 
 At the original repository root run `native-review STAGE REQUEST.yml`.
 Supply owner and reason, plus only applicable amend (exact changed IDs),
-retire, reviews and companions (paths). Never include replacement text.
+retire, reviews, companions (paths) and the checklist fields above. Never
+include replacement text.
 Inspect the complete diff against the input and reject incidental rewrites,
 unresolved markers, checklist failures, missing links or omitted requirements.
 Present the base, digest, diff, impact, unchanged boundaries, validation and

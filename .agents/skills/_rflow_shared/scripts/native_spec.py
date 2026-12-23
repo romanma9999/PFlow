@@ -6,7 +6,7 @@ import tempfile
 
 from library_change import baseline, git
 from library_identity import next_id
-from library_text import sha
+from library_text import fingerprint, markdown, sha
 from rflow_config import contained
 
 
@@ -15,7 +15,9 @@ CONSTITUTION = ".specify/memory/constitution.md"
 APPROVAL = ".rflow-constitution.json"
 GUIDANCE = ("Use rinitproject to create or explicitly amend the project definition, "
             "then rclarify and rfinalize --spec for review")
+CHECKLIST_SKILL = ".agents/skills/speckit-checklist/SKILL.md"
 ASSETS = {
+    CHECKLIST_SKILL: "ebf0e17b4092c3a8f967ab1492974506cd1c8e862179a8fb20fde31be679bab0",
     ".agents/skills/speckit-constitution/SKILL.md": "fda9039b316273443552b2970771a8c63dc4c741c7db44cdc074393da05f67ba",
     ".specify/templates/constitution-template.md": "ce7549540fa45543cca797a150201d868e64495fdff39dc38246fb17bd4024b3",
     ".agents/skills/speckit-specify/SKILL.md": "a4e6d6369540cbb7ffe37b3205b04c919b7067178adc401f957e6b8267545684",
@@ -29,9 +31,9 @@ ASSETS = {
 }
 
 
-def assets(root):
+def assets(root, expected):
     result = {}
-    for name, digest in ASSETS.items():
+    for name, digest in expected.items():
         source = contained(root, name)
         if not source.is_file() or sha(data := source.read_bytes()) != digest:
             raise ValueError(f"Expected pinned Spec Kit v1.5.1 Codex/Python asset: {name}")
@@ -77,7 +79,8 @@ def constitution_binding(library, head):
     source = constitution_source(library)
     return {"task_type": "constitution", "base": head, "revision": library.receipt["revision"],
             "constitution": library.policy["settings"]["constitution"],
-            "previous_sha256": sha(source) if source else None, "assets": ASSETS}
+            "previous_sha256": sha(source) if source else None,
+            "assets": {k: v for k, v in ASSETS.items() if k != CHECKLIST_SKILL}}
 
 
 def stage(library, feature, kit, legacy_digest=None):
@@ -94,7 +97,7 @@ def stage(library, feature, kit, legacy_digest=None):
         for name in ("extensions.yml", "presets", "templates/overrides", "extensions"):
             if contained(source, ".specify/" + name).exists():
                 raise ValueError(f"Review custom Spec Kit layer before staging: {name}")
-    inputs = {**library.docs, **assets(kit)}
+    inputs = {**library.docs, **assets(kit, info["assets"])}
     constitution = library.policy["settings"]["constitution"]
     if feature is None:
         if constitution in library.docs:
@@ -112,8 +115,9 @@ def stage(library, feature, kit, legacy_digest=None):
     return {**info, "stage": path.relative_to(root).as_posix(), "state": "awaiting native skills"}
 
 
-def collect(library, stage_name, head, companions):
+def collect(library, stage_name, head, request):
     """Read only reviewed Markdown. Never publish a whole scratch directory."""
+    companions = request.get("companions", [])
     path = contained(library.root, stage_name)
     if path.parent != library.root / library.config["paths"]["runtime"] / "tmp" or not path.name.startswith("native-"):
         raise ValueError("Expected the repository-relative native stage path")
@@ -123,7 +127,7 @@ def collect(library, stage_name, head, companions):
     if info.get("task_type") == "constitution":
         if info != constitution_binding(library, head):
             raise ValueError("Stale native stage. Reconcile at the current base")
-        assets(path)
+        assets(path, info["assets"])
         if companions:
             raise ValueError("Constitution review cannot publish feature companions")
         data = validate_constitution(contained(path, CONSTITUTION).read_bytes())
@@ -138,7 +142,7 @@ def collect(library, stage_name, head, companions):
         expected["legacy_approval"] = legacy_digest
     if info != expected:
         raise ValueError("Stale native stage. Reconcile at the current base")
-    assets(path)
+    assets(path, info["assets"])
     if contained(path, CONSTITUTION).read_bytes() != reviewed_source(library, legacy_digest):
         raise ValueError("Staged constitution differs from the reviewed source")
     folder = info["feature_directory"]
@@ -147,6 +151,8 @@ def collect(library, stage_name, head, companions):
         raise ValueError("Native feature selection differs from the staged feature")
     if not isinstance(companions, list) or not all(isinstance(name, str) for name in companions):
         raise ValueError("Expected a list of companion Markdown paths")
+    if any("checklists" in name.lower().split("/") for name in companions):
+        raise ValueError("Use checklists rather than companions for checklist review")
     spec = folder + "/spec.md"
     checklist = folder + "/checklists/requirements.md"
     outputs = {}
@@ -166,7 +172,85 @@ def collect(library, stage_name, head, companions):
             outputs[name] = data
     if spec not in outputs:
         raise ValueError("No native specification change to publish")
-    return info, outputs
+    review = review_checklists(library, path, info, outputs, request)
+    return {**info, "checklist_review": review}, outputs
+
+
+def reviewed_copy(name, original, data):
+    """Validate native append-only CHK rows and prepare a reviewer-approved copy."""
+    if not data.startswith(original) or (original and not original.endswith(b"\n")
+                                         and not data[len(original):].startswith((b"\n", b"\r\n"))):
+        raise ValueError(f"{name}: preserve existing checklist bytes and append new items")
+    lines = data.splitlines(keepends=True)
+    previous = len(original.splitlines())
+    added = []
+    expected = 1
+    for number, line in markdown(data.decode("utf-8-sig")):
+        if not re.match(r"[-*+]\s+\[.\]", line):
+            continue
+        item = re.fullmatch(r"[-*+] \[([ xX])\] (CHK[0-9]+) \S.*", line)
+        if not item or item[2] != f"CHK{expected:03d}":
+            raise ValueError(f"{name}:{number} expected CHK{expected:03d} and a review question")
+        expected += 1
+        if number <= previous:
+            if item[1] == " ":
+                raise ValueError(f"{name}:{number} unresolved prior checklist item")
+            continue
+        if item[1] != " ":
+            raise ValueError(f"{name}:{number} generated items must be unchecked")
+        added.append(item[2])
+        lines[number - 1] = lines[number - 1].replace(b"[ ]", b"[x]", 1)
+    if not added:
+        raise ValueError(f"{name}: expected new unchecked CHK items")
+    return added, b"".join(lines)
+
+
+def review_checklists(library, stage, info, outputs, request):
+    """Bind reviewer sign-off to this feature and all staged publication inputs."""
+    from library import inventory
+
+    folder = info["feature_directory"]
+    prefix = folder + "/checklists/"
+    staged = inventory(stage, prefix.rstrip("/"))
+    staged.pop(prefix + "requirements.md", None)
+    prior = {name: data for name, data in library.docs.items()
+             if name.startswith(prefix) and name != prefix + "requirements.md"}
+    if prior.keys() - staged.keys():
+        raise ValueError("Preserve existing domain checklists")
+    changed = {name: data for name, data in staged.items() if data != prior.get(name)}
+    if "checklist_skip" in request:
+        reason = request["checklist_skip"]
+        if (folder + "/spec.md" not in library.docs or changed
+                or request.keys() & {"checklists", "checklist_review"}
+                or not isinstance(reason, str) or not reason.strip()):
+            raise ValueError("A checklist skip requires an amendment, unchanged checklists and a reason")
+        return {"skip": reason}
+
+    domains = request.get("checklists")
+    if (not isinstance(domains, list) or not domains or
+            not all(isinstance(d, str) and re.fullmatch(r"[a-z0-9][a-z0-9_-]*", d)
+                    and d != "requirements" for d in domains) or len(domains) != len(set(domains))):
+        raise ValueError("List distinct custom domains in checklists, e.g. [timing, reliability]")
+    if set(changed) != {prefix + d + ".md" for d in domains}:
+        raise ValueError(f"Expected exactly the selected changed checklists. Found {sorted(changed)}")
+
+    items, checked = {}, {}
+    for name, data in changed.items():
+        items[name], checked[name] = reviewed_copy(name, prior.get(name, b""), data)
+    digest = fingerprint([info, {k: sha(v) for k, v in {**outputs, **changed}.items()}])
+    review = {"items": items, "digest": digest}
+    if "checklist_review" in request:
+        decision = request["checklist_review"]
+        if (not isinstance(decision, dict) or set(decision) != {"reviewer", "digest"}
+                or not isinstance(decision["reviewer"], str) or not decision["reviewer"].strip()
+                or decision["digest"] != digest):
+            raise ValueError("Stale or incomplete checklist review. Review the current unchecked preview")
+        review["reviewer"] = decision["reviewer"]
+        outputs.update(checked)
+    else:
+        # Keep outstanding items visible to the normal provider publication gate.
+        outputs.update(changed)
+    return review
 
 
 def check_ids(before, after, identities, amendments):

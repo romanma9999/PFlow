@@ -43,7 +43,9 @@ Existing named stages remain available by their exact paths after validation.
    any changes to host settings, skills, profiles and instructions before
    keeping them. Skip installation when consuming an existing feature.
 2. Establish the constitution from actual project rules. Use the pinned
-   specify and clarify skills for new work. For an existing feature review a targeted amendment.
+   Specify and Clarify skills, then generate and review
+   [domain checklists](library.md#domain-checklist-review) for new work or
+   material amendments. Existing approved features need no repeat authoring.
    Preserve decisions from RFlow. Add design and analysis where useful.
 3. Declare `library: {mode: managed, provider: speckit}` in shared
    `rflow.yml`. Detection does not enable this integration. For custom roots merge
