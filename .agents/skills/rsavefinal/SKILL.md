@@ -16,11 +16,11 @@ Use this skill when:
 - the user invokes `rsavefinal` under `_rflow_shared/prompt_definition_core.md` Command Token Invocation
 - the user asks to save the finalized prompt to a file
 - the user wants to export the last finalized prompt
-- `rfinalize --save`, `--plan`, or `--exec` delegates the save step here after successful finalization
+- `rfinalize --save`, `--plan`, or `--direct` delegates the save step here after successful finalization
 
 ## Precondition
 
-A finalized prompt from `rfinalize` must exist in the current conversation context (including one produced by `rfinalize --save`, `--plan`, or `--exec` moments earlier in the same chat). If none exists, refuse and recommend running `rfinalize` first. Do not proceed without a finalized prompt.
+A finalized prompt from `rfinalize` must exist in the current conversation context. If none exists, refuse and recommend running `rfinalize` first. Do not proceed without a finalized prompt.
 
 ## Behavior
 

@@ -33,7 +33,7 @@ independent of rinitrepo model selection.
 
 For a **small fix** in either mode, use e.g.
 `rcreate Fix the false alarm at exactly 8 °C under the current rule` then
-`rfinalize --exec` if direct execution is appropriate. Reproduce the fault,
+`rfinalize --direct` if direct execution is appropriate. Reproduce the fault,
 repair the comparison and run a boundary regression. Keep requirements
 unchanged. No new feature, migration, analysis ceremony or staging needed.
 Direct work retains the existing limits on acceptance.
@@ -90,8 +90,7 @@ specification can include planned cases for 7.9, 8.0 and 8.1 °C, calibration
 and the timing boundary. Stop for approval. A rejection or cancellation leaves
 sources and indexes unchanged. If the base or request changes, review the new
 preview. Approval covers the exact delta and agreed destination only.
-`--spec` is exclusive, including with `--save`, `--plan`, `--exec` and planning
-options. Plain finalization remains prompt-only.
+Use `--spec` alone. Every `rfinalize` mode is exclusive. Plain finalization remains prompt-only.
 
 - **Pure** uses the host's ordinary Markdown edits after review. No ID scheme
   or provider is required. Optionally, on a clean Git base with Markdown edits
@@ -115,7 +114,7 @@ Try these follow-ups on their own resolved tasks in either mode.
 | --- | --- | --- |
 | Tighten delivery from 5 s to 3 s | `rfinalize --spec` | Review sensor, gateway, display and latency cases. Keep the trip limit and calibration exception. |
 | Assess a lower sampling rate with no latency evidence | `rfinalize --spec` | Hold pending timing evidence. No source edit unless recording a separately approved decision. |
-| Fix the alarm at exactly 8 °C during monitoring | `rfinalize --exec` | Reproduce an inclusive comparison, repair it, check both sides and calibration, verify governing bytes unchanged. |
+| Fix the alarm at exactly 8 °C during monitoring | `rfinalize --direct` | Reproduce an inclusive comparison, repair it, check both sides and calibration, verify governing bytes unchanged. |
 | “Fix” the alarm so that 8 °C also trips | `rclarify` | Resolve the changed threshold semantics with the owner before specification review. |
 
 The repair uses the normal verified prompt save and direct execution. It adds

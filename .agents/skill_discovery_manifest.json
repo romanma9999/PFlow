@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-23T14:20:19+00:00",
+  "generated_at_utc": "2026-12-23T18:57:23+00:00",
   "skill_count": 19,
   "skills": [
     {
@@ -83,12 +83,12 @@
       "size_bytes": 3620
     },
     {
-      "argument_hint": "[optional finalization request and/or --plan / --save / --exec / --spec]",
-      "description": "Finalize a task for rplan or rexec with optional --save, --plan or --exec. Use --spec alone for a reviewed specification change without implementation.",
+      "argument_hint": "[--save | --direct | --plan | --plan-exec | --spec] [finalization instructions]",
+      "description": "Finalize a task. Optionally save it, execute directly, plan only, plan and execute via rplan, or review a specification change.",
       "name": "rfinalize",
       "path": ".agents/skills/rfinalize/SKILL.md",
-      "sha256": "8542baf301cfbb02ab7433f5250d684668be3743ce3c14a690bf80cb9aa04b37",
-      "size_bytes": 6895
+      "sha256": "b5f1840e0a606605e5cd278f75d5727918a2f2292cf76bdd8ef5817b73545560",
+      "size_bytes": 7105
     },
     {
       "argument_hint": "[show | doctor | configuration request]",
@@ -127,8 +127,8 @@
       "description": "Save the finalized prompt from rfinalize as a standalone file in prompts/. No metadata or headers.",
       "name": "rsavefinal",
       "path": ".agents/skills/rsavefinal/SKILL.md",
-      "sha256": "4da48f1a235ace8d821546ab010c7dabf7e6fdeacd2e0c4ad0df510c6ce4d152",
-      "size_bytes": 2700
+      "sha256": "6c3aaeec07e64a90fb38f400fab06fc0646e0a6f4f3e5001214df89a24d1d54b",
+      "size_bytes": 2599
     },
     {
       "argument_hint": "<explicit target/scope> [simplification notes]",

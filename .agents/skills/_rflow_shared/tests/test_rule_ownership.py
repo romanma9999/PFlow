@@ -114,7 +114,8 @@ class RuleOwnershipTests(unittest.TestCase):
         joined = skill + "\n" + details
         self.assertEqual(1, joined.count("review the implementation, fix"))
         self.assertNotIn("| `--save` |", skill)
-        self.assertNotIn("rplan --exec", joined)
+        self.assertNotIn("rplan --exec", skill)
+        self.assertEqual(1, details.count("invoke `rplan --exec` exactly once"))
         self.assertEqual(1, joined.count("Invoke plain `rexec <saved-prompt-path>`"))
 
 

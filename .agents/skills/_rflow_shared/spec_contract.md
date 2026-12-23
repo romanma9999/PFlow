@@ -56,7 +56,7 @@ is unclear, stop before editing and return to clarification or specification
 review. A bug label cannot override authority.
 
 For a bounded, authorized repair use the existing direct path
-`rcreate` → `rfinalize --exec` when eligible. No new feature, specification
+`rcreate` → `rfinalize --direct` when eligible. No new feature, specification
 mutation, migration, import, staging or extra approval. Keep normal save,
 safety, verification and review gates. During execution recheck the cited
 rule, reproduce the failure where feasible, make the smallest correction,

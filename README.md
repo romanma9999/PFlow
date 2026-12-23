@@ -84,11 +84,15 @@ once, in place of plain `rfinalize`.
 | `rfinalize --spec` | Review an exact specification change, publish only after approval and stop |
 | `rfinalize --save` | `TDF → rsavefinal` |
 | `rfinalize --plan` | `TDF → rsavefinal → rplan` |
-| `rfinalize --exec` | `TDF → rsavefinal → rexec <saved-prompt.md>` |
+| `rfinalize --direct` | `TDF → rsavefinal → rexec <saved-prompt.md>` |
+| `rfinalize --plan-exec` | `TDF → rplan --exec` |
 
-**`rfinalize --exec` always takes the direct path.** For automatic routing,
-finish TDF with `rfinalize`, then send `rplan --exec` as in
-[NDF](#nominal-development-flow-ndf).
+Use at most one flag. `rfinalize --direct` replaces the old `rfinalize --exec`.
+For automatic routing and execution, use `rfinalize --plan-exec` alone.
+This is shorthand for [NDF](#nominal-development-flow-ndf). It can choose
+direct execution, a cohesive plan or an independent batch. For planning
+options such as `--plan-group` or `--plan-prefix`, finish with plain
+`rfinalize` and supply them to `rplan` separately.
 
 ### Which prompt should I send?
 
@@ -97,16 +101,16 @@ finish TDF with `rfinalize`, then send `rplan --exec` as in
 | Finish a task definition | `rfinalize` | Ready-to-use prompt |
 | Keep the prompt | `rfinalize --save` | Verified saved file |
 | Change a rule or record a design decision | `rfinalize --spec` | Review, then authorized specification publication and checks |
-| Fix a bounded defect under the existing rule | `rfinalize --exec` | Direct development evidence |
+| Fix a bounded defect under the existing rule | `rfinalize --direct` | Direct development evidence |
 | Prepare implementation of approved behavior | `rplan` after plain finalization | Recommended handoff, plan or batch |
-| Choose a route and implement | `rplan --exec` after plain finalization | Execution on the selected route |
+| Choose a route and implement | `rfinalize --plan-exec` | Execution on the selected route |
 
 For example, send `rcreate Change the alarm limit from above 8 °C to above 7 °C`,
 then `rfinalize --spec`. Review the exact diff before approving. Use this flag
 alone. Implementation needs a separate finalized task. If the approved rule
 already says **above 8 °C** and the alarm trips at exactly 8, send
 `rcreate Fix the false alarm at 8 °C under the existing rule`, then
-`rfinalize --exec`. The [worked examples](docs/library.md#specification-only-review)
+`rfinalize --direct`. The [worked examples](docs/library.md#specification-only-review)
 show both paths, including exceptions missing from an index.
 
 ## Choose how specifications are managed

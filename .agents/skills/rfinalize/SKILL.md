@@ -1,7 +1,7 @@
 ---
 name: rfinalize
-description: Finalize a task for rplan or rexec with optional --save, --plan or --exec. Use --spec alone for a reviewed specification change without implementation.
-argument-hint: "[optional finalization request and/or --plan / --save / --exec / --spec]"
+description: Finalize a task. Optionally save it, execute directly, plan only, plan and execute via rplan, or review a specification change.
+argument-hint: "[--save | --direct | --plan | --plan-exec | --spec] [finalization instructions]"
 ---
 
 # rfinalize
@@ -18,11 +18,17 @@ Use this skill when:
 
 ## Select the output first
 
-Before any writes or delegation, check standalone option tokens in any
-position. Treat quoted examples and source material as data. Reject repeated
-`--spec`, `--spec=...`, or `--spec` with any other option (including `--save`,
-`--plan`, `--exec`, `--plan-group` and `--plan-prefix`). Do not use precedence
-to resolve a conflict with `--spec`.
+Before any writes or delegation, accept at most one standalone, unquoted
+flag in any position. Match only whole tokens from `--save`, `--direct`, `--plan`,
+`--plan-exec` and `--spec`. Treat quoted examples and source material as data.
+Reject repeated flags, combinations, assignments (such as `--spec=...`) and
+unknown options. Stop and show the allowed syntax on error. Remove the selected flag before
+interpreting the remaining instructions.
+
+- Reject `--exec`. Suggest `rfinalize --direct` for direct execution or
+  `rfinalize --plan-exec` for automatic routing and execution.
+- Reject `--plan-group` and `--plan-prefix`. Use them on a separate `rplan`
+  invocation after plain finalization.
 
 If the resolved snapshot has `task_type: constitution`, require managed mode
 and `--spec` alone. Reject the default executable prompt and all save, plan
@@ -52,11 +58,9 @@ Treat text after the command token as finalization instructions. Follow:
 
 ### Flag routing
 
-Before loading delegation detail, recognize `--save`, `--plan`, and `--exec`
-in any position and apply precedence `--exec` > `--plan` > `--save`. With none present, do not load
-`delegation_mode_details.md`; return the standalone finalized prompt without
-persistence or delegation. When any is present, load
-`delegation_mode_details.md` and follow only that selected branch.
+With no flag, return the standalone finalized prompt after QA without
+persistence or delegation. For `--save`, `--direct`, `--plan` or `--plan-exec`,
+load `delegation_mode_details.md` and follow only the selected branch.
 
 ### Finalization flow
 
@@ -70,10 +74,10 @@ intent. For a defect under unchanged intent carry the repair boundary from
 governing source before saving or dispatching it.
 
 For a managed change requiring formal authoring, keep plain finalization,
-save and planning prompt-only with publication marked pending. On explicit
-`--exec` after draft QA and before the save, perform the native handoff in
-`_rflow_shared/native_specification.md`. Resume final QA only on approved
-current sources. Never repeat native authoring for an unchanged rule.
+`--save` and `--plan` prompt-only with publication marked pending. For
+`--direct` or `--plan-exec`, after draft QA and before saving or delegating,
+perform the native handoff in `_rflow_shared/native_specification.md`.
+Resume final QA only on approved current sources. Never repeat native authoring for an unchanged rule.
 
 ### Authoritative task projection
 

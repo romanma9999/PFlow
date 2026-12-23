@@ -6,33 +6,28 @@ load_tier: workflow_on_demand
 
 # rfinalize Delegation Modes
 
-Load this file only after `rfinalize` recognizes `--save`, `--plan`, or
-`--exec`.
+If final QA produces no prompt, stop before saving, planning, or execution.
+Use only the new `### Prompt` projection. Never reconstruct the task from
+earlier conversation or substitute a summary.
 
-Flag precedence is `--exec` > `--plan` > `--save`; `--save --plan` is
-`--plan`, while `--exec --save` and `--exec --plan` are `--exec`. Remove
-recognized flags before interpreting remaining text. If final QA produces no
-prompt, stop before saving, planning, or execution.
-
-| Mode     | Route after successful finalization                            | Main user-facing result                                      |
-| -------- | -------------------------------------------------------------- | ------------------------------------------------------------ |
-| `--save` | Delegate the raw prompt to `rsavefinal`, then stop             | Save result                                                  |
-| `--plan` | Delegate to `rsavefinal`, then `rplan`                         | Saved path plus plan output; do not re-dump                  |
-| `--exec` | Delegate to `rsavefinal`, verify the save, then invoke `rexec` | Saved path plus normal direct `rexec` development evidence   |
-
-For `--plan`, load `_rflow_shared/plan_path_contract.md`, consume and forward
-only `--plan-group <safe-subpath>` and `--plan-prefix <slug>`, and fail closed
-on invalid or missing values. Planning-only options, including `--plan-group`
-and `--plan-prefix`, are invalid when `--exec` selects the branch; reject them
-instead of forwarding or ignoring them.
+| Mode | Route after successful finalization |
+| --- | --- |
+| `--save` | Delegate the raw prompt to `rsavefinal`, then stop |
+| `--direct` | Save through `rsavefinal`, verify, then invoke `rexec` |
+| `--plan` | Save through `rsavefinal`, verify, then invoke `rplan` and stop |
+| `--plan-exec` | Delegate once to `rplan --exec` with the finalized prompt |
 
 ## Planning branch
 
-After successful final QA, delegate the raw prompt to `rsavefinal` and require
-its Post-save verification (R10). Invoke `rplan` with the exact saved prompt
-path returned by `rsavefinal`. Do not reconstruct task state from conversation
-history or send an alternate summary. `rplan` consumes the finalized
-task-definition projection in that file as its sole semantic task input.
+For `--plan`, require a successful `rsavefinal` result and Post-save verification (R10).
+Stop if either fails. Give `rplan` the exact saved prompt path as its sole semantic task input.
+Report that path and the planning result. Do not execute the recommendation.
+
+For `--plan-exec`, invoke `rplan --exec` exactly once with the same finalized
+projection as plain `rfinalize` followed by `rplan --exec`. Do not add a separate
+save step. Let `rplan` own artifact creation, route selection, verification
+requirements and execution delegation. Return its outcome, including any
+blocker or failure. Never dispatch an executor yourself or retry another route.
 
 ## Direct execution branch
 
@@ -52,7 +47,7 @@ cannot proceed.
 as authoritative. It does not rerun finalization or task-readiness review.
 
 If `rexec` fails or blocks, preserve and report the saved prompt path. On every
-`--exec` outcome after a successful save, return that path plus the normal
+`--direct` outcome after a successful save, return that path plus the normal
 direct `rexec` development evidence or failure/blocking evidence without
 reprinting the complete finalized prompt.
 
