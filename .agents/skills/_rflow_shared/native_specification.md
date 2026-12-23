@@ -11,36 +11,38 @@ prepare isolation or review bytes. It cannot perform a skill's reasoning.
 
 ## Project constitution
 
-During managed rinitrepo, review project-wide principles with the owner.
-Read the configured constitution and its approval history. Preserve a
-previously approved constitution byte for byte. Review it against the
-installed speckit-constitution instructions without an amendment. Never
-reset existing policy to the scaffold. If approval is unclear, confirm
-the current document before proceeding. Do not treat file presence,
-a tracked draft or a generated template as approval.
+Managed rinitrepo reports the configured constitution and directs new projects
+to `rcreate --constitution`, `rclarify` and `rfinalize --spec`. It does not
+author or invoke Spec Kit. Preserve any approved document byte for byte.
+Tracked content and scaffolds do not establish approval.
 
-For new governance, after the reviewed shared setup is committed use
-`library.py native-constitution [--kit KIT_ROOT]` at the clean project root.
-In its returned stage run the actual installed
-SKILL.md in the staged speckit-constitution folder ($speckit-constitution) with
-the agreed project principles, applicable existing rules and their sources.
-Follow its scope guard, hooks, constitution-template resolver, validation,
-versioning and impact report instructions. Do not infer consequential
-policy. Defer any feature work. Keep evidence of the skill and resolver.
-Show the owner the impact report and exact proposed diff for the returned
-constitution path, excluding the temporary report from the proposed bytes.
-Require explicit review and approval before saving only those bytes. Recheck
-the clean base and diff first. On drift, reconcile and obtain new approval.
-On refusal leave the live document alone. Record the review with the normal
-project commit. Stop if approval or required principles are missing.
-Never amend governance as part of a feature change.
+Only the explicit finalized constitution task selects this native route. At
+a clean project base run `library.py native-constitution [--kit KIT_ROOT]`.
+Review the returned base, existing constitution path and previous SHA-256.
+Use the staged installed `speckit-constitution/SKILL.md` with the resolved
+principles, prior answers and exact amendment intent. Follow its scope guard,
+hooks, real template resolver, version and impact report instructions. Native
+can discover the complete configured library corpus inside the stage. Keep
+the Sync Impact Report in private evidence and remove it from the proposed
+source per the upstream instructions. Preserve settled policy and ask only
+for consequential missing decisions.
 
-## Before authoring
+Run `native-review STAGE REQUEST.yml` with owner, reason and any necessary
+consumer review rationale. Show the full diff for the constitution and the
+approval receipt along with the native impact report. Repeat preview and
+require explicit approval of that exact digest before materializing or
+integrating a candidate. Decline leaves live files unchanged. A stale base
+requires a fresh native review. Stop at the documentation receipt.
 
-Verify the tracked constitution against its project review. If absent,
-unapproved, a scaffold or in conflict, stop and return to managed rinitrepo.
-The helper guards file presence, known template markers and byte identity.
-It cannot establish owner consent.
+## Before feature authoring
+
+Use the current reviewed constitution. A new approval records the exact
+constitution bytes in the tracked receipt. For legacy projects with approval
+predating the receipt, independently verify the exact bytes against the
+existing project approval record before supplying
+`--legacy-approved-constitution SHA256` to native-stage. Never pass the digest
+just because a file exists. If no approval can be verified, stop and use
+the constitution workflow above. A stale tracked receipt requires review.
 
 1. Finish RFlow definition QA on the latest draft, owner decisions and
    explicit clarifications. Keep the existing objective, scope, stable IDs,
@@ -101,7 +103,8 @@ Leave ordinary downstream planning and execution artifacts alone. Stage only
 necessary companion references (for example a declared Markdown discovery map)
 at their exact repository-relative paths under the stage. For an existing
 companion start with a full copy of the current source. Staging copies
-only the active spec, quality checklist and constitution automatically.
+the configured library corpus and constitution automatically. Native discovers
+relevant documents on demand; this does not guarantee semantic coverage.
 
 At the original repository root run `native-review STAGE REQUEST.yml`.
 Supply owner and reason, plus only applicable amend (exact changed IDs),

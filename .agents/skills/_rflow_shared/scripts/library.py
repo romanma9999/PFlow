@@ -262,7 +262,9 @@ def main():
     packets.add_argument("--feature")
     native = actions.add_parser("native-stage", help="Prepare a private workspace for upstream skills")
     native.add_argument("feature")
-    governance = actions.add_parser("native-constitution", help="Stage native constitution setup for rinitrepo")
+    native.add_argument("--legacy-approved-constitution", metavar="SHA256",
+                        help="Exact bytes verified against an existing project approval record")
+    governance = actions.add_parser("native-constitution", help="Stage a finalized rcreate --constitution task")
     for command in (native, governance):
         command.add_argument("--kit", type=Path, help="Pinned Spec Kit installation, default project root")
     for action in ("propose", "migrate", "native-review"):
@@ -323,7 +325,8 @@ def main():
             result = {**library.packets(items, args.feature), "revision": result["revision"], "blockers": result["blockers"]}
         elif args.action in ("native-stage", "native-constitution"):
             from native_spec import stage
-            result = stage(library, getattr(args, "feature", None), args.kit)
+            result = stage(library, getattr(args, "feature", None), args.kit,
+                           getattr(args, "legacy_approved_constitution", None))
         elif args.action in ("propose", "migrate", "native-review"):
             from library_change import prepare
             result = prepare(library, read_mapping(args.request), args.action, args.approve,

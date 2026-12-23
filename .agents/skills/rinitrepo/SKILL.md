@@ -70,10 +70,10 @@ the following shared patch with --dry-run. Never select a mode locally.
 {"library":{"mode":"managed","provider":"speckit"}}
 ```
 
-For managed initialization, complete **Project constitution** in
-`_rflow_shared/native_specification.md` after shared setup and before
-authoring the first feature. A valid settings report alone does not
-complete initialization. Skip this entirely for pure mode, read-only
+After shared managed setup, preserve the existing reviewed constitution.
+If there is no verified approval, guide the user through
+`rcreate --constitution`, `rclarify` and `rfinalize --spec` before feature
+specification. Do not author or invoke a native constitution during init. Skip this entirely for pure mode, read-only
 inspection, personal settings and consumption of existing artifacts.
 
 Consult `_rflow_shared/flowspec_bootstrap_context_contract.md` for optional

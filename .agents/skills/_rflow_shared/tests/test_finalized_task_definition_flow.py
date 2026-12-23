@@ -33,6 +33,23 @@ class FinalizedTaskDefinitionFlowTests(unittest.TestCase):
     def compact(text: str) -> str:
         return " ".join(text.split())
 
+    def test_constitution_type_routes_before_execution_and_survives_handoffs(self) -> None:
+        create = (SKILLS / "rcreate/SKILL.md").read_text(encoding="utf-8")
+        clarify = (SKILLS / "rclarify/SKILL.md").read_text(encoding="utf-8")
+        core = (SHARED / "prompt_definition_core.md").read_text(encoding="utf-8")
+        init = (SKILLS / "rinitrepo/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("Reject repeats, assignments and combinations", create)
+        self.assertIn("In pure mode stop", create)
+        self.assertIn("handoff field `task_type: constitution`", create)
+        self.assertIn("preserve that type in the updated handoff", clarify)
+        self.assertIn("exported or restored task-definition snapshot", core)
+        self.assertLess(self.finalize.index("has `task_type: constitution`"),
+                        self.finalize.index("### Flag routing"))
+        self.assertIn("Reject the default executable prompt", self.finalize)
+        self.assertIn("Do not author or invoke a native constitution during init", init)
+        for skill in ("rplan", "rexec", "rsavefinal"):
+            self.assertIn("stop before side effects", (SKILLS / skill / "SKILL.md").read_text())
+
     def test_shared_contract_owns_one_normalized_projection(self) -> None:
         self.assertEqual(1, self.contract.count("## Finalized task-definition projection"))
         for heading in (

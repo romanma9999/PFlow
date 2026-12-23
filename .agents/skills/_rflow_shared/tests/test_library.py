@@ -261,24 +261,52 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
         self.commit()
         self.assertIn("managed mode", self.helper("native-constitution", status=2))
         self.put("rflow.yml", MANAGED)
+        other = "specs/other/spec.md"
+        self.put(other, "# Existing feature")
         self.commit()
         with patch.object(native_spec, "ASSETS", {}):
             def stage(feature):
-                return self.root / native_spec.stage(Library(self.root), feature, None)["stage"]
+                return native_spec.stage(Library(self.root), feature, None)["stage"]
+
+            def review(folder, digest=None):
+                return prepare(Library(self.root), {"owner": "Product", "reason": "Review principles"},
+                               "native-review", digest, stage_name=folder)
 
             name = native_spec.CONSTITUTION
-            self.assertFalse((stage(None) / name).exists())
-            with self.assertRaisesRegex(ValueError, "rinitrepo"):
+            with self.assertRaisesRegex(ValueError, "rcreate --constitution"):
                 stage("alarm")
-            source = self.put(name, "# [PROJECT_NAME] Constitution")
+            self.put(name, "# [PROJECT_NAME] Constitution")
             self.commit()
-            with self.assertRaisesRegex(ValueError, "rinitrepo"):
+            with self.assertRaisesRegex(ValueError, "rcreate --constitution"):
                 stage("alarm")
-            source.write_text("# Existing approved principles")
+            self.put(name, "# Draft principles")
             self.commit()
-            (stage(None) / name).write_text("Unapproved rewrite")
-            self.assertEqual((stage("alarm") / name).read_text(), "# Existing approved principles")
-            self.assertFalse(self.git("status", "--porcelain"))
+            with self.assertRaisesRegex(ValueError, "Missing approval"):
+                stage("alarm")
+            folder = stage(None)
+            self.assertEqual((self.root / folder / other).read_text(), "# Existing feature")
+            target = self.put(folder + "/" + name, "# Reviewed principles")
+            first = review(folder)
+            self.assertEqual((self.root / name).read_text(), "# Draft principles")
+            self.assertFalse((self.root / native_spec.APPROVAL).exists())
+            target.write_text("# Changed after review")
+            with self.assertRaisesRegex(ValueError, "Stale"):
+                review(folder, first["digest"])
+            target.write_text("# Reviewed principles")
+            self.git("merge", "--ff-only", review(folder, first["digest"])["candidate"])
+            self.assertEqual((self.root / stage("alarm") / name).read_text(), "# Reviewed principles")
+            with self.assertRaisesRegex(ValueError, "Stale native"):
+                review(folder)
+            amendment = stage(None)
+            self.put(amendment + "/" + name, "# Amended principles")
+            preview = review(amendment)
+            self.assertEqual((self.root / name).read_text(), "# Reviewed principles")
+            self.git("merge", "--ff-only", review(amendment, preview["digest"])["candidate"])
+            self.assertEqual((self.root / stage("alarm") / name).read_text(), "# Amended principles")
+            self.put(name, "# Bypassed review")
+            self.commit()
+            with self.assertRaisesRegex(ValueError, "Missing approval"):
+                stage("alarm")
 
     def test_native_review_preserves_bytes_and_rejects_drift(self):
         # Mechanical transport fixture. Actual upstream skills run separately.
@@ -295,7 +323,8 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
         req = {"owner": "Product", "reason": "Alarm"}
         with patch.object(native_spec, "ASSETS", {}):
             def start():
-                info = native_spec.stage(Library(self.root), "alarm", None)
+                info = native_spec.stage(Library(self.root), "alarm", None,
+                                         native_spec.sha(b"# Reviewed rules"))
                 folder = info["stage"]
                 self.put(folder + "/.specify/feature.json", '{"feature_directory":"specs/alarm"}')
                 self.put(folder + "/specs/alarm/checklists/requirements.md", "- [x] Reviewed")

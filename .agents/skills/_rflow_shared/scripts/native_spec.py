@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import tempfile
 
-from library_change import baseline
+from library_change import baseline, git
 from library_identity import next_id
 from library_text import sha
 from rflow_config import contained
@@ -12,6 +12,8 @@ from rflow_config import contained
 
 # github/spec-kit v1.5.1, 76b80b5f439b7413978c2b28c752a09f92918b3e, Codex skills, Python.
 CONSTITUTION = ".specify/memory/constitution.md"
+APPROVAL = ".rflow-constitution.json"
+GUIDANCE = "Use rcreate --constitution, rclarify, then rfinalize --spec to review the managed constitution"
 ASSETS = {
     ".agents/skills/speckit-constitution/SKILL.md": "fda9039b316273443552b2970771a8c63dc4c741c7db44cdc074393da05f67ba",
     ".specify/templates/constitution-template.md": "ce7549540fa45543cca797a150201d868e64495fdff39dc38246fb17bd4024b3",
@@ -45,34 +47,59 @@ def binding(library, feature, head):
             "feature_directory": folder, "assets": ASSETS}
 
 
-def reviewed_source(library):
-    data = library.docs.get(library.policy["settings"]["constitution"], b"")
+def constitution_source(library):
+    return library.docs.get(library.policy["settings"]["constitution"], b"")
+
+
+def validate_constitution(data):
     if not data.strip() or re.search(rb"\[(?:PROJECT_NAME|PRINCIPLE_\d+_NAME|CONSTITUTION_VERSION)\]", data):
-        raise ValueError("Run rinitrepo to establish and review the managed constitution first")
+        raise ValueError(GUIDANCE)
     return data
 
 
-def stage(library, feature, kit):
+def reviewed_source(library, legacy_digest=None):
+    data = validate_constitution(constitution_source(library))
+    receipt = contained(library.root, APPROVAL)
+    if receipt.exists():
+        git(library.root, "ls-files", "--error-unmatch", APPROVAL)
+        approved = json.loads(receipt.read_bytes())
+        valid = (approved["sha256"] == sha(data)
+                 and approved["path"] == library.policy["settings"]["constitution"])
+    else:
+        valid = legacy_digest == sha(data)
+    if not valid:
+        raise ValueError("Missing approval for current constitution bytes. " + GUIDANCE)
+    return data
+
+
+def constitution_binding(library, head):
+    source = constitution_source(library)
+    return {"task_type": "constitution", "base": head, "revision": library.receipt["revision"],
+            "constitution": library.policy["settings"]["constitution"],
+            "previous_sha256": sha(source) if source else None, "assets": ASSETS}
+
+
+def stage(library, feature, kit, legacy_digest=None):
     root = library.root
     head = baseline(root, library.docs)
-    info = (binding(library, feature, head) if feature is not None else
-            {"base": head, "constitution": library.policy["settings"]["constitution"], "assets": ASSETS})
+    if feature is None:
+        info = constitution_binding(library, head)
+    else:
+        info = binding(library, feature, head)
+        if legacy_digest is not None:
+            info["legacy_approval"] = legacy_digest
     kit = kit.resolve(strict=True) if kit else root
     for source in {kit, root}:
         for name in ("extensions.yml", "presets", "templates/overrides", "extensions"):
             if contained(source, ".specify/" + name).exists():
                 raise ValueError(f"Review custom Spec Kit layer before staging: {name}")
-    inputs = assets(kit)
+    inputs = {**library.docs, **assets(kit)}
     constitution = library.policy["settings"]["constitution"]
     if feature is None:
         if constitution in library.docs:
             inputs[CONSTITUTION] = library.docs[constitution]
     else:
-        inputs[CONSTITUTION] = reviewed_source(library)
-        folder = info["feature_directory"]
-        for name in (folder + "/spec.md", folder + "/checklists/requirements.md"):
-            if name in library.docs:
-                inputs[name] = library.docs[name]
+        inputs[CONSTITUTION] = reviewed_source(library, legacy_digest)
     tmp = contained(root, library.config["paths"]["runtime"] + "/tmp")
     tmp.mkdir(parents=True, exist_ok=True)
     path = Path(tempfile.mkdtemp(prefix="native-", dir=tmp))
@@ -90,10 +117,28 @@ def collect(library, stage_name, head, companions):
     if path.parent != library.root / library.config["paths"]["runtime"] / "tmp" or not path.name.startswith("native-"):
         raise ValueError("Expected the repository-relative native stage path")
     info = json.loads(contained(path, "stage.json").read_bytes())
-    if not isinstance(info, dict) or info != binding(library, info.get("feature"), head):
+    if not isinstance(info, dict):
+        raise ValueError("Invalid native stage")
+    if info.get("task_type") == "constitution":
+        if info != constitution_binding(library, head):
+            raise ValueError("Stale native stage. Reconcile at the current base")
+        assets(path)
+        if companions:
+            raise ValueError("Constitution review cannot publish feature companions")
+        data = validate_constitution(contained(path, CONSTITUTION).read_bytes())
+        if b"Sync Impact Report" in data or re.search(rb"\[[A-Z][A-Z_0-9]+\]", data):
+            raise ValueError("Resolve template placeholders and remove the temporary Sync Impact Report before review")
+        if data == constitution_source(library):
+            raise ValueError("No native constitution change to publish")
+        return info, {info["constitution"]: data}
+    legacy_digest = info.get("legacy_approval")
+    expected = binding(library, info.get("feature"), head)
+    if legacy_digest is not None:
+        expected["legacy_approval"] = legacy_digest
+    if info != expected:
         raise ValueError("Stale native stage. Reconcile at the current base")
     assets(path)
-    if contained(path, CONSTITUTION).read_bytes() != reviewed_source(library):
+    if contained(path, CONSTITUTION).read_bytes() != reviewed_source(library, legacy_digest):
         raise ValueError("Staged constitution differs from the reviewed source")
     folder = info["feature_directory"]
     pointer = json.loads(contained(path, ".specify/feature.json").read_bytes())

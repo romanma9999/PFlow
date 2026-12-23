@@ -4,6 +4,10 @@ description: Save the finalized prompt from rfinalize as a standalone file in pr
 argument-hint: "[optional notes]"
 ---
 
+For an incoming `task_type: constitution` draft, stop before side effects and
+direct the user to `rfinalize --spec` for reviewed managed publication.
+
+
 # rsavefinal
 
 When configured, apply the relevant sections of `_rflow_shared/portable.md`.

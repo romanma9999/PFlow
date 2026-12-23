@@ -19,6 +19,11 @@ Use this skill when:
 
 ## Behavior
 
+For `task_type: constitution`, preserve that type in the updated handoff and
+clarify project-wide principles and the intended adoption or amendment. Retain
+the existing revision and prior answers unless explicitly updated. Return
+material unresolved decisions to the owner, then hand off to `rfinalize --spec`.
+
 Treat everything after the leading `rclarify` token as clarifications about the task and the previously suggested prompt or task definition.
 
 Follow conventions in `_rflow_shared/prompt_definition_core.md` for concise wording, decision options, section rules, and workflow handoff state.

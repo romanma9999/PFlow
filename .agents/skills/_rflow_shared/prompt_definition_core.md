@@ -53,6 +53,13 @@ not its procedure. Automatically changed scope, assumptions, dependencies,
 criteria, artifacts, evidence, or verification must remain visible; prompt-only
 wording changes may stay local.
 
+An explicit `task_type: constitution` belongs to the successful draft snapshot.
+Keep it visible across clarification, refinement and finalization, and retain
+it verbatim in any exported or restored task-definition snapshot. When resuming
+from an incomplete excerpt, recover the original type and answers first. A new
+rcreate starts a new task. A constitution snapshot is resumable draft state
+and has no executable prompt or rsavefinal output.
+
 ### Snapshot and Delta Loading
 
 At each handoff, use the latest complete successful state-bearing output as the

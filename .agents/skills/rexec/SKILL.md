@@ -4,6 +4,10 @@ description: Trust and execute a finalized rfinalize prompt, direct handoff, or 
 argument-hint: "[--fix-cycles N] [--verify] <finalized-prompt-or-direct-handoff-or-cohesive-plan>"
 ---
 
+For an incoming `task_type: constitution` draft, stop before side effects and
+direct the user to `rfinalize --spec` for reviewed managed publication.
+
+
 # Direct Execution
 
 For a feature or change without carried discovery, apply `_rflow_shared/spec_contract.md`. In managed mode follow `_rflow_shared/library_contract.md` without changing the selected route.

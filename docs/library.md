@@ -9,13 +9,14 @@ files directly. With no library, proceed normally. No ID, ledger, provider,
 change request or mandatory planning step is added to pure work.
 
 For a **new managed project** preview the following change with rinitrepo,
-then commit the reviewed shared settings. During managed initialization
-rinitrepo runs the installed speckit-constitution skill in a private
-`native-constitution --kit KIT_ROOT` stage. Review the impact report and
-final diff, approve and commit the constitution before the first feature.
-Existing approved constitutions are reviewed in place and preserved.
-The agent checks the actual approval record. A CLI settings check alone
-cannot establish approval. Pure setup skips all of this.
+then commit the reviewed shared settings. If the project lacks an approved
+constitution, use `rcreate --constitution`, answer open decisions with
+`rclarify` and run `rfinalize --spec`. RFlow matures the principles and invokes
+the pinned native constitution skill in isolation at finalization. Approval
+covers the exact document and its receipt. Use the same route for amendments
+and identify the version being amended. Feature authoring requires an approved
+constitution. Existing approved bytes remain in place. Pure mode needs no
+constitution.
 
 ```yaml
 version: 2

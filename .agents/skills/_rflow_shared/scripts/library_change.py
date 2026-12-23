@@ -143,6 +143,13 @@ def prepare(library, request, action, approval=None, *, pure=False, stage_name=N
     if native:
         from native_spec import collect, check_ids
         info, outputs = collect(library, stage_name, head, request.get("companions", []))
+        if info.get("task_type") == "constitution":
+            from native_spec import APPROVAL
+            if request.keys() & {"amend", "retire", "companions"}:
+                raise ValueError("Constitution review only accepts owner, reason and reviews")
+            name = info["constitution"]
+            record = {"path": name, "sha256": sha(outputs[name]), "owner": owner, "base": head}
+            outputs[APPROVAL] = (json.dumps(record, indent=2) + "\n").encode()
     else:
         outputs = migrate(library, request, head) if migration else edits(library, request)
     docs = {**library.docs, **{k: v for k, v in outputs.items() if k.endswith((".md", ".markdown"))}}

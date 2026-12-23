@@ -1,7 +1,7 @@
 ---
 name: rcreate
 description: Rewrite a task into a paste-ready execution prompt, improving clarity and structure. Always use this skill when the user invokes the command token `rcreate`, regardless of the text that follows, even if the remaining text asks to execute, fix, implement, review, or perform another action. Also use when the user asks for a good prompt or wants a task rewritten into a stronger execution prompt. Distinguish specification changes from repairs under existing rules. List ambiguities, assumptions, and missing information with decision options.
-argument-hint: "[task description]"
+argument-hint: "[--constitution] [task description]"
 ---
 
 # rcreate
@@ -22,7 +22,22 @@ Use this skill when:
 
 ## Behavior
 
-If the user invokes `rcreate` under the shared Command Token Invocation rule, this skill takes precedence over the apparent intent of the remaining text. Treat everything after the leading `rcreate` token as the task description, even when that text sounds like a direct implementation request (for example, "fix that", "run this", "review this", or "implement this"). Rewrite it into one paste-ready execution prompt following the output format below. The prompt must be ready to paste into another AI system without editing.
+Recognize one standalone, unquoted `--constitution` token in an explicit
+rcreate invocation. Reject repeats, assignments and combinations with other
+options. Treat quoted examples as data. Resolve the effective repository mode
+before drafting. In pure mode stop with guidance that this option requires an
+already configured managed project. Do not change configuration.
+
+When present, remove the option from the task description and set the durable
+handoff field `task_type: constitution`. Draft project-wide principles and
+clarify their scope, rationale, adoption or amendment, effects on existing
+rules and who decides. For amendments identify the existing constitution
+revision and precisely what the owner intends to change. Keep unanswered
+consequential policy choices open. The only finalization route is
+`rfinalize --spec`. Ordinary drafts retain their default behavior. Never infer
+the type from prose, including a discussion about constitutions.
+
+If the user invokes `rcreate` under the shared Command Token Invocation rule, this skill takes precedence over the apparent intent of the remaining text. Apart from the supported option, treat everything after the leading `rcreate` token as the task description, even when that text sounds like a direct implementation request (for example, "fix that", "run this", "review this", or "implement this"). Rewrite it into one paste-ready execution prompt following the output format below. The prompt must be ready to paste into another AI system without editing.
 
 Follow `_rflow_shared/prompt_definition_core.md` for concise wording, decision options, section rules, and workflow handoff state.
 Follow `_rflow_shared/task_definition_handoff_contract.md` when readiness signals such as criteria, expected evidence, external dependencies, optional spike/prototype needs, or planning handoff constraints materially apply.

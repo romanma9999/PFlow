@@ -66,6 +66,12 @@ manually. This option never enables a provider or a retirement registry.
 
 ### Managed library
 
+For `task_type: constitution`, follow **Project constitution** in
+`_rflow_shared/native_specification.md` and the same exact-review and Git
+publication gates below. Review the governing document and its approval
+receipt only. Report the reviewed constitution revision and affected consumers.
+Stop before feature authoring, planning, execution or index import.
+
 Use `_rflow_shared/library_contract.md` for discovery and trace, then
 `_rflow_shared/native_specification.md` for the mandatory native handoff.
 Return here for the approval, Git and reconciliation gates. Keep one

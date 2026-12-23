@@ -4,6 +4,10 @@ description: Consume a successful rfinalize task definition, then select direct 
 argument-hint: "[optional notes] [--single] [--dry-run] [--exec] [--plan-group <subpath>] [--plan-prefix <slug>]"
 ---
 
+For an incoming `task_type: constitution` draft, stop before side effects and
+direct the user to `rfinalize --spec` for reviewed managed publication.
+
+
 # rplan
 
 For a feature or change without carried discovery, apply `_rflow_shared/spec_contract.md`. In managed mode follow `_rflow_shared/library_contract.md` without changing the selected route.
