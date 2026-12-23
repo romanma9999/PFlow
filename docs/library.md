@@ -212,7 +212,8 @@ sequences and undeclared amendments. Semantic equivalence of rewritten prose
 still needs review. Link actual obligations to a test case or planned case
 using Test lines. Locators prove presence only. An unchanged source does
 not require another native authoring pass. Native analyze needs a plan and
-tasks, so it is outside specification-only publication.
+tasks, so it is outside specification-only publication. Eligible features
+use it during [managed planning](speckit.md#consistency-review-before-staging).
 
 ## Domain checklist review
 

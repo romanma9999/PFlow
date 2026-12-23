@@ -289,7 +289,7 @@ def validate_role_artifacts() -> list[str]:
         rplanspecs,
         [
             "Index synchronization",
-            "Internal chunk planning", "--exec", "speckit.py plan", "stage_sha256",
+            "Internal chunk planning", "Semantic consistency analysis", "--exec", "speckit.py plan", "stage_sha256",
             "`rcreatebatch` or `rexecbatch`",
             "batch-source-order.yml",
             "independence-assessment.yml",

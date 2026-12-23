@@ -42,7 +42,8 @@ Load `_rflow_shared/flowspec_role_prelude.md`,
    a newly computed digest. Return stale features to planning for review.
    Never refresh an index during execution or resume. Validate the staged
    SpecExec plan, source hashes, ordered wave dependencies,
-   copied cohesive plans, source order, and independence evidence.
+   copied cohesive plans, semantic analysis report and copy, source order,
+   and independence evidence.
 2. Execute only the selected scope. Process waves sequentially. A wave starts only after every predecessor wave
    passes.
 3. For a single selected chunk use step 4 only for that chunk. For a full

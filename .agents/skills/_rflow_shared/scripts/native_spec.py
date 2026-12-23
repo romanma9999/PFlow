@@ -41,6 +41,15 @@ def assets(root, expected):
     return result
 
 
+def trusted_assets(root, kit, expected):
+    kit = kit.resolve(strict=True) if kit else root
+    for source in {kit, root}:
+        for name in ("extensions.yml", "presets", "templates/overrides", "extensions"):
+            if contained(source, ".specify/" + name).exists():
+                raise ValueError(f"Review custom Spec Kit layer before staging: {name}")
+    return assets(kit, expected)
+
+
 def binding(library, feature, head):
     if not isinstance(feature, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", feature):
         raise ValueError("Use one feature folder name")
@@ -92,12 +101,7 @@ def stage(library, feature, kit, legacy_digest=None):
         info = binding(library, feature, head)
         if legacy_digest is not None:
             info["legacy_approval"] = legacy_digest
-    kit = kit.resolve(strict=True) if kit else root
-    for source in {kit, root}:
-        for name in ("extensions.yml", "presets", "templates/overrides", "extensions"):
-            if contained(source, ".specify/" + name).exists():
-                raise ValueError(f"Review custom Spec Kit layer before staging: {name}")
-    inputs = {**library.docs, **assets(kit, info["assets"])}
+    inputs = {**library.docs, **trusted_assets(root, kit, info["assets"])}
     constitution = library.policy["settings"]["constitution"]
     if feature is None:
         if constitution in library.docs:

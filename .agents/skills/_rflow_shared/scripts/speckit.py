@@ -13,6 +13,7 @@ sys.dont_write_bytecode = True
 
 import yaml
 
+import spec_analysis
 from library import Library
 from library_text import fingerprint, sha
 from rflow_yaml import safe_load
@@ -318,19 +319,23 @@ class Project:
                 raise ValueError(f"Wave input changed during validation: {name}")
 
         manifest = {"version": 2 if automatic else 1, "features": features, "waves": waves}
+        # Scope analysis to the exact sources, plans, proofs and wave order.
+        inputs_digest = fingerprint({
+            "features": features, "plans": {chunk: binding for chunk, (binding, _) in plans.items()},
+            "waves": [{k: v for k, v in wave.items() if not k.endswith("_path")} for wave in waves],
+            "policy": self.policy, "prompts": self.prompts,
+        })
+        review, report = spec_analysis.review(self, inputs_digest, owners, plans, waves)
+        manifest["analysis"] = review
         if automatic:
-            # Hash the validated inputs before introducing any stage-relative paths.
-            identity = fingerprint({
-                "features": features, "plans": {chunk: binding for chunk, (binding, _) in plans.items()},
-                "waves": [{k: v for k, v in wave.items() if not k.endswith("_path")} for wave in waves],
-                "policy": self.policy, "prompts": self.prompts,
-            })
+            identity = fingerprint([inputs_digest, review])
             generated = f"{features[0][:48]}-{identity[:12]}"
             if stage_id and stage_id != generated:
                 raise ValueError("Stale or modified stage identity")
             base = f"{self.prompts}/specexec/{generated}"
             manifest.update(inputs_sha256=identity, stage=base)
 
+        files[f"{base}/analysis.yml"] = report
         for wave in waves:
             folder = f"{base}/waves/{wave['wave_id']}"
             for key in ("batch_source_order_path", "independence_assessment_path"):
@@ -355,13 +360,19 @@ class Project:
                 for wave in manifest["waves"]]
 
     def stage(self, features, stage_id=None, groups=None, apply=False, *, proofs_root=None, expected=None):
-        files, manifest = self.build(features, stage_id, groups, proofs_root=proofs_root)
+        try:
+            files, manifest = self.build(features, stage_id, groups, proofs_root=proofs_root)
+        except spec_analysis.AnalysisRequired as exc:
+            if apply or expected is not None:
+                raise
+            return {"state": "analysis_required", "analysis": exc.request, "blockers": exc.blockers}
         digest = fingerprint(manifest)
         if expected is not None and expected != digest:
             raise ValueError("Staging inputs changed. Review the new preview.")
         if stage_id is None:
             base = manifest["stage"]
-            result = {"stage": base, "stage_sha256": digest, "waves": self.execution_waves(manifest)}
+            result = {"stage": base, "stage_sha256": digest, "waves": self.execution_waves(manifest),
+                      "analysis": manifest["analysis"]}
             destination = self.path(base)
             if destination.exists():
                 self.verify(destination.name, digest)
@@ -391,6 +402,8 @@ class Project:
         saved = read_mapping(self.path(name))
         if saved.get("version") not in (1, 2) or not isinstance(saved.get("waves"), list):
             raise ValueError(f"Missing or invalid stage manifest: {name}")
+        if "analysis" not in saved:
+            raise ValueError("Stage predates semantic analysis. Preserve it and restage with rplanspecs.")
         digest = fingerprint(saved)
         if expected and expected != digest:
             raise ValueError("Stage differs from recorded run. Do not resume.")
@@ -435,6 +448,9 @@ def main():
     begin.add_argument("--repeat", action="store_true")
     begin.add_argument("digest")
     begin.add_argument("tokens", nargs=argparse.REMAINDER)
+    native = commands.add_parser("native-analysis", allow_abbrev=False)
+    native.add_argument("feature")
+    native.add_argument("--kit", type=Path)
     stage = commands.add_parser("stage", allow_abbrev=False)
     stage.add_argument("--proofs")
     stage.add_argument("--exec", action="store_true", help="Return a verified executor handoff after applying")
@@ -459,6 +475,8 @@ def main():
         elif args.action == "sync":
             result = project.sync(args.feature, "sync", apply=args.expected_digest is not None,
                                   expected_digest=args.expected_digest)
+        elif args.action == "native-analysis":
+            result = spec_analysis.native_context(project, args.feature, args.kit)
         elif args.action == "stage":
             if args.exec and args.apply is None:
                 raise ValueError("Execution handoff requires a reviewed stage digest")

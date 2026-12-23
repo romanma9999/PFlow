@@ -46,7 +46,11 @@ Never use planning as approval to change product requirements.
    In `--dry-run` perform only read-only checks throughout. Report proposed
    synchronization, plans, dependencies, waves and missing inputs. Stop before
    any writing invocation, plan generation, evidence creation or execution.
-5. Otherwise publish or reuse the exact preview per the SpecExec contract.
+5. Follow **Semantic consistency analysis** in the SpecExec contract.
+   For analysis_required, review every RFlow plan and run pinned Spec Kit
+   Analyze for eligible native features. Report findings and decisions even
+   on reuse. Stop on blockers, including incomplete review.
+6. Publish or reuse the cleared preview per the SpecExec contract.
    Report the verified stage path, stage_sha256, coverage and next command.
    Without `--exec` stop here.
 

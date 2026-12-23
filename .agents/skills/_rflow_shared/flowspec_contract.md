@@ -17,7 +17,7 @@ Load `_rflow_shared/flowspec_role_prelude.md`,
 
 - `rinitrepo` owns initial configuration and managed instruction sections.
 - The shared helper owns derived index creation, impact analysis and refresh.
-- `rplanspecs` coordinates chunk planning, validation and ordered wave staging.
+- `rplanspecs` coordinates chunk planning, validation, semantic consistency analysis and ordered wave staging.
   Delegate execution only for explicit `--exec` after successful staging.
 - `rexecspecs` owns ordered wave execution.
 - `rplan` owns plan content and plan-shape validation.
@@ -106,7 +106,7 @@ Validate:
 - requirement/scenario coverage;
 - chunk ownership and dependency/exclusive-resource metadata;
 - one cohesive plan path per planned chunk;
-- plan shape;
+- plan shape and current semantic review of all selected plans;
 - pairwise and whole-wave independence;
 - wave dependency ordering;
 - source-order and copy metadata;

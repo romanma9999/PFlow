@@ -180,6 +180,8 @@ The [library guide](docs/library.md) covers stable requirement IDs, test
 links, multidisciplinary tables, controlled changes and one-time migration.
 For a full approved feature use `rplanspecs 001-login --exec`. To review the
 plans first, use `rplanspecs 001-login`, then `rexecspecs 001-login`.
+Before staging, RFlow [checks plans against the approved requirements](docs/speckit.md#consistency-review-before-staging)
+and runs Spec Kit Analyze for eligible native features.
 Replace `001-login` with your feature ID. Use this staged path once per task
 instead of also launching NDF. See [managed development](docs/speckit.md).
 

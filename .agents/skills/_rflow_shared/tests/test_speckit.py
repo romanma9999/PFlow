@@ -62,6 +62,17 @@ class SpecKitTests(unittest.TestCase):
         text += f"\n## Spec Kit Trace\n\n- spec_sha256: {digest}\n"
         return self.put(f"{self.project.folder(feature)}/plan-{chunk}.md", text)
 
+    def review(self, features, stage_id=None, groups=None, **kwargs):
+        pending = self.project.stage(features, stage_id, groups, **kwargs)
+        self.assertEqual("analysis_required", pending["state"])
+        self.assertNotIn("stage_sha256", pending)
+        request = pending["analysis"]
+        report = {"inputs_sha256": request["inputs_sha256"], "reviewer": "fixture",
+                  "plans": {path: "Synthetic ledger review" for path in request["plans"]},
+                  "tasks": {f: {"non_native": "Handwritten fixture tasks"} for f in request["task_provenance"]},
+                  "consistency": "Synthetic dependency and governance review", "findings": {}}
+        return self.put(request["path"], yaml.safe_dump(report)), report
+
     def test_portable_preview_and_nonmutation(self):
         initial = self.files()
         script = SHARED / "scripts/speckit.py"
@@ -134,6 +145,7 @@ class SpecKitTests(unittest.TestCase):
             self.assertEqual(platform, info["environment"])
             if platform == "codex":
                 self.prepare(self.feature)
+                self.review([self.feature])
             variants = ("copilot-opus-sol", "copilot-laguna-gemma") if platform == "copilot" else (platform,)
             for stage_id in variants:
                 if platform == "copilot":
@@ -212,6 +224,7 @@ class SpecKitTests(unittest.TestCase):
         p = self.project
         self.prepare(self.feature)
         self.prepare("beta")
+        self.review([self.feature, "beta"], "launch")
         preview = p.stage([self.feature, "beta"], "launch")
         self.assertFalse((self.root / "prompts/specexec").exists())
         result = p.stage([self.feature, "beta"], "launch", apply=True)
@@ -243,6 +256,7 @@ class SpecKitTests(unittest.TestCase):
         self.prepare("gateway", [self.feature])
         self.prepare("mobile", ["gateway"])
         features = [self.feature, "gateway", "mobile"]
+        self.review(features, "before")
         p.stage(features, "before", apply=True)
         self.put("specs/001-login/contracts/login.md", "POST /login returns 403.")
         with self.assertRaisesRegex(ValueError, "stale index"):
@@ -254,6 +268,7 @@ class SpecKitTests(unittest.TestCase):
                 p.stage(features, "after")
             index = p.read_index(feature)
             self.plan(feature, feature, index["items"], index["spec_sha256"])
+        self.review(features, "after")
         p.stage(features, "after", apply=True)
         self.assertEqual("validated", p.verify("after")["state"])
         with self.assertRaisesRegex(ValueError, "Stale|modified"):
@@ -262,6 +277,7 @@ class SpecKitTests(unittest.TestCase):
     def test_copy_and_contract_drift(self):
         self.prepare(self.feature)
         p = self.project
+        self.review([self.feature], "first")
         stage = p.stage([self.feature], "first", apply=True)
         with self.assertRaisesRegex(ValueError, "overwrite"):
             p.stage([self.feature], "first", apply=True)
@@ -279,6 +295,7 @@ class SpecKitTests(unittest.TestCase):
         for group in ([["alpha", "beta"]], [["alpha"], ["beta"]]):
             with self.assertRaisesRegex(ValueError, "previous wave"):
                 p.stage(["alpha", "beta"], "ordered", group)
+        self.review(["alpha", "beta"], "ordered")
         result = p.stage(["alpha", "beta"], "ordered", apply=True)
         self.assertEqual(["wave-001"], result["waves"][1]["dependencies"])
         self.assertEqual(["beta"], p.verify("ordered")["waves"][0]["chunk_ids"])
@@ -303,11 +320,170 @@ class SpecKitTests(unittest.TestCase):
                 self.invoke(script, *args)
         self.assertEqual(before, self.files())
 
+    def test_analysis_blocks_publication_and_binds_authorized_findings(self):
+        from spec_execution import begin, resolve_execution
+        p = self.project
+        self.prepare(self.feature)
+        features = [self.feature]
+        script = SHARED / "scripts/speckit.py"
+        before = self.files()
+        with self.assertRaises(subprocess.CalledProcessError) as preview:
+            self.invoke(script, "stage", self.feature)
+        self.assertEqual(1, preview.exception.returncode)
+        request = json.loads(preview.exception.output)
+        self.assertEqual("analysis_required", request["state"])
+        self.assertEqual([[self.feature]], request["analysis"]["waves"])
+        self.assertNotIn("handoff", request)
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.invoke(script, "stage", self.feature, "--apply", "bad", "--exec")
+        self.assertEqual(before, self.files())
+
+        path, report = self.review(features)
+        clean = p.stage(features)
+        finding = {"severity": "critical", "summary": "Failure creates a session",
+                   "evidence": {"specs/001-login/spec.md": "FR-002", next(iter(report["plans"])): "Step 1"},
+                   "recommendation": "Correct the failure branch"}
+        report["findings"]["A1"] = finding
+        decision = {"authority": "Owner", "reference": "review 42", "reason": "False positive, see negative case"}
+        for severity in ("critical", "high"):
+            finding["severity"] = severity
+            path.write_text(yaml.safe_dump(report))
+            self.assertIn("A1", p.stage(features)["blockers"][0])
+            with self.assertRaisesRegex(ValueError, "A1"):
+                p.stage(features, apply=True, expected=clean["stage_sha256"])
+            self.assertFalse((self.root / "prompts/specexec").exists())
+            finding["disposition"] = decision if severity == "critical" else {"authority": "Owner"}
+            path.write_text(yaml.safe_dump(report))
+            with self.assertRaises(ValueError):
+                p.stage(features, apply=True)
+            del finding["disposition"]
+
+        path.write_text(yaml.safe_dump(report))
+        decision["digest"] = p.stage(features)["analysis"]["high"]["A1"]
+        finding["disposition"] = decision
+        original = finding["summary"]
+        finding["summary"] = "Changed finding"
+        path.write_text(yaml.safe_dump(report))
+        with self.assertRaisesRegex(ValueError, "Stale disposition"):
+            p.stage(features, apply=True)
+        finding["summary"] = original
+        for level in ("medium", "low"):
+            advisory = dict(finding, severity=level)
+            del advisory["disposition"]
+            report["findings"][level] = advisory
+        path.write_text(yaml.safe_dump(report))
+        with self.assertRaisesRegex(ValueError, "inputs changed"):
+            p.stage(features, apply=True, expected=clean["stage_sha256"])
+        preview = p.stage(features)
+        result = p.stage(features, apply=True, expected=preview["stage_sha256"])
+        digest = result["stage_sha256"]
+        target = result["stage"]
+        copy = self.root / target / "analysis.yml"
+        self.assertEqual(path.read_bytes(), copy.read_bytes())
+        started = begin(p, [target], digest)
+        copy.write_text("modified")
+        with self.assertRaisesRegex(ValueError, "modified"):
+            resolve_execution(p, ["resume", started["run"]])
+        copy.write_bytes(path.read_bytes())
+        self.assertEqual("resume", resolve_execution(p, ["resume", started["run"]])["action"])
+        del finding["disposition"]
+        path.write_text(yaml.safe_dump(report))
+        for args in ([target], ["resume", started["run"]], ["chunk", self.feature, target], features):
+            with self.assertRaisesRegex(ValueError, "A1"):
+                resolve_execution(p, args)
+        with self.assertRaisesRegex(ValueError, "A1"):
+            begin(p, [target], digest)
+
+    def test_analysis_requires_complete_current_evidence(self):
+        p = self.project
+        self.prepare("alpha")
+        self.prepare("beta")
+        features = ["alpha", "beta"]
+        path, report = self.review(features)
+        self.assertEqual({}, report["tasks"])
+        for changed in ({"inputs_sha256": "old"}, {"reviewer": " "}, {"consistency": None},
+                        {"plans": dict([next(iter(report["plans"].items()))])}, {"findings": []},
+                        {"findings": {"A": {"severity": "other"}}},
+                        {"findings": {"A": {"severity": "medium", "summary": "problem",
+                                            "evidence": {"unknown.md": "ID"}, "recommendation": "fix"}}}):
+            path.write_text(yaml.safe_dump({**report, **changed}))
+            with self.assertRaises(ValueError):
+                p.stage(features, apply=True)
+        path.write_text(yaml.safe_dump(report) + "findings: {}\n")
+        with self.assertRaisesRegex(ValueError, "unique"):
+            p.stage(features)
+        path.write_text(yaml.safe_dump(report))
+        result = p.stage(features, apply=True)
+        source = self.root / result["stage"] / "spec-execution-plan.yml"
+        legacy = yaml.safe_load(source.read_bytes())
+        del legacy["analysis"]
+        source.write_text(yaml.safe_dump(legacy))
+        with self.assertRaisesRegex(ValueError, "predates"):
+            p.verify(source.parent.name)
+
+    def test_native_analysis_requires_pinned_context_and_plan_review(self):
+        import spec_analysis
+        from library_text import sha
+        p = self.project
+        self.prepare(self.feature)
+        features = [self.feature]
+        path, report = self.review(features)
+        self.assertIn(self.feature, report["tasks"])
+        report["tasks"] = {}
+        path.write_text(yaml.safe_dump(report))
+        with self.assertRaisesRegex(ValueError, "provenance"):
+            p.stage(features)
+        with self.assertRaisesRegex(ValueError, "pinned Spec Kit"):
+            spec_analysis.native_context(p, self.feature, None)
+        kit = self.root / "kit"
+        self.put("kit/.specify/extensions.yml", "hooks: {}")
+        with self.assertRaisesRegex(ValueError, "custom"):
+            spec_analysis.native_context(p, self.feature, kit)
+        (kit / ".specify/extensions.yml").unlink()
+        stub = """import json, os, sys
+assert sys.argv[1:] == ['--json', '--require-spec', '--require-tasks', '--include-tasks']
+assert os.environ['SPECIFY_FEATURE_NO_PERSIST'] == '1'
+folder = os.path.abspath(os.environ['SPECIFY_FEATURE_DIRECTORY'])
+print(json.dumps({'FEATURE_DIR': folder, 'AVAILABLE_DOCS': ['tasks.md']}))
+"""
+        check = self.put(f"kit/{spec_analysis.CHECK}", stub)
+        self.put(f"kit/{spec_analysis.SKILL}", "Analyze fixture")
+        pins = {spec_analysis.CHECK: sha(check.read_bytes()), spec_analysis.SKILL: sha(b"Analyze fixture")}
+        with patch.object(spec_analysis, "ANALYZE", pins):
+            path, report = self.review(features)
+            before = self.files()
+            ready = spec_analysis.native_context(p, self.feature, kit)
+            self.assertEqual("awaiting native analysis", ready["state"])
+            root = self.root / ready["stage"]
+            for name in ("spec.md", "plan.md", "tasks.md", "data-model.md"):
+                self.assertEqual(before[Path("specs/001-login") / name], (root / "specs/001-login" / name).read_bytes())
+            self.assertEqual(before, {f: data for f, data in self.files().items() if not (self.root / f).is_relative_to(root)})
+            native = {"native_sha256": "stale", "provenance": "Tasks generation record", "result": "Fixture result"}
+            report["tasks"][self.feature] = native
+            path.write_text(yaml.safe_dump(report))
+            with self.assertRaisesRegex(ValueError, "native Analyze"):
+                p.stage(features)
+            native["native_sha256"] = ready["native_sha256"]
+            path.write_text(yaml.safe_dump(dict(report, plans={})))
+            with self.assertRaisesRegex(ValueError, "reviewed plan"):
+                p.stage(features)
+            path.write_text(yaml.safe_dump(report))
+            self.assertEqual("preview", p.stage(features)["state"])
+
+    def test_derive_never_requests_native_analysis(self):
+        self.put("rflow.yml", "version: 1\nspecifications: {task_source: derive}")
+        self.project = Project(self.root)
+        self.prepare(self.feature)
+        self.assertEqual([], self.project.stage([self.feature])["analysis"]["task_provenance"])
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.invoke(SHARED / "scripts/speckit.py", "native-analysis", self.feature)
+
     def test_generated_stage_is_stable_bound_and_immutable(self):
         from spec_execution import resolve_execution
         p = self.project
         self.prepare("beta")
         self.prepare("alpha", ["beta"])
+        self.review(["alpha", "beta"])
         before = self.files()
         preview = p.stage(["beta", "alpha"])
         self.assertEqual(before, self.files())
@@ -325,6 +501,8 @@ class SpecKitTests(unittest.TestCase):
         path.write_text("Reviewed detail.\n" + path.read_text())
         with self.assertRaisesRegex(ValueError, "Stale"):
             resolve_execution(p, ["alpha", "beta"])
+        self.assertEqual("analysis_required", p.stage(["alpha", "beta"])["state"])
+        self.review(["alpha", "beta"])
         with self.assertRaisesRegex(ValueError, "inputs changed"):
             p.stage(["alpha", "beta"], apply=True, expected=preview["stage_sha256"])
         second = p.stage(["beta", "alpha"], apply=True)
@@ -344,6 +522,8 @@ class SpecKitTests(unittest.TestCase):
         p = self.project
         self.prepare("alpha")
         self.prepare("beta")
+        self.review(["alpha", "beta"])
+        self.review(["alpha", "beta"], groups=[["beta"], ["alpha"]])
         first = p.stage(["alpha", "beta"], apply=True)
         second = p.stage(["alpha", "beta"], groups=[["beta"], ["alpha"]], apply=True)
         self.assertNotEqual(first["stage"], second["stage"])
@@ -357,6 +537,7 @@ class SpecKitTests(unittest.TestCase):
 
     def test_exec_handoff_and_partial_resume_keep_exact_scope(self):
         self.prepare(self.feature)
+        self.review([self.feature])
         script = SHARED / "scripts/speckit.py"
         preview = self.invoke(script, "stage", self.feature)
         self.assertNotIn("handoff", preview)
@@ -386,6 +567,7 @@ class SpecKitTests(unittest.TestCase):
         from spec_execution import begin, resolve_execution
         p = self.project
         self.prepare(self.feature)
+        self.review([self.feature])
         result = p.stage([self.feature], apply=True)
         target = [self.feature]
         digest = result["stage_sha256"]
@@ -436,6 +618,7 @@ class SpecKitTests(unittest.TestCase):
             batch = (fixture / f"plans/0{i}-{child}/plan-{child}.md").read_text()
             section = batch.split("## Batch Child Metadata")[1].split("## Scope Boundaries")[0]
             plan.write_text(plan.read_text() + "\n## Batch Child Metadata" + section)
+        self.review(group, "parallel", [group])
         p.stage(group, "parallel", [group], apply=True)
         p.limit = 1
         wave = p.verify("parallel")["waves"][0]
@@ -476,6 +659,7 @@ class SpecKitTests(unittest.TestCase):
         digest = p.sync(self.feature, "create", True)["spec_sha256"]
         for chunk, fields in mapping.items():
             self.plan(self.feature, chunk, fields["covers"], digest)
+        self.review([self.feature], "split")
         self.assertEqual(2, len(p.stage([self.feature], "split")["waves"]))
         try:
             (self.root / "specs/001-login/contracts/unsafe.md").symlink_to(self.spec)

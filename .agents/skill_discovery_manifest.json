@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-23T20:28:34+00:00",
+  "generated_at_utc": "2026-12-23T21:22:21+00:00",
   "skill_count": 21,
   "skills": [
     {
@@ -79,8 +79,8 @@
       "description": "Execute a staged SpecExec plan wave by wave, delegating each independent multi-child wave through rcreatebatch and rexecbatch.",
       "name": "rexecspecs",
       "path": ".agents/skills/rexecspecs/SKILL.md",
-      "sha256": "d13921f500b8b1cbebd97014fa3c7cbed0bea9b8f7c0ec666b9e174698484fa4",
-      "size_bytes": 3869
+      "sha256": "39133389ed602d5320cb6585517c26783743c2ba08f57b4ae5a0bb7ed675b8cc",
+      "size_bytes": 3907
     },
     {
       "argument_hint": "[--save | --direct | --plan | --plan-exec | --spec] [finalization instructions]",
@@ -119,8 +119,8 @@
       "description": "Plan approved managed features, prepare a verified execution stage and optionally delegate it to rexecspecs.",
       "name": "rplanspecs",
       "path": ".agents/skills/rplanspecs/SKILL.md",
-      "sha256": "2fa9e0d9196bfa88191d4e40bf6f9dfde71fffa2f4395b6642e7bcc5f6fcc3f9",
-      "size_bytes": 3042
+      "sha256": "a3f1174e9e82f0084cb04640693adb21d99c589804f39591d2599e2e3fee4895",
+      "size_bytes": 3314
     },
     {
       "argument_hint": "[--auto] [task definition, prompt text, or review focus]",
