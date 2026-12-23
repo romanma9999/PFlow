@@ -94,11 +94,10 @@ as pending. Verify the actual published revision and tree.
   and coverage, including unchanged consumers. Run required host validation
   and discovery freshness procedures within approval. In managed mode run
   `inspect`, `check REVISION` and `audit BASELINE.json` (first release
-  `verify-links`). For affected existing FlowSpec indexes delegate preview
-  to `rupdatespecs FEATURE`, then `rupdatespecs FEATURE --apply` only with
-  resolved review and authority. Use `rcreatespecs` for required new imports
-  after preview. Verify status and source hashes. Never restamp plans or
-  overwrite evidence to clear staleness.
+  `verify-links`). For affected existing FlowSpec indexes and required
+  new imports, follow **Index synchronization** in
+  `_rflow_shared/flowspec_contract.md` within the reviewed publication scope.
+  Skip imports for constitution-only work and pure Markdown.
 - Report pending, declined, held, published, or blocked with actual before
   and after revisions (or file identities), changes, approval reference,
   checks, unresolved decisions, stale downstream artifacts and rechecks.

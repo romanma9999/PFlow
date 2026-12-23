@@ -28,7 +28,8 @@ Load `_rflow_shared/flowspec_role_prelude.md`,
    Before each wave, resume and final publication, run the same helper with
    `resume STAGE --expected-sha256 DIGEST` using the original run digest.
    Stop on missing evidence, changed sources, plans or proof. Never substitute
-   a newly computed digest. Validate the staged SpecExec plan, source hashes, ordered wave dependencies,
+   a newly computed digest. Return stale features to planning for review.
+   Never refresh an index during execution or resume. Validate the staged SpecExec plan, source hashes, ordered wave dependencies,
    copied cohesive plans, source order, and independence evidence.
 2. Execute waves sequentially. A wave starts only after every predecessor wave
    passes.

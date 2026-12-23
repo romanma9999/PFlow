@@ -22,8 +22,9 @@ Load `_rflow_shared/flowspec_role_prelude.md`,
 
 ## Procedure
 
-1. Run `python -B .agents/skills/_rflow_shared/scripts/speckit.py status FEATURE`.
-   Require a current index and no blockers. Select one chunk (ask if ambiguous).
+1. Follow **Index synchronization** in the FlowSpec contract before planning.
+   Require a current index and no blockers. In a dry run report missing or
+   stale inputs without writing. Select one chunk (ask if ambiguous).
    Check its owned IDs, task dependencies, applicable technical decisions,
    constitution and verification hooks. Preserve their meaning in the handoff.
 2. Use the existing prompt owners in order: `rcreate`, `rfinalize`, then

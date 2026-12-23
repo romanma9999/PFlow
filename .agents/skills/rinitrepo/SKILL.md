@@ -84,5 +84,7 @@ install software, overwrite existing host instructions, create branches,
 generate product requirements or start execution. If new Spec Kit authoring
 is requested, use the official Specify CLI for the chosen host in a reviewed
 checkout, then inspect its diff and reconcile shared instructions. Consuming
-existing artifacts requires no Spec Kit installation. Hand off a selected
-feature to rcreatespecs or rupdatespecs after validating settings.
+existing artifacts requires no Spec Kit installation. After validating managed setup,
+offer to import a selected existing feature. Only on request follow
+**Index synchronization** in `_rflow_shared/flowspec_contract.md`. Detection,
+personal setup and read-only commands never import or refresh features.

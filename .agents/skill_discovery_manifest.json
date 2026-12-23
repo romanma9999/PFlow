@@ -1,6 +1,6 @@
 {
-  "generated_at_utc": "2026-12-23T06:35:23+00:00",
-  "skill_count": 22,
+  "generated_at_utc": "2026-12-23T13:50:20+00:00",
+  "skill_count": 20,
   "skills": [
     {
       "argument_hint": "[file request]",
@@ -47,16 +47,8 @@
       "description": "Create or refresh one cohesive saved plan for one FlowSpec chunk through rcreate, rfinalize, and forced-single rplan ownership.",
       "name": "rcreateplan",
       "path": ".agents/skills/rcreateplan/SKILL.md",
-      "sha256": "928156a79c7db711bacf32f27088b72fa29ceb1f4fde250b0c5f67f2ae2f6da3",
-      "size_bytes": 2438
-    },
-    {
-      "argument_hint": "<feature-id-or-folder> [--dry-run]",
-      "description": "Import a Spec Kit feature into a lightweight FlowSpec index with traceable requirements, scenarios, criteria and tasks.",
-      "name": "rcreatespecs",
-      "path": ".agents/skills/rcreatespecs/SKILL.md",
-      "sha256": "856cc8535bcbe915ca6f7eb6c0d336fac3e89ab720179700c14a377a9415da8c",
-      "size_bytes": 1598
+      "sha256": "9b85f504a8bc61eceffbd64db84331248aee36f7a838b2adbeabed851351d719",
+      "size_bytes": 2497
     },
     {
       "argument_hint": "classify|get|exists|init|set|append|patch|validate|format|batch [options]",
@@ -95,8 +87,8 @@
       "description": "Execute a staged SpecExec plan wave by wave, delegating each independent multi-child wave through rcreatebatch and rexecbatch.",
       "name": "rexecspecs",
       "path": ".agents/skills/rexecspecs/SKILL.md",
-      "sha256": "29fd4053803778d70cf73120bf9f61045c6b7025ba1c76f3e30df1a36be895b9",
-      "size_bytes": 2916
+      "sha256": "f83998d0697c0a71c0da1b67f50b8acdc96a4b459d753147230dbcd20b7d91b2",
+      "size_bytes": 3016
     },
     {
       "argument_hint": "[optional finalization request and/or --plan / --save / --exec / --spec]",
@@ -111,8 +103,8 @@
       "description": "Inspect, initialize or validate RFlow settings, host integrations and optional Spec Kit feature discovery.",
       "name": "rinitrepo",
       "path": ".agents/skills/rinitrepo/SKILL.md",
-      "sha256": "a0bc1e82f3e99ed04199d7486fd166527e54d969a5da7d97e42cac58d68f3366",
-      "size_bytes": 5244
+      "sha256": "51849d06272776f93c6e154c6c6b0bccac68677aa08871e929c3876674dfca58",
+      "size_bytes": 5407
     },
     {
       "argument_hint": "[optional notes] [--single] [--dry-run] [--exec] [--plan-group <subpath>] [--plan-prefix <slug>]",
@@ -127,8 +119,8 @@
       "description": "Audit FlowSpec chunk plans and stage dependency-ordered waves whose members are mutually independent cohesive plans.",
       "name": "rplanspecs",
       "path": ".agents/skills/rplanspecs/SKILL.md",
-      "sha256": "ae860cba559db25b7a3a037efcee298dcba8e86ee32f02ff854ddaba054a0528",
-      "size_bytes": 2786
+      "sha256": "5c1e2c3a744e37f423a6a60fb3e298c22ce8259dd91e206cb836a93706f30265",
+      "size_bytes": 3054
     },
     {
       "argument_hint": "[--auto] [task definition, prompt text, or review focus]",
@@ -161,14 +153,6 @@
       "path": ".agents/skills/rstate/SKILL.md",
       "sha256": "54c7f760db784116c1c4199feea70598a8d0f0d00945d4548ee9707daca08082",
       "size_bytes": 1971
-    },
-    {
-      "argument_hint": "<feature-id-or-folder> [--dry-run | --apply]",
-      "description": "Preview and reconcile Spec Kit source changes, trace coverage and affected RFlow plans without changing authoritative documents.",
-      "name": "rupdatespecs",
-      "path": ".agents/skills/rupdatespecs/SKILL.md",
-      "sha256": "ba00bb8464b8bffe042fb28505fd7deee996e934bda58153ae45e6faeaa6df09",
-      "size_bytes": 1815
     },
     {
       "argument_hint": "<judge_assignment.json> | <task-and-exact-candidate>",

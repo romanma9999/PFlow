@@ -37,8 +37,6 @@ REQUIRED_ROLE_FILES = [
     ".agents/skills/_rflow_shared/flowspec_bootstrap_context_contract.md",
     ".agents/skills/_rflow_shared/specexec_contract.md",
     ".agents/skills/rinitrepo/SKILL.md",
-    ".agents/skills/rcreatespecs/SKILL.md",
-    ".agents/skills/rupdatespecs/SKILL.md",
     ".agents/skills/rcreateplan/SKILL.md",
     ".agents/skills/rplanspecs/SKILL.md",
     ".agents/skills/rexecspecs/SKILL.md",
@@ -56,8 +54,6 @@ RFLOW_SKILL_NAMES = {
     "rverify",
     "rstate",
     "rinitrepo",
-    "rcreatespecs",
-    "rupdatespecs",
     "rcreateplan",
     "rplanspecs",
     "rexecspecs",
@@ -212,6 +208,7 @@ def validate_role_artifacts() -> list[str]:
             "_rflow_shared/flowspec_role_prelude.md",
             "_rflow_shared/flowspec_bootstrap_context_contract.md",
             "_rflow_shared/specexec_contract.md",
+            "speckit.py sync FEATURE", "--apply DIGEST", "needs_review",
             "Validation Expectations",
         ],
         "flowspec_contract.md",
@@ -280,32 +277,18 @@ def validate_role_artifacts() -> list[str]:
     require_contains(
         rinitrepo,
         [
+            "Index synchronization",
             "Spec Kit",
             "dry-run",
         ],
         "rinitrepo/SKILL.md",
     )
 
-    rcreatespecs = read_text(REPO_ROOT / ".agents/skills/rcreatespecs/SKILL.md")
-    require_contains(
-        rcreatespecs,
-        ["speckit.py", "spec.md", "--dry-run"],
-        "rcreatespecs/SKILL.md",
-    )
-
-    rupdatespecs = read_text(REPO_ROOT / ".agents/skills/rupdatespecs/SKILL.md")
-    require_contains(
-        rupdatespecs,
-        [
-            "speckit.py", "--apply", "stale", "needs_review"
-        ],
-        "rupdatespecs/SKILL.md",
-    )
-
     rcreateplan = read_text(REPO_ROOT / ".agents/skills/rcreateplan/SKILL.md")
     require_contains(
         rcreateplan,
         [
+            "Index synchronization",
             "rcreate",
             "rfinalize",
             "rplan --single",
@@ -319,6 +302,7 @@ def validate_role_artifacts() -> list[str]:
     require_contains(
         rplanspecs,
         [
+            "Index synchronization",
             "validate_plan_shape.py",
             "`rcreatebatch` or `rexecbatch`",
             "batch-source-order.yml",

@@ -133,7 +133,7 @@ class Project:
             raise ValueError(f"Invalid derived index: {name}. Preserve and review before rebuilding.")
         return index
 
-    def sync(self, feature, action, apply=False):
+    def sync(self, feature, action, apply=False, *, expected_digest=None):
         current = self.snapshot(feature)
         old = self.read_index(feature)
         if action == "create" and old:
@@ -157,6 +157,11 @@ class Project:
                   "blockers": current["blockers"]}
         if action == "status":
             return {**impact, "coverage": self.coverage(current)}
+        if action == "sync":
+            # Bind review to both the old mapping and the proposed source snapshot.
+            impact["sync_sha256"] = fingerprint([old["spec_sha256"] if old else None, current["spec_sha256"]])
+            if apply and expected_digest != impact["sync_sha256"]:
+                raise ValueError("FlowSpec preview changed or missing. Repeat sync before applying.")
         if changed and apply:
             if current["blockers"]:
                 raise ValueError(str(current["blockers"]))
@@ -353,6 +358,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     commands = parser.add_subparsers(dest="action", required=True)
+    sync = commands.add_parser("sync", help="Preview a feature index or apply its reviewed changes")
+    sync.add_argument("feature")
+    sync.add_argument("--apply", dest="expected_digest", metavar="DIGEST", help="sync_sha256 from preview")
     for action in ("create", "update", "status"):
         command = commands.add_parser(action)
         command.add_argument("feature")
@@ -370,7 +378,10 @@ def main():
     args = parser.parse_args()
     try:
         project = Project(args.root)
-        if args.action == "stage":
+        if args.action == "sync":
+            result = project.sync(args.feature, "sync", apply=args.expected_digest is not None,
+                                  expected_digest=args.expected_digest)
+        elif args.action == "stage":
             result = project.stage(args.features, args.stage_id, args.waves, args.apply)
         elif args.action in ("verify", "resume"):
             result = project.verify(args.stage_id, args.expected_sha256)

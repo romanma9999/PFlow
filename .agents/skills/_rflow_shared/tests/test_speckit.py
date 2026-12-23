@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import yaml
 
@@ -71,6 +72,55 @@ class SpecKitTests(unittest.TestCase):
         self.assertEqual("current", self.invoke(script, "status", self.feature)["state"])
         for path, data in initial.items():
             self.assertEqual(data, (self.root / path).read_bytes())
+
+    def test_sync_selects_import_refresh_and_noop_without_touching_sources(self):
+        script = SHARED / "scripts/speckit.py"
+
+        def sync(*args):
+            return self.invoke(script, "sync", self.feature, *args)
+
+        for state in ("missing", "stale"):
+            before = self.files()
+            preview = sync()
+            self.assertEqual(state, preview["state"])
+            self.assertEqual(before, self.files())
+            result = sync("--apply", preview["sync_sha256"])
+            self.assertEqual("current", result["state"])
+            self.assertEqual(preview["spec_sha256"], self.project.read_index(self.feature)["spec_sha256"])
+            index = Path(result["index"])
+            self.assertEqual({index}, {path for path, data in self.files().items() if before.get(path) != data})
+            current = sync()
+            self.assertFalse(current["affected_chunks"])
+            with patch("speckit.write") as write:
+                self.project.sync(self.feature, "sync", True, expected_digest=current["sync_sha256"])
+                write.assert_not_called()
+            if state == "missing":
+                self.spec.write_text(self.spec.read_text() + "\n- FR-003: Require lockout.\n")
+
+    def test_sync_requires_review_of_current_sources_and_prior_index(self):
+        p = self.project
+        missing = p.sync(self.feature, "sync")
+        self.spec.write_text(self.spec.read_text() + "\n- FR-003: Require lockout.\n")
+        for digest in (None, missing["sync_sha256"]):
+            with self.assertRaisesRegex(ValueError, "preview changed or missing"):
+                p.sync(self.feature, "sync", True, expected_digest=digest)
+        self.assertIsNone(p.read_index(self.feature))
+        preview = p.sync(self.feature, "sync")
+        p.sync(self.feature, "sync", True, expected_digest=preview["sync_sha256"])
+        before = self.files()
+        with self.assertRaisesRegex(ValueError, "preview changed or missing"):
+            p.sync(self.feature, "sync", True, expected_digest=preview["sync_sha256"])
+        self.assertEqual(before, self.files())
+
+    def test_blocked_sync_preserves_last_good_index_and_plans(self):
+        self.prepare(self.feature)
+        self.spec.write_text(self.spec.read_text() + "\n[NEEDS CLARIFICATION: owner]\n")
+        before = self.files()
+        preview = self.project.sync(self.feature, "sync")
+        self.assertTrue(preview["blockers"])
+        with self.assertRaisesRegex(ValueError, "clarification"):
+            self.project.sync(self.feature, "sync", True, expected_digest=preview["sync_sha256"])
+        self.assertEqual(before, self.files())
 
     def test_configured_host_installation_stage_and_resume(self):
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)

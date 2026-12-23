@@ -33,7 +33,7 @@ already covers the task, the short form is `rcreate → rfinalize`. The
 readiness review is part of the nominal flow and optional in RFlow.
 
 Task definition requires no installation, Python or specification files.
-If your host cannot discover the [22 skills](.agents/skill_discovery_manifest.json),
+If your host cannot discover the [20 skills](.agents/skill_discovery_manifest.json),
 give it [rcreate](.agents/skills/rcreate/SKILL.md) and access to the referenced contracts.
 
 ### Nominal Development Flow (NDF)

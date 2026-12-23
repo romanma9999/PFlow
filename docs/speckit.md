@@ -11,7 +11,7 @@ usual RFlow prompts. The specialist path below is for explicit staged work.
 
 ## How Spec Kit uses the task definition flow
 
-`rcreatespecs → rcreateplan (once per chunk) → rplanspecs → rexecspecs`
+`rcreateplan (once per chunk) → rplanspecs → rexecspecs`
 
 For each chunk, `rcreateplan` uses the short form of the
 [Nominal Task Definition Flow (TDF)](../README.md#nominal-task-definition-flow-tdf)
@@ -44,8 +44,7 @@ for the same work to avoid starting a second implementation.
    `login-v1` is a new, unique name for this execution snapshot.
 
 ```text
-rcreatespecs 001-login --dry-run
-rcreatespecs 001-login
+rstate specs 001-login
 rcreateplan 001-login
 rstate specs 001-login
 rplanspecs login-v1 001-login
@@ -116,8 +115,16 @@ A parallel task hint alone is insufficient. Staging never executes a task.
 
 ## Update and resume
 
-Use `rupdatespecs 001-login` for a preview. Inspect changes to IDs, contracts
-and constitution. Reconcile ownership before `rupdatespecs 001-login --apply`.
+Use `rstate specs 001-login` for a read-only preview, including when the index
+is missing. During managed setup, `rinitrepo` can offer to import a selected
+feature. After managed publication, `rfinalize --spec` reconciles affected
+indexes and required new imports within the approved scope.
+
+For existing features or external changes, `rcreateplan` and `rplanspecs`
+check the index before planning. They create a missing index or refresh a
+stale one after review and authorization. Current indexes stay untouched.
+Use `rcreateplan 001-login --dry-run` for a preview without writes.
+Resolve changes to ownership, IDs, contracts and governance before continuing.
 The helper conservatively invalidates all plans within a changed feature.
 Other indexes remain untouched. Reconcile upstream indexes first. Consumer
 plans pin cross-feature prerequisites and cannot stage against a changed
@@ -158,7 +165,7 @@ From a development checkout with the Python dependencies installed, run
 ```sh
 python -B .agents/skills/_rflow_shared/scripts/validate_flowspec_workflow.py
 python -B .agents/skills/_rflow_shared/tests/test_speckit.py
-python -B .agents/skills/_rflow_shared/scripts/speckit.py --root .agents/skills/_rflow_shared/tests/fixtures/speckit-to-rflow create 001-login
+python -B .agents/skills/_rflow_shared/scripts/speckit.py --root .agents/skills/_rflow_shared/tests/fixtures/speckit-to-rflow sync 001-login
 ```
 
 The last command only previews the bundled feature. The tests create

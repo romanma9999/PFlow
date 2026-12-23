@@ -73,7 +73,6 @@ KNOWN_RFLOW_SKILLS = {
     "rcreate",
     "rcreatebatch",
     "rcreateplan",
-    "rcreatespecs",
     "reditjson",
     "rexec",
     "rexecbatch",
@@ -87,7 +86,6 @@ KNOWN_RFLOW_SKILLS = {
     "rsavefinal",
     "rsimplify",
     "rstate",
-    "rupdatespecs",
     "rverify",
 }
 
@@ -537,7 +535,7 @@ def _impact_for_change(path: str, discovered_relative: set[str]) -> tuple[set[st
 
     impacts = set(GENERIC_SKILL_DOCUMENT_TESTS)
     impacts.update(SKILL_DOCUMENT_IMPACTS.get(skill, set()))
-    if skill in {"rinitrepo", "rcreatespecs", "rupdatespecs", "rcreateplan", "rplanspecs", "rexecspecs",
+    if skill in {"rinitrepo", "rfinalize", "rcreateplan", "rplanspecs", "rexecspecs",
                  "rstate", "rplan", "rverify"}:
         impacts.add(TEST_PATHS["speckit"])
     return impacts, f"known declarative skill surface changed for {skill}: {path}"

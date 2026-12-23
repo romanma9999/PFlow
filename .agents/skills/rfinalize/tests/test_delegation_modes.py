@@ -40,7 +40,7 @@ class RfinalizeDelegationModeTests(unittest.TestCase):
         mode = " ".join((RFINALIZE / "specification_mode.md").read_text(encoding="utf-8").split())
         for marker in ("Stop for explicit owner approval", "exact complete diff", "On drift",
                        "published, reconciliation blocked", "Never replay", "hold or rejection",
-                       "rupdatespecs", "audit BASELINE.json", "verify-links", "--approve DIGEST"):
+                       "Index synchronization", "audit BASELINE.json", "verify-links", "--approve DIGEST"):
             self.assertIn(marker, mode)
         self.assertIn("no executable Prompt", " ".join(routing.split()))
 

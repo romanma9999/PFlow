@@ -102,8 +102,9 @@ options. Plain finalization remains prompt-only.
   edit an external map or maintain a retirement ledger in pure mode.
 - **Managed** uses the controlled lifecycle below. Include verification
   references to planned cases even when there is no code. Preserve the
-  original receipt for audit. Reconcile affected FlowSpec indexes through
-  `rupdatespecs` after review, or `rcreatespecs` for a requested new import.
+  original receipt for audit. After publication RFlow reconciles affected FlowSpec
+  indexes and required new imports within the reviewed scope. No separate
+  index prompt is needed. See [index synchronization](speckit.md#update-and-resume).
   Report stale plans, stages and evidence. A blocked refresh after integration
   leaves the source revision published. Retry only outstanding operations
   after verifying it.

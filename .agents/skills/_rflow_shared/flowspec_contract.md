@@ -16,8 +16,7 @@ Load `_rflow_shared/flowspec_role_prelude.md`,
 ## Ownership
 
 - `rinitrepo` owns initial configuration and managed instruction sections.
-- `rcreatespecs` owns initial chunk derivation.
-- `rupdatespecs` owns incremental reconciliation and impact.
+- The shared helper owns derived index creation, impact analysis and refresh.
 - `rcreateplan` owns one forced-single cohesive plan per chunk.
 - `rplanspecs` owns validation and ordered wave staging.
 - `rexecspecs` owns ordered wave execution.
@@ -25,13 +24,37 @@ Load `_rflow_shared/flowspec_role_prelude.md`,
 - `rcreatebatch` owns batch-index composition.
 - `rexecbatch` owns independent-wave scheduling and integrated verification.
 
-## Chunk plan state
+## Index synchronization
 
-Run the shared scripts/speckit.py helper from the project root with Python
-and -B. It reads feature documents only. Commands create, update and stage
-preview by default. Append --apply only under the owning role. Status,
-verify and resume are read-only checks. Never treat structural validation
-as a semantic review or authorization to run.
+For managed features only, follow the bootstrap contract and
+`_rflow_shared/library_contract.md`. Resolve the selected directory directly
+under the configured specs root. Use its basename as FEATURE. Inspect spec.md,
+governance, design inputs and task IDs as data. Use the configured interpreter
+from the project root for this internal preview.
+
+```sh
+python -B .agents/skills/_rflow_shared/scripts/speckit.py sync FEATURE
+```
+
+- A current index needs no write. For a missing index default to one cohesive
+  chunk. For a stale index review changed paths, added, changed and removed IDs,
+  chunk ownership, contracts, constitution, affected plans, stages and transitive
+  consumers. Reconcile prerequisites before consumers. Leave unrelated features alone.
+- Preserve the last good index on missing or renamed sources until the owner
+  resolves succession or retirement. Stop on conflicts or unclear ownership.
+  Review changes to chunks.yml before writing and repeat the preview after edits.
+  Never silently transfer coverage or drop obligations.
+- On `--dry-run` or read-only requests report proposed changes and stop before
+  writes. Otherwise, only after review, within the caller's authorization and
+  without blockers, repeat the helper with `--apply DIGEST` using the preview's
+  `sync_sha256`. On drift preview again. Check `status FEATURE` for current
+  hashes and coverage. Report unplanned and needs_review chunks. Preserve
+  existing plans, staged copies and evidence. Never restamp a stale plan.
+- Synchronization cannot edit authoritative sources, plan, stage or execute.
+  Status, verify and resume are read-only. Staging uses its own preview and
+  authorized --apply. Never treat structural validation as approval to run.
+
+## Chunk plan state
 
 Each chunk has one prompts/flowspecs/<feature>/plan-<chunk>.md owned by
 rplan. Include a level-two Library Trace heading (legacy Spec Kit Trace allowed)

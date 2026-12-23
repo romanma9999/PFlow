@@ -22,9 +22,12 @@ Load `_rflow_shared/flowspec_role_prelude.md`,
 
 ## Procedure
 
-1. Validate selected chunks, source freshness, plan metadata, criteria,
+1. Follow **Index synchronization** in the FlowSpec contract for selected
+   features in dependency order. In a dry run report missing or stale inputs
+   without writing. Require current indexes before planning or staging.
+   Validate selected chunks, source freshness, plan metadata, criteria,
    verification hooks, dependencies, exclusive resources, and artifacts.
-2. With `--autoplan`, call `rcreateplan` for eligible missing/stale chunks.
+2. With `--autoplan` outside a dry run, call `rcreateplan` for eligible missing/stale chunks.
 3. Require every selected chunk to have one cohesive plan that passes
    `validate_plan_shape.py`.
 4. Place dependency predecessors in earlier waves. Cross-wave dependencies are
@@ -35,7 +38,7 @@ Load `_rflow_shared/flowspec_role_prelude.md`,
    chunks as a cohesive FlowSpec chunk; never create dependent batch children.
 6. Review dependencies against tasks.md, plan.md, contracts and the repository.
    Require the index to declare all cross-chunk prerequisites and exclusive
-   resources. Resolve missing relationships through rupdatespecs first.
+   resources. Resolve missing relationships with the owner and repeat index synchronization first.
 7. For each approved parallel wave prepare `batch-source-order.yml` and
    `independence-assessment.yml` per the SpecExec contract. Never assume a
    task flag or model availability proves safety.

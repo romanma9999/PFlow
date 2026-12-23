@@ -49,7 +49,7 @@ Use the normal context profile policy. Escalate for cross-domain risks.
 Keep product-specific verification hooks in the plan's checks.
 
 The default is one cohesive chunk named after the feature. When decomposition
-is justified, the creation or update skill may supply chunks.yml beside the
+is justified, the reviewed synchronization step may supply chunks.yml beside the
 index before deriving it. Use a mapping from globally unique chunk IDs to
 covers (all owned IDs exactly once), optional depends_on (other chunk IDs,
 including other features) and resources (exclusive names). Treat setup,

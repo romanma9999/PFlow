@@ -47,13 +47,17 @@ integrity, isolation, concurrency safety, or security.
 
 ## Role boundaries
 
+The internal **Index synchronization** procedure in `flowspec_contract.md`
+owns derived FlowSpec indexes. Setup, managed publication and planning can
+request it within their existing authority. Inspection and execution never
+refresh an index.
+
 | Role           | Unique authority sentence                                                                                                                                                                                                   |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `rclarify`     | Takes a task definition plus corrections, returns clarified task state, may revise prompt-state content, and must not finalize, evaluate, plan, or execute.                                                                 |
 | `rcreate`      | Takes a task request, returns a paste-ready structured prompt definition, may update prompt-state artifacts when its workflow calls for them, and must not evaluate, plan, or execute.                                      |
 | `rcreatebatch` | Takes prepared cohesive child folders and independence evidence, writes a validated flat batch index, and must not decompose, schedule, or execute work.                                                                    |
 | `rcreateplan`  | Takes one FlowSpec chunk, writes one traced cohesive saved plan through existing prompt/planning owners, and must not decompose the chunk or execute it.                                                     |
-| `rcreatespecs` | Takes Spec Kit sources, writes a lightweight FlowSpec index and mappings, and must not perform incremental reconciliation, planning, or execution.                                                             |
 | `reditjson`    | Takes a repository-local JSON operation, performs owner-scoped schema-aware mechanics, may atomically replace complete JSON, and must not decide workflow semantics or verdicts.                                           |
 | `rexec`        | Takes a finalized prompt, validated direct handoff, or cohesive plan, trusts its finalized task-definition projection, owns one main pass plus bounded fresh non-semantic review/fix workers, may dispatch one fresh terminal `rverify` only with explicit `--verify`, and must not redefine the task, author semantic verdicts, accept, or own durable repair state. |
 | `rexecbatch`   | Takes a validated independent batch, writes batch run/result evidence while scheduling isolated child `rexecplan` workflows and integrated verification, and must not run a dependency graph or repair cross-child defects. |
@@ -68,7 +72,6 @@ integrity, isolation, concurrency safety, or security.
 | `rsavefinal`   | Takes the raw finalized prompt, writes that prompt alone under `prompts/`, and must not save workflow metadata, plan, or execute.                                                                                           |
 | `rsimplify`    | Takes an explicitly invoked existing-code scope, writes lean-conformance changes including approved semantic deltas, preserves behavior outside that delta, and must not redefine authority or participate in orchestration.   |
 | `rstate`       | Reads workflow or Spec Kit state, returns validation, coverage, summaries or resume points, and must not write orchestrator-owned state or decide verdicts.                                                                             |
-| `rupdatespecs` | Takes changed Spec Kit sources plus existing FlowSpec state, writes minimal incremental reconciliation and impact metadata, and must not reinitialize unaffected FlowSpecs, plan, or execute.                               |
 | `rverify`      | Takes one explicit full- or delta-audit assignment, returns the canonical semantic verdict in a `judge_result`, and must not edit, orchestrate, integrate, or accept implementation.                                              |
 
 Plain `rexec` never launches a judge. `rexec --verify` is the only direct mode
