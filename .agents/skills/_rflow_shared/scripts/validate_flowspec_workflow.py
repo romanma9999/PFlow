@@ -50,6 +50,7 @@ RFLOW_SKILL_NAMES = {
     "rexec",
     "rexecbatch",
     "rexecplan",
+    "rreview",
     "rverify",
     "rstate",
     "rinitrepo",

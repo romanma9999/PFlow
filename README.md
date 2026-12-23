@@ -33,7 +33,7 @@ already covers the task, the short form is `rcreate → rfinalize`. The
 readiness review is part of the nominal flow and optional in RFlow.
 
 Task definition requires no installation, Python or specification files.
-If your host cannot discover the [20 skills](.agents/skill_discovery_manifest.json),
+If your host cannot discover the [21 skills](.agents/skill_discovery_manifest.json),
 give it [rcreate](.agents/skills/rcreate/SKILL.md) and access to the referenced contracts.
 
 ### Nominal Development Flow (NDF)
@@ -112,6 +112,33 @@ already says **above 8 °C** and the alarm trips at exactly 8, send
 `rcreate Fix the false alarm at 8 °C under the existing rule`, then
 `rfinalize --direct`. The [worked examples](docs/library.md#specification-only-review)
 show both paths, including exceptions missing from an index.
+
+## Review existing work
+
+Use [rreview](.agents/skills/rreview/SKILL.md) for a read-only engineering
+review at any time. It needs no task definition or plan. Send one prompt.
+
+```text
+rreview
+rreview src/auth/ for error handling and test gaps
+rreview main...HEAD
+rreview specs/001-login/ for conflicting requirements
+rreview the entire repository for architectural maturity
+```
+
+With no target, it covers staged, unstaged and untracked changes, excluding
+ignored files. A clean working tree ends the review. A three-dot range reviews
+changes from the merge base to the right-hand commit.
+
+The response ranks findings with stable IDs, source references, impact and
+acceptance criteria. It makes no edits and grants no acceptance. Use `rrefine`
+for a draft prompt and `rverify` for an assigned exact-candidate audit.
+
+To pursue selected findings, start a separate task in the same conversation.
+
+```text
+rcreate Address R1 and R3 from this review.
+```
 
 ## Optional Project Initialization Flow (PIF)
 

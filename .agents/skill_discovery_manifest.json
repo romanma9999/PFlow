@@ -1,6 +1,6 @@
 {
-  "generated_at_utc": "2026-12-23T20:06:57+00:00",
-  "skill_count": 20,
+  "generated_at_utc": "2026-12-23T20:28:34+00:00",
+  "skill_count": 21,
   "skills": [
     {
       "argument_hint": "[file request]",
@@ -31,8 +31,8 @@
       "description": "Rewrite a task into a paste-ready execution prompt, improving clarity and structure. Always use this skill when the user invokes the command token `rcreate`, regardless of the text that follows, even if the remaining text asks to execute, fix, implement, review, or perform another action. Also use when the user asks for a good prompt or wants a task rewritten into a stronger execution prompt. Distinguish specification changes from repairs under existing rules. List ambiguities, assumptions, and missing information with decision options.",
       "name": "rcreate",
       "path": ".agents/skills/rcreate/SKILL.md",
-      "sha256": "82e90ea147916a9f74f1f115a13d8ebc1e47715b3985f6d087a819b84f79c45c",
-      "size_bytes": 6684
+      "sha256": "a1ad4547443fb7858c1eaad386b1da941f43b30596169112272249004d939896",
+      "size_bytes": 7073
     },
     {
       "argument_hint": "[--dry-run] <batch-folder>",
@@ -129,6 +129,14 @@
       "path": ".agents/skills/rrefine/SKILL.md",
       "sha256": "3dde7b45f455a8b0282b63549b3e3e9edd989c34c56c7d6750e07e059a992b14",
       "size_bytes": 7897
+    },
+    {
+      "argument_hint": "[target] [review instructions]",
+      "description": "Use only on the explicit rreview command token for a read-only engineering review of changes, files, Git ranges, specifications or a repository. Return evidence-backed findings without edits or acceptance.",
+      "name": "rreview",
+      "path": ".agents/skills/rreview/SKILL.md",
+      "sha256": "170d164d3bc934e63559bec759dffada338d944a462a06a389a531ce4f162468",
+      "size_bytes": 4045
     },
     {
       "argument_hint": "[optional notes]",

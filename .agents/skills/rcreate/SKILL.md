@@ -22,6 +22,12 @@ Use this skill when:
 
 ## Behavior
 
+When the user selects findings from an `rreview` report, resolve only the
+selected IDs against that report. Preserve each ID, source anchor, problem and
+expected outcome in the draft. Recheck relevant sources for drift. If the
+report, selection or current applicability is unclear, ask for clarification.
+Recommendations are proposals and do not authorize edits or specification changes.
+
 The `rcreate --constitution` option is retired. For an explicit `rcreate`
 with the standalone unquoted `--constitution` token or its assignment form
 (including repeats, assignments or combinations) stop before drafting or

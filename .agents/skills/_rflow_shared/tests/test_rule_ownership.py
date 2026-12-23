@@ -36,6 +36,23 @@ class RuleOwnershipTests(unittest.TestCase):
         self.assertIn("reditjson", architecture)
         self.assertIn("never authorize acceptance", architecture)
 
+    def test_review_discovery_and_advisory_handoff(self) -> None:
+        manifest = json.loads((ROOT / ".agents/skill_discovery_manifest.json").read_text(encoding="utf-8"))
+        review, = [item for item in manifest["skills"] if item["name"] == "rreview"]
+        self.assertEqual("[target] [review instructions]", review["argument_hint"])
+        self.assertIn("read-only", review["description"])
+        skill = (ROOT / review["path"]).read_text(encoding="utf-8")
+        ownership = (SHARED / "role_ownership_contract.md").read_text(encoding="utf-8")
+        owner, = [line for line in ownership.splitlines() if line.startswith("| `rreview`")]
+        self.assertIn("advisory findings", owner)
+        self.assertIn("Never issue a judge verdict or grant acceptance", skill)
+        example = "rcreate Address R1 and R3 from this review."
+        self.assertIn(example, skill)
+        self.assertIn(example, (ROOT / "README.md").read_text(encoding="utf-8"))
+        create = (SHARED.parent / "rcreate/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("selected IDs", create)
+        self.assertIn("`rreview`", create)
+
     def test_dispatch_carrier_has_immutable_coordinates_and_worker_only_pain_context(self) -> None:
         carrier = (ROOT / ".agents/skills/rexecplan/role_dispatch_prompt_template.md").read_text(encoding="utf-8")
         self.assertEqual(

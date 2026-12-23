@@ -85,6 +85,7 @@ KNOWN_RFLOW_SKILLS = {
     "rinitrepo",
     "rplan",
     "rplanspecs",
+    "rreview",
     "rsavefinal",
     "rsimplify",
     "rstate",
