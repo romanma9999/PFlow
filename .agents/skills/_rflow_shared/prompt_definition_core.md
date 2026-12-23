@@ -46,19 +46,22 @@ assumptions.
 
 ## Workflow Handoff State
 
-Across `rcreate`, `rclarify`, `rrefine`, and `rfinalize`, preserve
+Across `rinitproject`, `rcreate`, `rclarify`, `rrefine`, and `rfinalize`, preserve
 the latest prompt, clarifications, assumptions/defaults, ambiguities, and
 missing information. Handoffs name the next owner and pass task-specific state,
 not its procedure. Automatically changed scope, assumptions, dependencies,
 criteria, artifacts, evidence, or verification must remain visible; prompt-only
 wording changes may stay local.
 
-An explicit `task_type: constitution` belongs to the successful draft snapshot.
-Keep it visible across clarification, refinement and finalization, and retain
-it verbatim in any exported or restored task-definition snapshot. When resuming
-from an incomplete excerpt, recover the original type and answers first. A new
-rcreate starts a new task. A constitution snapshot is resumable draft state
-and has no executable prompt or rsavefinal output.
+An explicit `task_type: project_definition` belongs to the successful draft.
+Follow `project_definition_contract.md` through clarification, refinement
+and finalization. Preserve the type, intent, original binding, scope, answers,
+obligations, impact and open decisions in any exported or restored task-definition snapshot.
+Recover missing fields before applying deltas. Never resolve material project
+decisions by default. No executable prompt or saved output exists for this
+type. For a legacy `task_type: constitution` stop and use `rinitproject` to
+reconfirm intent and prior answers against the current source. A new `rcreate`
+starts a separate task.
 
 ### Snapshot and Delta Loading
 

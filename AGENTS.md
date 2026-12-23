@@ -4,7 +4,7 @@
 
 - Discover commands in `.agents/skill_discovery_manifest.json`. When a skill is invoked, read its `SKILL.md` and the shared contracts it calls for. Paths starting with `_rflow_shared/` are relative to `.agents/skills/`.
 - Follow the command token rules in `.agents/skills/_rflow_shared/prompt_definition_core.md`. Preserve the distinction between preparing a task, planning it, and executing it. Only dispatch agents when authorized.
-- Use the host project's own conventions and declared spec index where applicable. Ordinary skill use requires no spec tree. Initialize optional spec workflows through `rinitrepo`.
+- Use the host project's own conventions and declared spec index where applicable. Ordinary skill use requires no spec tree. Configure optional spec tooling through `rinitrepo`. Use `rinitproject` for project engineering decisions.
 - Keep role responsibilities in their owning contracts and the matching profiles under `.codex/agents/`. Resolve project paths from the repository root. Put scratch files under `.runtime/tmp/`.
 
 ## Coding defaults

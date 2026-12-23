@@ -264,7 +264,7 @@ def main():
     native.add_argument("feature")
     native.add_argument("--legacy-approved-constitution", metavar="SHA256",
                         help="Exact bytes verified against an existing project approval record")
-    governance = actions.add_parser("native-constitution", help="Stage a finalized rcreate --constitution task")
+    governance = actions.add_parser("native-constitution", help="Stage an finalized project draft for native review")
     for command in (native, governance):
         command.add_argument("--kit", type=Path, help="Pinned Spec Kit installation, default project root")
     for action in ("propose", "migrate", "native-review"):

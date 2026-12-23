@@ -4,11 +4,18 @@ description: Schedule a validated independent batch as resident-role cohesive ch
 argument-hint: "<batch-index> | resume <run.json> [--max-concurrency <positive-int>] [--strict-judge] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]"
 ---
 
+For an incoming `task_type: project_definition` or legacy `task_type: constitution`
+draft, stop before side effects. Follow `_rflow_shared/prompt_definition_core.md`.
+Only a current project draft can proceed to `rfinalize --spec` for owner review.
+
 # Independent Batch Execution
 
 In managed mode apply `_rflow_shared/library_contract.md` within this role’s existing authority.
 
 Apply `_rflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below.
+Before dispatch, resume and acceptance, recheck applicable project rules
+against the plan revision. Preserve required case IDs and evidence gates
+through child assignments and audits. Stop affected work on drift.
 
 Use only on a validated flat independent batch. The batch orchestrator owns
 scheduling, compact child summaries, deterministic integration, the separate

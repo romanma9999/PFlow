@@ -4,6 +4,10 @@ description: Plan approved managed features, prepare a verified execution stage 
 argument-hint: "<feature-id>... [--dry-run | --exec]"
 ---
 
+For an incoming `task_type: project_definition` or legacy `task_type: constitution`
+draft, stop before side effects. Follow `_rflow_shared/prompt_definition_core.md`.
+Only a current project draft can proceed to `rfinalize --spec` for owner review.
+
 # Plan managed features
 
 Apply Command Token Invocation and `_rflow_shared/portable.md`. Require

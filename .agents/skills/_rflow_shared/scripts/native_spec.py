@@ -13,7 +13,8 @@ from rflow_config import contained
 # github/spec-kit v1.5.1, 76b80b5f439b7413978c2b28c752a09f92918b3e, Codex skills, Python.
 CONSTITUTION = ".specify/memory/constitution.md"
 APPROVAL = ".rflow-constitution.json"
-GUIDANCE = "Use rcreate --constitution, rclarify, then rfinalize --spec to review the managed constitution"
+GUIDANCE = ("Use rinitproject to create or explicitly amend the project definition, "
+            "then rclarify and rfinalize --spec for review")
 ASSETS = {
     ".agents/skills/speckit-constitution/SKILL.md": "fda9039b316273443552b2970771a8c63dc4c741c7db44cdc074393da05f67ba",
     ".specify/templates/constitution-template.md": "ce7549540fa45543cca797a150201d868e64495fdff39dc38246fb17bd4024b3",

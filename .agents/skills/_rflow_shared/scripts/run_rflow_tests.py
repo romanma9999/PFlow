@@ -37,6 +37,8 @@ TEST_PATHS = {
     "bench_routing": ".agents/skills/_rflow_bench/tests/test_routing_cases.py",
     "bench_static": ".agents/skills/_rflow_bench/tests/test_suite_static.py",
     "library": ".agents/skills/_rflow_shared/tests/test_library.py",
+    "project": ".agents/skills/rinitproject/tests/test_project_definition.py",
+    "handoff": ".agents/skills/_rflow_shared/tests/test_finalized_task_definition_flow.py",
     "speckit": ".agents/skills/_rflow_shared/tests/test_speckit.py",
     "check_evidence": ".agents/skills/_rflow_shared/tests/test_check_evidence.py",
     "shared_flowspec": ".agents/skills/_rflow_shared/tests/test_flowspec_wave_architecture.py",
@@ -79,6 +81,7 @@ KNOWN_RFLOW_SKILLS = {
     "rexecspecs",
     "rfinalize",
     "rrefine",
+    "rinitproject",
     "rinitrepo",
     "rplan",
     "rplanspecs",
@@ -116,7 +119,8 @@ SKILL_DOCUMENT_IMPACTS = {
         TEST_PATHS["rplan_independence"],
         TEST_PATHS["rplan_lifecycle"],
     },
-    "rstate": {TEST_PATHS["rstate"]},
+    "rinitproject": {TEST_PATHS["project"], TEST_PATHS["handoff"], TEST_PATHS["library"]},
+    "rstate": {TEST_PATHS["rstate"], TEST_PATHS["project"]},
 }
 
 SKILL_SCRIPT_IMPACTS = {

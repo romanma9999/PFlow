@@ -12,12 +12,13 @@ prepare isolation or review bytes. It cannot perform a skill's reasoning.
 ## Project constitution
 
 Managed rinitrepo reports the configured constitution and directs new projects
-to `rcreate --constitution`, `rclarify` and `rfinalize --spec`. It does not
+to `rinitproject`, `rclarify` and `rfinalize --spec`. It does not
 author or invoke Spec Kit. Preserve any approved document byte for byte.
 Tracked content and scaffolds do not establish approval.
 
-Only the explicit finalized constitution task selects this native route. At
-a clean project base run `library.py native-constitution [--kit KIT_ROOT]`.
+Map a finalized `task_type: project_definition` to the adapter's internal
+`constitution` stage only in managed mode. At a clean project base run
+`library.py native-constitution [--kit KIT_ROOT]`.
 Review the returned base, existing constitution path and previous SHA-256.
 Use the staged installed `speckit-constitution/SKILL.md` with the resolved
 principles, prior answers and exact amendment intent. Follow its scope guard,
@@ -25,7 +26,10 @@ hooks, real template resolver, version and impact report instructions. Native
 can discover the complete configured library corpus inside the stage. Keep
 the Sync Impact Report in private evidence and remove it from the proposed
 source per the upstream instructions. Preserve settled policy and ask only
-for consequential missing decisions.
+for consequential missing decisions. Include the agreed `rflow-project`
+block in the native output. Validate the staged constitution against the
+original project binding and decisions before native review and publication.
+With a custom destination, the stage still uses Spec Kit's standard location.
 
 Run `native-review STAGE REQUEST.yml` with owner, reason and any necessary
 consumer review rationale. Show the full diff for the constitution and the

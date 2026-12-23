@@ -43,21 +43,26 @@ def read_mapping(path):
         raise ValueError(f"{path.name}: configuration must be a regular local file")
     if not path.exists():
         return {}
+    return parse_mapping(path.read_text(encoding="utf-8"), path.name)
+
+
+def parse_mapping(text, source):
+    """Read unique string keys from standalone or embedded YAML."""
     import yaml
 
     class UniqueLoader(yaml.SafeLoader):
         def construct_mapping(self, node, deep=False):
             values = super().construct_mapping(node, deep)
             if len(values) != len(node.value) or not all(isinstance(k, str) for k in values):
-                raise ValueError(f"{path.name}: expected unique string keys")
+                raise ValueError(f"{source}: expected unique string keys")
             return values
 
     try:
-        value = yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueLoader)
+        value = yaml.load(text, Loader=UniqueLoader)
     except yaml.YAMLError as exc:
-        raise ValueError(f"{path.name}: invalid YAML near {getattr(exc, 'problem_mark', None)}") from exc
+        raise ValueError(f"{source}: invalid YAML near {getattr(exc, 'problem_mark', None)}") from exc
     if not isinstance(value, dict):
-        raise ValueError(f"{path.name}: expected a mapping")
+        raise ValueError(f"{source}: expected a mapping")
     return value
 
 

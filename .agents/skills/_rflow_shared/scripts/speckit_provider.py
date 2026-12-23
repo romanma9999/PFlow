@@ -176,10 +176,19 @@ def conversion(library, constitution):
     """Adopt existing files in place, preserving every relative link and original byte."""
     settings = {"provider": "speckit", "constitution": ".specify/memory/constitution.md"}
     outputs = {settings["constitution"]: constitution.encode()}
-    if library.docs:
+    from project_definition import policy, source_path
+    previous = source_path(library.config)
+    adopted = policy(library.docs.get(previous, b""))
+    proposed = policy(outputs[settings["constitution"]])
+    if adopted and proposed != adopted:
+        raise ValueError("Carry the approved rflow-project policy unchanged through migration")
+    sources = [name for name in library.docs if not adopted or name != previous]
+    if sources:
         index = library.folder + "/000-adoption/spec.md"
         lines = ["# Adopted requirements", "", "The linked documents remain authoritative.", ""]
-        lines.extend(f"Source: {name}" for name in library.docs)
+        if adopted:
+            lines.append(f"Historical project definition: {previous}. The managed constitution now governs.")
+        lines.extend(f"Source: {name}" for name in sources)
         outputs[index] = ("\n".join(lines) + "\n").encode()
     return settings, outputs
 

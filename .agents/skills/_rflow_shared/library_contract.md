@@ -90,5 +90,8 @@ replacement. A digest binds bytes and does not authenticate an owner.
 For explicit adoption use `migrate REQUEST.yml` with owner, reason and reviewed
 constitution instead of edits. Resolve conflicts and ownership, review active
 plans and evidence, freeze concurrent edits and review the complete mapping
-before approval. Rerun discovery after cutover. Never use a provider outage
+before approval. Carry any adopted `rflow-project` policy unchanged into
+the reviewed constitution. The old pure definition becomes historical.
+Review remaining prose for parity and recheck readiness evidence against
+the new authority. Rerun discovery after cutover. Never use a provider outage
 as permission to fall back to pure operation.

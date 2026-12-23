@@ -13,7 +13,7 @@ def fingerprint(document):
     return sha(json.dumps(document, sort_keys=True, separators=(",", ":")).encode())
 
 
-def markdown(text):
+def markdown(text, *, include_openers=False):
     """Ignore comments and fenced examples without changing source line numbers."""
     text = re.sub(r"<!--.*?-->", lambda m: "\n" * m[0].count("\n"), text, flags=re.S)
     fence = None
@@ -26,6 +26,8 @@ def markdown(text):
         block = re.match(r"(`{3,}|~{3,})", line)
         if block:
             fence = block[1]
+            if include_openers:
+                yield number, line
             continue
         yield number, line
     if fence:

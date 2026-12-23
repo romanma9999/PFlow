@@ -18,6 +18,8 @@ from speckit import Project
 
 MANAGED = "version: 2\nlibrary: {mode: managed, provider: speckit}\n"
 ADOPTION = {"owner": "Systems", "reason": "Adopt controlled sources", "constitution": "# Reviewed rules\n"}
+CONTRACT = (SCRIPTS.parent / "project_definition_contract.md").read_text(encoding="utf-8")
+PROJECT_BLOCK = "```rflow-project" + CONTRACT.split("```rflow-project")[1].split("```")[0] + "```\n"
 SYSTEM = """# Cold storage
 
 | ID | Requirement | Owner |
@@ -254,6 +256,32 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
         self.put("specs/alarm/spec.md", SYSTEM)
         self.assertIn("SYS-01", Library(self.root).receipt["nodes"])
 
+    def test_reviewed_project_pure_publication_and_migration(self):
+        self.commit()
+        name = "specs/project.md"
+        document = "# Project\n" + PROJECT_BLOCK
+        request = {"owner": "Product", "reason": "Set target", "edits": [{"path": name, "new": document}]}
+        library = Library(self.root)
+        pending = prepare(library, request, "propose", pure=True)
+        self.assertFalse((self.root / name).exists())
+        request["edits"][0]["new"] = document.replace("target_trl: 6", "target_trl: 10")
+        with self.assertRaisesRegex(ValueError, "TRL"):
+            prepare(library, request, "propose", pure=True)
+        request["edits"][0]["new"] = document + "Changed"
+        with self.assertRaisesRegex(ValueError, "Stale"):
+            prepare(library, request, "propose", pending["digest"], pure=True)
+        request["edits"][0]["new"] = document
+        result = prepare(library, request, "propose", pending["digest"], pure=True)
+        self.git("merge", "--ff-only", result["candidate"])
+        request["edits"] = [{"path": name, "old": document, "new": "# Lost policy"}]
+        with self.assertRaisesRegex(ValueError, "Preserve"):
+            prepare(Library(self.root), request, "propose", pure=True)
+        with self.assertRaisesRegex(ValueError, "unchanged"):
+            prepare(Library(self.root), ADOPTION, "migrate")
+        self.publish("migrate", {**ADOPTION, "constitution": document, "reviews": {name: "Policy retained"}})
+        self.assertEqual(document, (self.root / ".specify/memory/constitution.md").read_text())
+        self.assertFalse((self.root / "specs/000-adoption").exists())
+
     def test_native_constitution_precedes_features_and_preserves_existing(self):
         from unittest.mock import patch
         import native_spec
@@ -273,11 +301,11 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
                                "native-review", digest, stage_name=folder)
 
             name = native_spec.CONSTITUTION
-            with self.assertRaisesRegex(ValueError, "rcreate --constitution"):
+            with self.assertRaisesRegex(ValueError, "rinitproject"):
                 stage("alarm")
             self.put(name, "# [PROJECT_NAME] Constitution")
             self.commit()
-            with self.assertRaisesRegex(ValueError, "rcreate --constitution"):
+            with self.assertRaisesRegex(ValueError, "rinitproject"):
                 stage("alarm")
             self.put(name, "# Draft principles")
             self.commit()
@@ -285,7 +313,10 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
                 stage("alarm")
             folder = stage(None)
             self.assertEqual((self.root / folder / other).read_text(), "# Existing feature")
-            target = self.put(folder + "/" + name, "# Reviewed principles")
+            target = self.put(folder + "/" + name, "```rflow-project\nscope: Incomplete\n```")
+            with self.assertRaisesRegex(ValueError, "rflow-project"):
+                review(folder)
+            target.write_text("# Reviewed principles")
             first = review(folder)
             self.assertEqual((self.root / name).read_text(), "# Draft principles")
             self.assertFalse((self.root / native_spec.APPROVAL).exists())
@@ -298,11 +329,16 @@ assert lib.search('cooling')['matches'][0]['path'] == 'specs/old/limits.md'
             with self.assertRaisesRegex(ValueError, "Stale native"):
                 review(folder)
             amendment = stage(None)
-            self.put(amendment + "/" + name, "# Amended principles")
+            updated = "# Amended principles\n" + PROJECT_BLOCK
+            self.put(amendment + "/" + name, updated)
             preview = review(amendment)
             self.assertEqual((self.root / name).read_text(), "# Reviewed principles")
             self.git("merge", "--ff-only", review(amendment, preview["digest"])["candidate"])
-            self.assertEqual((self.root / stage("alarm") / name).read_text(), "# Amended principles")
+            self.assertEqual((self.root / stage("alarm") / name).read_text(), updated)
+            removal = stage(None)
+            self.put(removal + "/" + name, "# Lost project policy")
+            with self.assertRaisesRegex(ValueError, "Preserve"):
+                review(removal)
             self.put(name, "# Bypassed review")
             self.commit()
             with self.assertRaisesRegex(ValueError, "Missing approval"):

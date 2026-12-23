@@ -33,7 +33,7 @@ already covers the task, the short form is `rcreate → rfinalize`. The
 readiness review is part of the nominal flow and optional in RFlow.
 
 Task definition requires no installation, Python or specification files.
-If your host cannot discover the [19 skills](.agents/skill_discovery_manifest.json),
+If your host cannot discover the [20 skills](.agents/skill_discovery_manifest.json),
 give it [rcreate](.agents/skills/rcreate/SKILL.md) and access to the referenced contracts.
 
 ### Nominal Development Flow (NDF)
@@ -112,6 +112,29 @@ already says **above 8 °C** and the alarm trips at exactly 8, send
 `rcreate Fix the false alarm at 8 °C under the existing rule`, then
 `rfinalize --direct`. The [worked examples](docs/library.md#specification-only-review)
 show both paths, including exceptions missing from an index.
+
+## Optional Project Initialization Flow (PIF)
+
+`rinitproject → rclarify* → rrefine → rfinalize --spec`
+
+Use `rinitrepo` for tools and models, `rinitproject` for engineering decisions
+and `rcreate` for individual tasks. You can keep using existing projects
+without adopting this flow. For example, start with this prompt.
+
+```text
+rinitproject Design an embedded cargo alarm for a TRL 6 demonstration on target hardware.
+```
+
+Review the suggested disciplines, environments, deliverables, test evidence
+and approval rules. Clarify open decisions. Refinement is optional.
+Only `rfinalize --spec` can publish after you approve the exact diff.
+Initialization ends with a receipt. It creates no implementation plan or code.
+
+With an existing definition, `rinitproject` reviews it. To propose a change,
+try `rinitproject Amend the next milestone to TRL 7`. Use `rstate project`
+to inspect targets, evidence and gaps. The [design](docs/project-initialization.md)
+explains the nine NASA technology readiness levels and how RFlow tailors its
+suggestions. The retired `rcreate --constitution` option now points here.
 
 ## Choose how specifications are managed
 

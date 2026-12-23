@@ -231,7 +231,7 @@ def run(args):
     if config["features"]["specifications"]:
         specs = specification_settings(config)
         report["specifications"] = {**specs, "constitution_present": contained(root, specs["constitution"]).is_file(),
-                                    "before_authoring": "If approval is missing, use rcreate --constitution, rclarify, then rfinalize --spec"}
+                                    "before_authoring": "If approval is missing, use rinitproject, rclarify, then rfinalize --spec"}
     if selected:
         for key in ("configuration", "model_profile", "host", "context_mode"):
             report[key] = config[key]

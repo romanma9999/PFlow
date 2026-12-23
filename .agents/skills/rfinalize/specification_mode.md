@@ -11,6 +11,21 @@ specification delta. Do not produce an implementation prompt, call
 `rsavefinal`, `rplan`, `rexec` or a judge, generate tasks, stage work, or
 change product code. Publication is a separate authorized operation.
 
+## Project definition
+
+For `task_type: project_definition` apply `_rflow_shared/project_definition_contract.md`.
+Require the complete create or amend handoff. Recheck the original source
+binding, answers, impact and dependencies. Return unresolved choices to
+`rclarify`. For a changed base return to `rinitproject` for a fresh review.
+Never use an ordinary task to bypass project review.
+
+Apply the review gates below to the definition alone and, in managed mode,
+its approval receipt. Validate the full proposed Markdown with the project
+`preview` procedure before showing the diff and again immediately before
+publication. Compare the proposed digest, policy and all approved inputs.
+Any change voids approval. Verify the published bytes against that digest.
+Stop at the receipt. Do not generate deliverables or record achieved TRLs.
+
 ## Resolve and review
 
 1. Use the latest resolved task and clarifications under
@@ -66,11 +81,9 @@ manually. This option never enables a provider or a retirement registry.
 
 ### Managed library
 
-For `task_type: constitution`, follow **Project constitution** in
-`_rflow_shared/native_specification.md` and the same exact-review and Git
-publication gates below. Review the governing document and its approval
-receipt only. Report the reviewed constitution revision and affected consumers.
-Stop before feature authoring, planning, execution or index import.
+For `task_type: project_definition` follow **Project constitution** in
+`_rflow_shared/native_specification.md`, then the Git publication gates below.
+Skip the feature route. Report the reviewed revision and affected consumers.
 
 Use `_rflow_shared/library_contract.md` for discovery and trace, then
 `_rflow_shared/native_specification.md` for the mandatory native handoff.

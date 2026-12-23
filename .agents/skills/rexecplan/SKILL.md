@@ -4,11 +4,18 @@ description: Execute one cohesive plan through resident worker/judge repair cycl
 argument-hint: "<cohesive-plan-path> | resume <run.json> [--strict-judge] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]"
 ---
 
+For an incoming `task_type: project_definition` or legacy `task_type: constitution`
+draft, stop before side effects. Follow `_rflow_shared/prompt_definition_core.md`.
+Only a current project draft can proceed to `rfinalize --spec` for owner review.
+
 # Cohesive Plan Execution
 
 In managed mode apply `_rflow_shared/library_contract.md` within this role’s existing authority.
 
 Apply `_rflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below.
+Before dispatch, resume and acceptance, recheck applicable project rules
+against the plan revision. Preserve required case IDs and evidence gates
+through child assignments and audits. Stop affected work on drift.
 
 Apply `../_rflow_shared/testing_design_principles.md` when testing or
 verification execution is affected. Trust the already validated plan

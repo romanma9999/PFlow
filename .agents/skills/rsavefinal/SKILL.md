@@ -4,9 +4,9 @@ description: Save the finalized prompt from rfinalize as a standalone file in pr
 argument-hint: "[optional notes]"
 ---
 
-For an incoming `task_type: constitution` draft, stop before side effects and
-direct the user to `rfinalize --spec` for reviewed managed publication.
-
+For an incoming `task_type: project_definition` or legacy `task_type: constitution`
+draft, stop before side effects. Follow `_rflow_shared/prompt_definition_core.md`.
+Only a current project draft can proceed to `rfinalize --spec` for owner review.
 
 # rsavefinal
 

@@ -14,6 +14,11 @@ Determine the shared mode under `_rflow_shared/portable.md`. In managed mode
 follow `_rflow_shared/library_contract.md` at the current role boundary,
 including full integrity checks. Carry revision and affected IDs in the trace.
 
+Check project-wide governance under `portable.md` even on a keyword miss.
+For affected work carry the definition revision, required deliverables, test
+case IDs and evidence gates into the existing task projection. Route changes
+to the project definition itself to `rinitproject`.
+
 ### Pure discovery
 
 1. Read governing instructions and the declared map first when applicable.

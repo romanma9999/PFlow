@@ -5,6 +5,8 @@ staged Assignment bytes, validate `judge_assignment`, and treat it as read-only
 and authoritative. Resolve all paths from Workspace and verify the detached
 checkout HEAD and status before and after auditing.
 The validated assignment is the complete run context for that judge turn.
+Check assigned project obligations and test case expectations against actual
+evidence. A verdict never certifies technology readiness.
 Validate each supplied check-evidence reference against the exact candidate,
 procedure digest, environment fingerprint, and artifact digests. Reuse valid
 deterministic evidence while independently assessing whether it satisfies the

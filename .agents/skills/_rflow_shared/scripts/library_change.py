@@ -11,6 +11,7 @@ import yaml
 
 from library import Library, changes
 from library_text import fingerprint, sha
+from project_definition import policy as project_policy, source_path
 from rflow_config import contained, provider_for, read_settings, specification_settings, validate
 
 
@@ -152,6 +153,12 @@ def prepare(library, request, action, approval=None, *, pure=False, stage_name=N
             outputs[APPROVAL] = (json.dumps(record, indent=2) + "\n").encode()
     else:
         outputs = migrate(library, request, head) if migration else edits(library, request)
+    project = source_path(library.config)
+    if not migration and project in outputs:
+        if library.provider and (not native or info.get("task_type") != "constitution"):
+            raise ValueError("Use rinitproject and native constitution review for project changes")
+        if project_policy(outputs[project]) is None and project_policy(library.docs.get(project, b"")):
+            raise ValueError("Preserve the existing rflow-project block")
     docs = {**library.docs, **{k: v for k, v in outputs.items() if k.endswith((".md", ".markdown"))}}
     if len({name.casefold() for name in docs}) != len(docs):
         raise ValueError("Library paths differ only by case")

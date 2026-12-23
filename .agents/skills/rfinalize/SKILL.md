@@ -30,9 +30,12 @@ interpreting the remaining instructions.
 - Reject `--plan-group` and `--plan-prefix`. Use them on a separate `rplan`
   invocation after plain finalization.
 
-If the resolved snapshot has `task_type: constitution`, require managed mode
-and `--spec` alone. Reject the default executable prompt and all save, plan
-and execution routes before side effects. Never infer this type from prose.
+If the resolved snapshot has `task_type: project_definition`, require
+`--spec` alone in either mode. Reject the default executable prompt and
+all save, planning and execution routes before side effects. Recover missing
+handoff fields and resolve open decisions with the owner before publication.
+Stop on a legacy `task_type: constitution` and return to `rinitproject`.
+Never infer a project draft from prose.
 
 For `--spec` alone load `specification_mode.md` and stop there. This branch
 returns a specification review or publication receipt. It produces no

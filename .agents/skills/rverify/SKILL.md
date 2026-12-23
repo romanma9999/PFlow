@@ -13,6 +13,10 @@ Apply `_rflow_shared/portable.md` before routing or dispatch. Its host and confi
 Apply `../_rflow_shared/testing_design_principles.md`: preserve independent
 semantic review while reusing valid mechanically bound deterministic evidence.
 
+Check assigned project obligations against approved cases, actual results,
+environment and tolerances. Report missing, deferred or stale evidence.
+A verdict never advances technology readiness.
+
 For managed assignments follow `_rflow_shared/flowspec_contract.md`.
 Check candidate-bound evidence against each assigned requirement, story,
 scenario, success criterion, contract and constitution obligation. Confirm

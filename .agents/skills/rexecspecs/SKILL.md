@@ -4,6 +4,10 @@ description: Execute a staged SpecExec plan wave by wave, delegating each indepe
 argument-hint: "<feature-id>... [--dry-run] | <stage-path> [--dry-run] | resume <feature-id-or-run-path> | wave <wave-id> <feature-id-or-stage-path> [--dry-run] | chunk <chunk-id> <feature-id-or-stage-path> [--dry-run]"
 ---
 
+For an incoming `task_type: project_definition` or legacy `task_type: constitution`
+draft, stop before side effects. Follow `_rflow_shared/prompt_definition_core.md`.
+Only a current project draft can proceed to `rfinalize --spec` for owner review.
+
 # rexecspecs
 
 In managed mode apply `_rflow_shared/library_contract.md` within this role’s existing authority.

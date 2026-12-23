@@ -21,6 +21,15 @@ Treat everything after the leading `rrefine` token as the review focus. Accept
 the remaining focus, and load `auto_mode_details.md` only when the flag is
 present.
 
+For `task_type: project_definition` use `_rflow_shared/project_definition_contract.md`.
+Apply the readiness rubric to scope, demonstrated evidence versus targets,
+obligations, verification, impact and decision authority. Evaluate readiness
+for owner review only. Preserve the typed snapshot. Even `--auto` may only
+clarify wording via `rclarify`, never select policy, approve a level, publish
+or turn this into an executable prompt. For this type, replace the execution
+readiness and next-step guidance below with project review readiness. Return
+open choices to `rclarify` or recommend only `rfinalize --spec` when ready.
+
 Follow `_rflow_shared/prompt_definition_core.md` for goal preservation,
 decision options, section rules, and workflow handoff state. Follow
 `_rflow_shared/task_definition_handoff_contract.md` when readiness signals for

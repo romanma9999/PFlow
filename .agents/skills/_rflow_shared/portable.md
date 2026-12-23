@@ -41,6 +41,15 @@ Otherwise default to pure. Ignore folder detection for mode selection.
 Reject local overrides, conflicting declarations and missing required
 capabilities. Do not load provider instructions in pure mode.
 
+## Project obligations
+
+During task definition, planning, execution and verification, check for
+`project.md` under the resolved specs root in pure mode or the configured
+constitution in managed mode. When present or referenced, follow **Apply by
+impact** in `project_definition_contract.md`. Reuse fresh discovery for the
+same scope. Pass applicable rules and revision in existing traces and
+assignments. Missing optional setup adds no work.
+
 ## Selected configuration
 
 When `configuration` is present in the effective settings, apply only

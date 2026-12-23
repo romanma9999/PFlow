@@ -8,9 +8,18 @@ change, including unindexed documents. If Python is unavailable, read the
 files directly. With no library, proceed normally. No ID, ledger, provider,
 change request or mandatory planning step is added to pure work.
 
+For optional [project initialization](project-initialization.md), use
+`rinitproject`. A pure project uses `project.md` under its specs root.
+Managed projects use the configured Spec Kit constitution. Never create
+a second policy source. An existing definition opens for review.
+Request an amendment explicitly, including adoption of an existing scaffold.
+See the [definition and readiness examples](../.agents/skills/_rflow_shared/project_definition_contract.md).
+Use `rstate project` to inspect reported progress. Only the designated
+authority can approve a demonstrated level.
+
 For a **new managed project** preview the following change with rinitrepo,
 then commit the reviewed shared settings. If the project lacks an approved
-constitution, use `rcreate --constitution`, answer open decisions with
+constitution, use `rinitproject` to create or explicitly amend it, answer open decisions with
 `rclarify` and run `rfinalize --spec`. RFlow matures the principles and invokes
 the pinned native constitution skill in isolation at finalization. Approval
 covers the exact document and its receipt. Use the same route for amendments

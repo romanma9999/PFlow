@@ -4,9 +4,9 @@ description: Consume a successful rfinalize task definition, then select direct 
 argument-hint: "[optional notes] [--single] [--dry-run] [--exec] [--plan-group <subpath>] [--plan-prefix <slug>]"
 ---
 
-For an incoming `task_type: constitution` draft, stop before side effects and
-direct the user to `rfinalize --spec` for reviewed managed publication.
-
+For an incoming `task_type: project_definition` or legacy `task_type: constitution`
+draft, stop before side effects. Follow `_rflow_shared/prompt_definition_core.md`.
+Only a current project draft can proceed to `rfinalize --spec` for owner review.
 
 # rplan
 
@@ -51,7 +51,10 @@ translate safety attributes into a `single` route after execution is permitted.
 
 When verification design is affected, apply
 `../_rflow_shared/testing_design_principles.md` as the metadesign compass.
-`rplan` owns the one authoritative verification design and validates it at the
+When project rules apply, translate approved Software Test Plan and Design
+(STPD) cases into checks, preserving case IDs, conditions, tolerances and
+evidence. Stop if no eligible route satisfies required independence.
+`rplan` owns the concrete verification design and validates it at the
 plan-creation boundary. Build that design from the finalized Verification
 expectations without re-evaluating their task semantics; downstream execution
 consumes the resulting projection without reconstructing verification policy.

@@ -1,10 +1,18 @@
 ---
 name: rstate
-description: Inspect cohesive or batch runs and report Spec Kit feature freshness and planned coverage without writing state.
-argument-hint: "validate|summarize|resume-point <run.json> | specs <feature-id>"
+description: Inspect project readiness, cohesive or batch runs and report Spec Kit feature freshness and planned coverage without writing state.
+argument-hint: "validate|summarize|resume-point <run.json> | specs <feature-id> | project"
 ---
 
 # Read-Only Execution State
+
+For exactly `rstate project` in either mode use **Readiness status** in
+`_rflow_shared/project_definition_contract.md`. Run the read-only
+`project_definition.py status` procedure there, or its manual pure equivalent.
+Check the underlying results and approval authority. Report separate targets,
+assessments, approvals, deliverable and evidence gaps for each scope.
+If no definition exists say so. Treat missing or stale evidence as unverified.
+Never write or advance readiness. Stop before run or feature inspection.
 
 For a managed library status or trace request use read-only inspect, compare or trace in `_rflow_shared/library_contract.md` and stop.
 

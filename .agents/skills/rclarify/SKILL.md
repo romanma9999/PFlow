@@ -19,10 +19,13 @@ Use this skill when:
 
 ## Behavior
 
-For `task_type: constitution`, preserve that type in the updated handoff and
-clarify project-wide principles and the intended adoption or amendment. Retain
-the existing revision and prior answers unless explicitly updated. Return
-material unresolved decisions to the owner, then hand off to `rfinalize --spec`.
+For `task_type: project_definition` follow `_rflow_shared/project_definition_contract.md`
+and the shared shorthand rules. Apply explicit corrections to the draft,
+preserve its original binding and unchanged answers, and reassess affected
+obligations. Continue the relevant steps of `rinitproject/interview.md`.
+Keep unresolved choices open. Return only the updated project
+handoff and remaining questions, or suggest `rfinalize --spec` when ready.
+Stop here without writing, approving or generating an execution prompt.
 
 Treat everything after the leading `rclarify` token as clarifications about the task and the previously suggested prompt or task definition.
 

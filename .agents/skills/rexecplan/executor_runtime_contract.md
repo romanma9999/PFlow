@@ -20,6 +20,9 @@ authoritative judge findings, repository rules, required checks, and
 already-correct behavior. Do not reconstruct planning or verification policy
 from the lean-code defaults.
 
+Preserve assigned project obligations, case IDs and expected outcomes.
+Report a conflicting or stale requirement instead of changing it to pass.
+
 Use assignment check stages and lifecycles directly. Run `fast` checks as
 focused implementation feedback. Do not independently reconstruct the plan's
 verification policy, run `candidate` checks on behalf of the orchestrator, or
