@@ -8,6 +8,7 @@ from typing import Any
 from rflow_project import PATHS
 from .documents import DEFAULT_SCHEMA_STORE, ExecutionValidationError
 from .evidence import canonical_digest
+from .tasks import extract_section, plan_task
 
 PLACEHOLDER_VALUE_RE = re.compile(
     r"^(?:tbd|todo|unknown|n/?a|none|not yet|<[^>]+>)$",
@@ -19,14 +20,6 @@ JSON_FENCE_RE = re.compile(
     re.DOTALL,
 )
 LEVEL_2_HEADING_RE = re.compile(r"(?m)^##\s+")
-
-
-def extract_section(text: str, heading: str) -> str:
-    match = re.search(rf"(?mi)^##\s+{re.escape(heading)}\s*$", text)
-    if not match:
-        return ""
-    next_match = LEVEL_2_HEADING_RE.search(text, match.end())
-    return text[match.end() : next_match.start() if next_match else len(text)].strip()
 
 
 def parse_criteria_ledger(
@@ -231,12 +224,9 @@ def load_source(path, root, artifact_obligations=()):
     except (OSError, UnicodeError) as exc:
         raise ExecutionValidationError("Cannot read frozen plan") from exc
     ledger, errors = parse_criteria_ledger(text, str(path))
-    task = extract_section(text, "Task Prompt")
-    if not task:
-        # Legacy plans may carry several separate sections. Keep their full scope.
-        task = text.strip()
-    if errors or not task:
-        raise ExecutionValidationError("; ".join(errors) or "Missing plan text")
+    if errors:
+        raise ExecutionValidationError("; ".join(errors))
+    task = plan_task(text, root, assignment_projection(ledger)["acceptance_criteria"])
     relative = path.relative_to(root).as_posix()
     binding = {}
     prefix = PATHS["prompts"] + "/specexec/"

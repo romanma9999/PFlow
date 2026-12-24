@@ -38,6 +38,15 @@ One saved plan must be self-sufficient for a fresh execution chat and include:
 - compact batch-child ownership metadata when the plan is inside an independent
   batch.
 
+Place `## Task Prompt` immediately before `## Criteria Ledger`. Inside it use
+one `rflow-task` Markdown fence longer than any fence in the prompt. Insert
+the exact prompt bytes between the opening line and the newline preceding
+the closing fence. Preserve any final newline in the prompt itself. Alternatively
+use a `rflow-task-ref` fence containing only a JSON object with repository-relative
+`path` and exact file `sha256`. Both forms resolve to the same task. Use the
+same convention in integrated batch indexes. Child-local prompts use their own
+projected criterion IDs and retain the required parent mappings in the ledger.
+
 Reuse the finalized criterion IDs and semantic conditions unchanged in the
 ledger. The plan owns concrete check IDs, procedures, stages, lifecycles,
 failure actions, repository targets, and execution steps. Repository context

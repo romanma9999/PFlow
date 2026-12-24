@@ -23,6 +23,10 @@ verification_scope: Alpha fixture check
 
 - Child plan can be referenced by batch validator fixtures.
 
+## Task Prompt
+
+Validate this fixture child.
+
 ## Criteria Ledger
 
 ```json

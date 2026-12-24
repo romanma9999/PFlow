@@ -33,8 +33,10 @@ Current cohesive writes use `state_version=3` and explicitly persist:
 New owners use `execution_runtime.freeze_source(plan_path, root, artifact_obligations)`
 for `source`, plus `execution_settings(CONFIG)` for `settings`. Use the batch
 index for the integrated source. The authorized planning input owns the task
-and checks. Copy Task Prompt verbatim (legacy fallback the complete trimmed
-plan) and the ledger projection to every role. Keep the exact
+and checks. Use `rflow_runtime.tasks.plan_task` to resolve the Task Prompt and
+copy its exact text and ledger projection to every role. Legacy prose inside
+an explicit Task Prompt remains readable. Replan missing or ambiguous tasks
+before dispatch. Never use a whole plan as a substitute. Keep the exact
 ordered artifact obligations for judges. Managed wave sources also bind the
 verified stage digest. Never send parent state or role history to an agent.
 

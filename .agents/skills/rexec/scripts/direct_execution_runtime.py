@@ -5,7 +5,6 @@ import hashlib
 import os
 from pathlib import Path
 import re
-import shlex
 import subprocess
 import sys
 from typing import Any, Sequence
@@ -115,8 +114,8 @@ def parse_rexec_invocation(argv: Sequence[str]) -> DirectExecutionOptions:
         )
     if any(token in {"--fix-cycles", "--verify"} for token in source_tokens[1:]):
         raise DirectExecutionValidationError("rexec options must precede the task source")
-    source = " ".join(source_tokens).strip()
-    if not source:
+    source = " ".join(source_tokens)
+    if not source.strip():
         raise DirectExecutionValidationError("rexec task source must be non-empty")
     return DirectExecutionOptions(
         fix_cycle_mode="explicit_numeric" if seen_fix_cycles else "implicit_auto",
@@ -127,10 +126,25 @@ def parse_rexec_invocation(argv: Sequence[str]) -> DirectExecutionOptions:
 
 
 def parse_rexec_text(invocation: str) -> DirectExecutionOptions:
-    try:
-        return parse_rexec_invocation(shlex.split(invocation, posix=False))
-    except ValueError as exc:
-        raise DirectExecutionValidationError(f"Invalid rexec invocation: {exc}") from exc
+    # Tokenize only the option prefix. The remaining source is opaque Markdown.
+    prefix = []
+    tokens = iter(re.finditer(r"\S+", invocation))
+    for match in tokens:
+        token = match[0]
+        if (not prefix and token == "rexec") or token == "--verify":
+            prefix.append(token)
+        elif token == "--fix-cycles":
+            prefix.append(token)
+            value = next(tokens, None)
+            if value:
+                prefix.append(value[0])
+        else:
+            source = invocation[match.start():]
+            if not source.startswith("## ") and "\n" not in source:
+                if any(t in {"--verify", "--fix-cycles"} for t in source.split()[1:]):
+                    raise DirectExecutionValidationError("rexec options must precede the task source")
+            return parse_rexec_invocation(prefix + [source])
+    return parse_rexec_invocation(prefix)
 
 
 def _unique_nonempty_strings(values: Any, label: str) -> list[str]:

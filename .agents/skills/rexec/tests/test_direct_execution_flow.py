@@ -26,6 +26,7 @@ from direct_execution_runtime import (  # noqa: E402
     materialize_exact_candidate,
     next_direct_action,
     parse_rexec_invocation,
+    parse_rexec_text,
     render_direct_pain_summary,
     review_worker_launch_context,
     terminal_verifier_launch_context,
@@ -152,6 +153,11 @@ class DirectExecutionFlowTests(unittest.TestCase):
             DirectExecutionOptions("explicit_numeric", 3, True, "cohesive plan.md"),
             parse_rexec_invocation(["--verify", "--fix-cycles", "3", "cohesive", "plan.md"]),
         )
+
+    def test_prompt_text_is_opaque_after_options(self):
+        task = "## Objective\nDon't alter  spacing or --verify.\n\n```\n--fix-cycles 4\n```\n"
+        result = parse_rexec_text("rexec --fix-cycles 0 --verify " + task)
+        self.assertEqual(DirectExecutionOptions("explicit_numeric", 0, True, task), result)
 
     def test_invalid_fix_cycle_values_and_option_shapes_are_rejected(self) -> None:
         invalid = (

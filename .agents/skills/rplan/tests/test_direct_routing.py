@@ -429,70 +429,49 @@ class ContextFirstRoutingTests(unittest.TestCase):
             router.decide_route(assessment)
 
     def test_direct_handoff_detects_tampering(self) -> None:
-        prompt_path = FIXTURE_PROMPT_PATH
-        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-        tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=ROOT, text=True).strip()
-        runtime_root = ROOT / ".runtime"
-        runtime_root.mkdir(exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=runtime_root) as tmp:
-            path = Path(tmp) / "handoff.json"
-            handoff_path = path.relative_to(ROOT).as_posix()
-            assessment_path = (Path(tmp) / "routing-assessment.json").relative_to(ROOT).as_posix()
-            assessment = routing_assessment()
-            assessment["recommendation"]["execution"] = f"rexec {handoff_path}"
-            (ROOT / assessment_path).write_text(json.dumps(assessment), encoding="utf-8")
-            document = {
-                "kind": "direct_execution_handoff",
-                "created_at_utc": "2026-08-02T00:00:00.000Z",
-                "finalized_prompt": {
-                    "path": prompt_path,
-                    "sha256": hashlib.sha256((ROOT / prompt_path).read_bytes()).hexdigest(),
-                },
-                "repository": {"identity": "fixture", "base_commit": commit, "base_tree": tree},
-                "scope": {
-                    "semantic_write_scopes": ["src/canonical_slug.py"],
-                    "required_present": ["src/canonical_slug.py"],
-                    "required_absent": [],
-                },
-                "criteria_projection": {
-                    "criteria_ledger_sha256": "1" * 64,
-                    "acceptance_criteria": [{
-                        "id": "slug-behavior",
-                        "source": "Definition of Done",
-                        "text": "Slug behavior is correct.",
-                        "verification_horizon": "regression",
-                        "check_ids": ["slug-tests"],
-                        "failure_action": "Reject incorrect behavior.",
-                    }],
-                    "required_checks": [{
-                        "id": "slug-tests",
-                        "kind": "command",
-                        "procedure": "Run slug tests.",
-                        "expected_observation": "Tests pass.",
-                        "evidence_class": "direct",
-                        "stage": "candidate",
-                        "lifecycle": "retained",
-                        "failure_action": "Reject a failing candidate.",
-                    }],
-                    "run_scoped_check_ids": [],
-                },
-                "routing": {
-                    "selected_route": "direct",
-                    "assessment_path": assessment_path,
-                    "assessment_sha256": hashlib.sha256((ROOT / assessment_path).read_bytes()).hexdigest(),
-                },
-                "handoff_sha256": "0" * 64,
-            }
-            from rflow_runtime.criteria import canonical_digest, projection_ledger
+        from rflow_runtime.criteria import canonical_digest, projection_ledger
+        with tempfile.TemporaryDirectory(dir=ROOT / ".runtime/tmp") as tmp:
+            repo = Path(tmp)
+            path = materialize_direct_handoff(repo)
+            document = json.loads(path.read_bytes())
+            document["scope"]["semantic_write_scopes"] = ["src/other.py"]
+            path.write_text(json.dumps(document))
+            self.assertIn("handoff_sha256", " ".join(handoff.validate_handoff(path, repo)))
+            for field, value in (("id", "substitute"), ("text", "Weaker condition.")):
+                altered = copy.deepcopy(document)
+                projection = altered["criteria_projection"]
+                projection["acceptance_criteria"][0][field] = value
+                projection["criteria_ledger_sha256"] = canonical_digest(projection_ledger(projection))
+                altered["handoff_sha256"] = handoff.canonical_digest(altered)
+                path.write_text(json.dumps(altered))
+                self.assertIn("contradicts criteria", " ".join(handoff.validate_handoff(path, repo)))
+
+    def test_task_identity_across_transports(self):
+        from rflow_runtime.criteria import canonical_digest, projection_ledger, freeze_source
+        from rflow_runtime.tasks import plan_task, ExecutionValidationError
+        with tempfile.TemporaryDirectory(dir=ROOT / ".runtime/tmp") as tmp:
+            repo = Path(tmp)
+            document = json.loads(materialize_direct_handoff(repo).read_bytes())
             projection = document["criteria_projection"]
-            projection["criteria_ledger_sha256"] = canonical_digest(projection_ledger(projection))
-            document["handoff_sha256"] = handoff.canonical_digest(document)
-            path.write_text(json.dumps(document), encoding="utf-8")
-            self.assertEqual([], handoff.validate_handoff(path, ROOT))
-            tampered = copy.deepcopy(document)
-            tampered["scope"]["semantic_write_scopes"] = ["src/other.py"]
-            path.write_text(json.dumps(tampered), encoding="utf-8")
-            self.assertTrue(any("handoff_sha256" in item for item in handoff.validate_handoff(path, ROOT)))
+            ledger = json.dumps(projection_ledger(projection))
+            ref = document["finalized_prompt"]
+            source = repo / ref["path"]
+            task = source.read_text().replace("## Scope", "```text\n## Criteria Ledger\n```\n\n## Scope")
+            source.write_bytes(task.encode())
+            ref["sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
+            for body in ("~~~~rflow-task\n" + task + "\n~~~~", "```rflow-task-ref\n" + json.dumps(ref) + "\n```"):
+                text = f"## Task Prompt\n{body}\n## Criteria Ledger\n```json\n{ledger}\n```"
+                self.assertEqual(task, plan_task(text, repo, projection["acceptance_criteria"]))
+                for name in ("plan.md", "batch-index.md"):
+                    path = repo / name
+                    path.write_bytes(text.encode())
+                    self.assertEqual(canonical_digest(task), freeze_source(path, repo)["task_sha256"])
+            source.write_text("changed")
+            with self.assertRaisesRegex(ExecutionValidationError, "digest mismatch"):
+                freeze_source(path, repo)
+            for bad in ("", "## Task Prompt\n", "## Task Prompt\n## Objective\nTruncated"):
+                with self.assertRaises(ExecutionValidationError):
+                    plan_task(bad + "\n## Criteria Ledger", repo, projection["acceptance_criteria"])
 
 
 if __name__ == "__main__":

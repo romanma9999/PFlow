@@ -37,6 +37,12 @@ exactly one normalized projection inside `### Prompt` with:
 - `## Verification` mapping every criterion ID to its required observable
   evidence or pass condition.
 
+For executable prompts write one `- ID: text` line per criterion in both
+Definition of Done and Verification. Use the same IDs once in each section.
+The first text is the exact condition, the second is its expected evidence.
+Put supporting examples and multiline detail in other sections. Older prompts
+without this projection require fresh finalization before sealing a handoff.
+
 Carry execution-relevant assumptions, dependencies, artifact obligations, and
 specification trace in the same prompt when triggered. Do not create a
 parallel downstream task authority. User-facing audit sections outside

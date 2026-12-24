@@ -17,6 +17,7 @@ SCHEMA_ROOT = REPO_ROOT / ".agents/skills/_rflow_shared/schemas"
 if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
 
+from rflow_runtime.tasks import plan_task, ExecutionValidationError
 from rflow_runtime.criteria import (
     PLACEHOLDER_VALUE_RE, LEVEL_2_HEADING_RE, CRITERIA_LEDGER_SECTION,
     extract_section, parse_criteria_ledger, assignment_projection, validate_criteria_ledger_semantics,
@@ -279,6 +280,11 @@ def main(argv: list[str] | None = None) -> int:
     errors.extend(validate_context_profile(text, str(path)))
     ledger, ledger_errors = parse_criteria_ledger(text, str(path))
     errors.extend(ledger_errors)
+    if not ledger_errors:
+        try:
+            plan_task(text, REPO_ROOT, assignment_projection(ledger)["acceptance_criteria"])
+        except ExecutionValidationError as exc:
+            errors.append(str(exc))
     lifecycle_status = "not checked"
     if args.check_lifecycle_proof:
         lifecycle_errors = validate_lifecycle(text, str(path))

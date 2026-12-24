@@ -17,6 +17,7 @@ SHARED_SCRIPTS = REPO_ROOT / ".agents/skills/_rflow_shared/scripts"
 for directory in (SHARED_SCRIPTS, Path(__file__).resolve().parent):
     if str(directory) not in sys.path:
         sys.path.insert(0, str(directory))
+from rflow_runtime.tasks import read_prompt, validate_task
 from rflow_runtime.criteria import validate_projection, ExecutionValidationError
 from routing_validator import RoutingError, decide_route, parse_document
 from json_schema_registry import SchemaRegistryError, build_validator  # noqa: E402
@@ -85,16 +86,11 @@ def validate_handoff_document(document: dict[str, Any], path: Path, repo_root: P
         messages.append("handoff_sha256 does not match canonical handoff content")
     if messages:
         return messages
-    prompt = (repo_root / document["finalized_prompt"]["path"]).resolve()
     try:
-        prompt.relative_to(repo_root)
-    except ValueError:
-        messages.append("finalized prompt path escapes repository")
-        return messages
-    if not prompt.is_file():
-        messages.append("finalized prompt is missing")
-    elif hashlib.sha256(prompt.read_bytes()).hexdigest() != document["finalized_prompt"]["sha256"]:
-        messages.append("finalized prompt digest mismatch")
+        task = read_prompt(repo_root, document["finalized_prompt"])
+        validate_task(task, projection["acceptance_criteria"])
+    except ExecutionValidationError as exc:
+        messages.append(str(exc))
     assessment = (repo_root / document["routing"]["assessment_path"]).resolve()
     try:
         assessment.relative_to(repo_root)
