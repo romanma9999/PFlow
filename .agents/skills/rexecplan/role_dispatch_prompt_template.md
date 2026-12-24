@@ -11,13 +11,7 @@ later turns reactivate the same resident worker.
 - Assignment SHA-256: `{assignment_sha256}`
 - Expected profile: `rflow_executor`
 
-Executor-only out-of-band launch extension:
-
-- Executor-only out-of-band `PAIN_STORE_PATH`: `{pain_store_path}`
-
-Use Workspace path as workdir, verify the immutable assignment, load the stable
-executor profile and pain-store contract, and return the structured result only
-to the orchestrator. Never persist the absolute pain-store path.
+Use Workspace path as workdir. Verify the immutable assignment and return the structured result only to the owner.
 
 The orchestrator applies the run's durable worker model and effort directly to
 initial creation or reconstruction. They are intentionally absent from this

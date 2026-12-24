@@ -27,13 +27,19 @@
   ],
   "properties": {
     "kind": { "const": "batch_run" },
-    "state_version": { "const": 2 },
+    "state_version": { "enum": [2, 3] },
+    "source": { "$ref": "urn:rflow:schema:common#/$defs/execution_source" },
     "strict_judge": { "type": "boolean", "default": false },
     "settings": { "type": "object", "required": ["settings_sha256", "roles"], "additionalProperties": false, "properties": {
       "settings_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "roles": {"type": "object"}
     }},
     "worker_model": { "type": "string", "minLength": 1, "default": "sol" },
     "worker_effort": { "enum": ["low", "medium", "high", "xhigh", "max", "ultra", "inherit"], "default": "medium" },
+    "base_commit": { "$ref": "#/$defs/object_id" },
+    "deadline_at": { "type": ["string", "null"], "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$" },
+    "scheduled": { "type": "array", "uniqueItems": true, "items": {"$ref":"#/$defs/id"} },
+    "assessment_sha256": {"$ref":"#/$defs/digest"},
+    "integrating": {"$ref":"#/$defs/digest"},
     "batch_run_id": { "$ref": "#/$defs/id" },
     "repository_id": { "type": "string", "minLength": 1 },
     "run_folder": { "type": "string", "pattern": "^prompts/[A-Za-z0-9][A-Za-z0-9._-]{0,127}/runs/[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
@@ -93,6 +99,10 @@
     {
       "if": { "required": ["state_version"] },
       "then": { "required": ["strict_judge", "worker_model", "worker_effort"] }
+    },
+    {
+      "if": { "required": ["state_version"], "properties": {"state_version": {"const": 3}} },
+      "then": { "required": ["source", "settings", "worker_model", "worker_effort", "base_commit", "scheduled", "deadline_at", "assessment_sha256"] }
     },
     {
       "if": { "properties": { "outcome": { "const": "running" } } },
@@ -171,7 +181,7 @@
         "independence_safe_cap": { "type": "integer", "minimum": 1 },
         "platform_capacity": { "type": "integer", "minimum": 1 },
         "effective": { "type": "integer", "minimum": 1 },
-        "planned": { "type": "integer", "minimum": 1 },
+        "planned": { "type": "integer", "minimum": 0 },
         "achieved": { "type": "integer", "minimum": 0 },
         "available_slots": {
           "oneOf": [
@@ -195,6 +205,7 @@
       "additionalProperties": false,
       "required": ["child_id", "run_ref", "outcome", "cleanup", "candidate_identity"],
       "properties": {
+        "plan_sha256": {"$ref":"#/$defs/digest"},
         "child_id": { "$ref": "#/$defs/id" },
         "run_ref": { "type": "string", "minLength": 1 },
         "strict_judge": { "type": "boolean", "default": false },
@@ -241,6 +252,7 @@
           ]
         },
         "status": { "enum": ["dispatched", "completed", "failed", "blocked", "lost"] },
+        "decision": {"enum":["ACCEPT","REPAIR_REQUIRED","TERMINAL_FAIL",null]},
         "reason_code": {
           "enum": ["spawn_capacity_blocked", "agent_service_interrupted", "completed_without_result", "semantic_judge_failure", "deadline_expired"]
         }
@@ -261,6 +273,7 @@
       "additionalProperties": false,
       "required": ["source_order", "candidate_identity", "judge_assignment_ref", "judge_assignment_digest", "judge_result_ref", "judge_result_digest"],
       "properties": {
+        "inputs_sha256": {"$ref":"#/$defs/digest"},
         "source_order": {
           "type": "array",
           "minItems": 1,

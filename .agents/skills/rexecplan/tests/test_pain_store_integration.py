@@ -47,7 +47,7 @@ class PainStoreIntegrationTests(unittest.TestCase):
         run_schema = json.loads(
             (SHARED / "schemas/execution_run.schema.json").read_text(encoding="utf-8")
         )
-        self.assertIn("material_events", worker_schema["required"])
+        self.assertNotIn("material_events", worker_schema["required"])
         current_required = run_schema["allOf"][0]["then"]["required"]
         self.assertIn("material_events", current_required)
         self.assertIn("material_events", run_schema["properties"])
@@ -102,7 +102,7 @@ class PainStoreIntegrationTests(unittest.TestCase):
             REPO_ROOT / ".runtime/tmp/rexecplan-pain/.agents/skills/_rflow_env"
         ).resolve()
         self.assertEqual(
-            {"PAIN_STORE_PATH": str(store)},
+            {},
             pain_store_launch_context("worker", store),
         )
         for role in (
@@ -124,12 +124,8 @@ class PainStoreIntegrationTests(unittest.TestCase):
         worker_section, judge_section = re.split(
             r"(?m)^## Judge assignment carrier$", template
         )
-        self.assertIn("PAIN_STORE_PATH", worker_section)
+        self.assertNotIn("PAIN_STORE_PATH", worker_section)
         self.assertNotIn("PAIN_STORE_PATH", judge_section)
-        delegation = (REXECPLAN / "delegation_details.md").read_text(encoding="utf-8")
-        normalized_delegation = " ".join(delegation.split())
-        for lifecycle in ("initial work", "repair", "resident reactivation", "worker reconstruction"):
-            self.assertIn(lifecycle, normalized_delegation)
 
     def test_resume_summary_fixtures_report_only_current_invocation(self) -> None:
         cases = json.loads(

@@ -37,3 +37,11 @@ Validate with:
 ```text
 python .agents/skills/rexecbatch/scripts/validate_batch_shape.py <batch-index> --lint --max-concurrency 1
 ```
+
+For execution rplan supplies the original Task Prompt and Criteria Ledger as
+level-two Markdown sections after the front matter. rcreatebatch preserves
+both verbatim. Each child ledger retains original IDs and conditions or cites
+derived origins as `[criterion:ID]` in source. Include its criterion and check
+IDs in assessment acceptance_refs and verification_refs. Keep the original
+integrated obligations even for criteria spanning multiple children. Older
+indexes can still be linted. Supply missing planning evidence before execution.

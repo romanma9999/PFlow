@@ -45,9 +45,7 @@ When the top-level assignment is a `rbench_role_dispatch`, also load
 deadline and reserved finalization interval.
 
 Validate Python and ignored runtime roots. Follow the lifecycle's startup
-and resume steps. Use `state_version=2`, explicit `strict_judge` (legacy
-default `false`) and `material_events` (`[]` when empty). Omit pain-store
-context and operations throughout if lessons are disabled.
+and resume steps. Use `state_version=3` and explicit `strict_judge`.
 
 Create one zero-history `rflow_executor` and one zero-history `rflow_judge`,
 then reuse/park those same logical roles throughout ordinary repairs. All
@@ -64,15 +62,6 @@ reactivation continues the same resident worker without changing runtime
 settings. Never apply either worker setting to any judge creation,
 reactivation, replacement, reconstruction, or terminal verification.
 
-Append the same `PAIN_STORE_PATH` only to every worker's out-of-band carrier:
-initial spawn, ordinary reactivation, repair, and one reconstruction. Omit it
-entirely from every judge dispatch, including delta, required-full, strict
-replacement, reconstruction, and terminal verification. Validate each
-worker-result `material_events` array and mirror new events idempotently into
-`execution_run.material_events`. The orchestrator may record only qualifying
-orchestration friction it directly observes. Pain observations never alter
-candidate, repair, retry, audit, routing, verification, or acceptance behavior.
-
 Follow the lifecycle for initial and delta audits, repair, reconstruction
 and termination. Only `--strict-judge` rotates the resident judge to a fresh
 independent judge on `FULL_AUDIT_REQUIRED`. A failing replacement becomes
@@ -83,10 +72,4 @@ schema-valid `judge_result` containing `PASS`/`ACCEPT`, validated by
 `scripts/validate_execution_evidence.py`.
 
 Lead with changes, checks, acceptance status, blockers and next action.
-Every accepted, failed, blocked, resumed, and batch-child summary includes the
-exact current-invocation `Pain files created` section. Subtract the invocation
-baseline, then render sorted unique repository-relative paths without scanning
-the store. A pre-terminal canonical write failure blocks terminal publication.
-Cleanup-only friction after durable exact acceptance preserves that verdict and
-acceptance; retain incomplete cleanup evidence as appropriate and report the
-operational failure separately.
+Report useful operational warnings separately when present.

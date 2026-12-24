@@ -17,7 +17,7 @@ SHARED_SCRIPTS = REPO_ROOT / ".agents/skills/_rflow_shared/scripts"
 for directory in (SHARED_SCRIPTS, Path(__file__).resolve().parent):
     if str(directory) not in sys.path:
         sys.path.insert(0, str(directory))
-from validate_plan_shape import validate_criteria_ledger_semantics
+from rflow_runtime.criteria import validate_projection, ExecutionValidationError
 from routing_validator import RoutingError, decide_route, parse_document
 from json_schema_registry import SchemaRegistryError, build_validator  # noqa: E402
 
@@ -72,16 +72,10 @@ def validate_handoff_document(document: dict[str, Any], path: Path, repo_root: P
     if messages:
         return messages
     projection = document["criteria_projection"]
-    checks = projection["required_checks"]
-    ledger = {
-        "criteria": [dict(c, criterion_id=c["id"], condition=c["text"])
-                     for c in projection["acceptance_criteria"]],
-        "checks": [dict(c, check_id=c["id"]) for c in checks],
-    }
-    messages.extend(validate_criteria_ledger_semantics(ledger, "criteria_projection"))
-    scoped = {c["id"] for c in checks if c["lifecycle"] == "run_scoped"}
-    if scoped != set(projection["run_scoped_check_ids"]):
-        messages.append("run_scoped_check_ids must match run-scoped checks")
+    try:
+        validate_projection(projection)
+    except ExecutionValidationError as exc:
+        messages.append(str(exc))
     scope = document["scope"]
     overlap = set(scope["required_present"]).intersection(scope["required_absent"])
     if overlap:

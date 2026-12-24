@@ -174,7 +174,7 @@ or orchestrator prose never authorize acceptance.
 
 ## Durable state, recovery, and idempotency
 
-Current writes use `state_version=2` and explicitly persist `strict_judge`,
+Current writes use `state_version=3` and explicitly persist `strict_judge`,
 `worker_model`, and `worker_effort`. Readers interpret their absence in legacy
 state as `false`, `sol`, and `medium`, respectively. State records resident
 logical and instance identities, role states, reconstruction/rotation counts,

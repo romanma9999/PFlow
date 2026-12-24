@@ -65,14 +65,8 @@ a planned workflow.
   checks use its decision rule for implicit auto. Read worker dispatch and
   result details only for selected cycles. Use the terminal verification
   section only for `--verify`, after all selected cycles succeed.
-- When lessons are enabled, apply `../_rflow_shared/pain_store_contract.md`
-  qualification and canonical path rules at entry. Resolve `PAIN_STORE_PATH`
-  once and pass it only to eligible workers out of band. Load write details
-  on qualifying friction. A required write failure blocks further dispatch.
-  Disabled lessons skip store operations and use empty required event arrays.
-- Before returning, follow `evidence_reporting_details.md`. Lead with changes,
-  checks, blockers and residual risk. Preserve the exact separate terminal
-  verdict and the final `Pain files created` section even on failure.
+- Only for enabled, qualifying lessons use `../_rflow_shared/pain_store_contract.md`.
+- Follow `evidence_reporting_details.md`. Preserve the exact separate terminal verdict.
 
 When directly executing a code task, also load
 `../_rflow_shared/lean_code_defaults.md` and apply its task-relevant guidance

@@ -25,7 +25,7 @@ DEFAULTS = {
     "execution": {"level": "auto", "max_concurrency": 4, "max_repairs": 2, "allow_fallback": True},
     "paths": {"prompts": "prompts", "runtime": ".runtime", "specs": "specs",
               "reports": "reports", "lessons": ".agents/skills/_rflow_env"},
-    "features": {"specifications": False, "benchmarks": True, "lessons_learned": True},
+    "features": {"specifications": False, "benchmarks": True, "lessons_learned": False},
     "verification": {"strategy": "proportional", "independent_review": "preferred", "commands": {}},
     "rules": [],
 }
@@ -87,7 +87,7 @@ def validate(value, source, definition=None):
         raise ValueError(f"{source} {error.json_path}: {error.message}")
 
 
-def contained(root, name):
+def contained(root, name, *, inspect=True):
     if not re.fullmatch(r"[.A-Za-z0-9_-][.A-Za-z0-9_ /-]*", name):
         raise ValueError(f"Expected a repository-relative path: {name!r}")
     path = root
@@ -95,15 +95,15 @@ def contained(root, name):
         if part.lower() in ("", ".", "..", ".git") or part.endswith((".", " ")) or part.startswith(" "):
             raise ValueError(f"Unsafe path: {name!r}")
         path /= part
-        if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+        if inspect and (path.is_symlink() or not path.resolve().is_relative_to(root.resolve())):
             raise ValueError(f"Unsafe path or symlink: {name!r}")
     return path
 
 
 def check_paths(root, paths):
     for key, name in paths.items():
-        path = contained(root, name)
-        if path.exists() and not path.is_dir():
+        path = contained(root, name, inspect=key != "lessons")
+        if key != "lessons" and path.exists() and not path.is_dir():
             raise ValueError(f"paths.{key} is not a directory")
         if name.split('/')[0].lower() in ('.codex', '.agents') and not (
                 key == "lessons" and name == DEFAULTS["paths"]["lessons"]):
@@ -367,5 +367,7 @@ def negotiate(config, observed):
 def execution_settings(config):
     """Persist a fingerprint instead of local files, commands or credential values."""
     from hashlib import sha256
-    encoded = json.dumps(config, sort_keys=True, separators=(",", ":")).encode()
+    policy = dict(config, features={k: v for k, v in config["features"].items() if k != "lessons_learned"},
+                  paths={k: v for k, v in config["paths"].items() if k != "lessons"})
+    encoded = json.dumps(policy, sort_keys=True, separators=(",", ":")).encode()
     return {"settings_sha256": sha256(encoded).hexdigest(), "roles": config["roles"]}

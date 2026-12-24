@@ -24,18 +24,6 @@ All role communication returns to the orchestrator. It forwards the exact
 immutable judge verdict reference to the worker and builds the judge assignment
 from canonical state; worker and judge never message each other.
 
-Resolve `PAIN_STORE_PATH` once from the main workspace before state creation or
-resume. Every worker carrier appends that same absolute path as executor-only
-out-of-band context, separate from the immutable assignment. This applies to
-initial work, repair, ordinary resident reactivation, and the permitted worker
-reconstruction. Never serialize it in an assignment, result, `run.json`,
-handoff, staged transport, or artifact reference.
-
-Every judge carrier omits `PAIN_STORE_PATH`, pain context, and material events
-entirely. This includes the resident initial judge, delta and required-full
-turns, strict replacements, reconstructed judges, and terminal `rverify`.
-Judge assignments and schemas remain pain-free.
-
 Parking uses the agent runtime's idle state, not active polling. Reconstruct a
 failed resident role once from durable state with a recorded new instance ID.
 Create a new judge without prior context only for strict required-full rotation

@@ -17,6 +17,7 @@ if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
 
 from rflow_project import PATHS, WORKTREES
+from rflow_runtime.criteria import validate_projection, ExecutionValidationError
 from execution_runtime import (  # noqa: E402
     candidate_from_git,
     candidate_key,
@@ -164,7 +165,7 @@ def _nested_keys(value: Any) -> set[str]:
     return set()
 
 
-def review_worker_launch_context(pain_store_path: Path) -> dict[str, str]:
+def review_worker_launch_context(pain_store_path: Path | None = None) -> dict[str, str]:
     return pain_store_launch_context("review_worker", pain_store_path)
 
 
@@ -177,7 +178,7 @@ def collect_direct_pain_paths(
 ) -> list[str]:
     paths = pain_event_paths(owner_events)
     for result in cycle_results:
-        paths.extend(pain_event_paths(result.get("material_events")))
+        paths.extend(pain_event_paths(result.get("material_events", [])))
     return sorted(set(paths))
 
 
@@ -243,6 +244,10 @@ def validate_review_cycle_assignment(
         raise DirectExecutionValidationError("Review assignment criterion projection is incomplete or changed")
     if assignment["required_checks"] != list(required_checks):
         raise DirectExecutionValidationError("Review assignment check projection is incomplete or changed")
+    try:
+        validate_projection(assignment)
+    except ExecutionValidationError as exc:
+        raise DirectExecutionValidationError(str(exc)) from exc
     if not isinstance(assignment["current_workspace_state"], str) or not assignment[
         "current_workspace_state"
     ].strip():
@@ -276,7 +281,6 @@ def validate_review_cycle_result(
         "changed_files",
         "criterion_evidence",
         "check_results",
-        "material_events",
         "blockers",
         "residual_risks",
     }
@@ -296,11 +300,11 @@ def validate_review_cycle_result(
         raise DirectExecutionValidationError(
             f"Review result serializes out-of-band pain context: {durable_pain}"
         )
-    unexpected = sorted(set(result) - required)
+    unexpected = sorted(set(result) - required - {"material_events"})
     if unexpected:
         raise DirectExecutionValidationError(f"Review result has unexpected fields: {unexpected}")
     try:
-        validate_material_events(result["material_events"])
+        validate_material_events(result.get("material_events", []))
     except ExecutionValidationError as exc:
         raise DirectExecutionValidationError(f"Review material_events are invalid: {exc}") from exc
     _unique_nonempty_strings(result["changed_files"], "Changed files")
@@ -471,6 +475,10 @@ def next_direct_action(
             )
         return "report_failure"
 
+    try:
+        validate_projection(dict(acceptance_criteria=acceptance_criteria, required_checks=required_checks))
+    except ExecutionValidationError as exc:
+        raise DirectExecutionValidationError(str(exc)) from exc
     if options.fix_cycle_mode == "implicit_auto" and auto_decision is None:
         if cycle_results or verification_count:
             raise DirectExecutionValidationError(

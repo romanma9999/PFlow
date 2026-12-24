@@ -224,6 +224,8 @@ def _validate_durable_restart_state(run_root: Path, repo_root: Path) -> None:
     if not state_path.exists():
         return
     state = read_json(state_path)
+    if state.get("state_version") != 3:
+        raise ReditjsonError("Legacy run is read-only. Inspect with rstate or start a new run.", code="durable_state")
     if state.get("kind") == "execution_run":
         # A worker may have left a clean commit that the preceding run.json has
         # not ingested yet. Durable state and Git identity must still validate,
@@ -234,7 +236,7 @@ def _validate_durable_restart_state(run_root: Path, repo_root: Path) -> None:
             verify_live_worktrees=False,
         )
     elif state.get("kind") == "batch_run":
-        validate_batch_run(state, repo_root=repo_root)
+        validate_batch_run(state, repo_root=repo_root, reconcile=True)
     else:
         raise ReditjsonError("Existing run.json has an unsupported kind", code="durable_state")
 
@@ -485,6 +487,8 @@ class ReditjsonWorker:
                 raise ReditjsonError("Results must publish under results/", code="owner_scope")
             run = self._load_authoritative_run()
             active = run.get("active_dispatch")
+            if run.get("state_version") != 3 or not active or parts != ("results", active["dispatch_id"] + ".json"):
+                raise ReditjsonError("Use the current dispatch result path", code="expected_state")
             expected_role = "worker" if kind == "worker_result" else "judge"
             if not isinstance(active, dict) or active.get("role") != expected_role:
                 raise ReditjsonError("Role result does not match an active owner dispatch", code="expected_state")

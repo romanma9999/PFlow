@@ -6,11 +6,6 @@ requested scope in the main pass. Do not perform task-readiness review or
 reconstruct acceptance intent. Stop on ambiguous dirty state or an authority
 boundary.
 
-With lessons enabled, keep qualifying observations transient until their
-disposition is known. Follow the pain-store contract for one exclusive
-create-new write and return only the path event. A write failure blocks
-review and verification. With lessons disabled omit all store operations
-and launch context below. Keep required event arrays empty.
 
 ## Review/fix cycles
 
@@ -67,12 +62,6 @@ and direct instructions to review every criterion, fix gaps without broadening
 scope, and rerun applicable checks. Do not include prior-agent prose,
 conclusions, worker results, conversation history, or a semantic verdict.
 
-Pass `PAIN_STORE_PATH` to each fresh review/fix worker only as out-of-band
-launch context, separate from the assignment. Require the worker to load the
-shared pain-store contract, finalize any qualifying observation before return,
-and include `material_events` in `rexec_review_cycle_result` (`[]` when none).
-Each event is the canonical path-only `pain_file_created` shape. The absolute
-store path, pain content, status, and evidence never enter the result.
 
 The normal shared-workspace carrier uses the ephemeral
 `rexec_review_cycle_assignment` projection validated by

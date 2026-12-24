@@ -26,6 +26,7 @@ from .documents import (
     validate_schema,
 )
 from .evidence import _resolve_artifact, validate_check_evidence_reference
+from .criteria import validate_projection, check_source
 from .lessons import validate_material_events
 
 
@@ -36,6 +37,9 @@ FORBIDDEN_JUDGE_INPUT_KEYS = {
     "prior_verdicts",
     "repair_history",
     "process_discussion",
+    "operational_observations",
+    "lesson",
+    "lessons",
     "pain_records",
     "pain_context",
     "pain_store_path",
@@ -73,7 +77,7 @@ def _validate_run_folder(run_folder: str, run_id: str) -> None:
     if (
         not run_folder.startswith(prefix)
         or len(parts) != 3
-        or not parts[0]
+        or parts[0] in {"", ".", ".."} or "\\" in run_folder
         or parts[1] != "runs"
         or parts[2] != run_id
     ):
@@ -86,6 +90,17 @@ def validate_assignment_digest(assignment: dict[str, Any]) -> None:
         raise ExecutionValidationError("Assignment digest does not match canonical assignment content")
 
 
+def _check_projection(assignment, root):
+    digest = validate_projection(assignment)
+    _validate_run_folder(assignment["run_folder"], assignment["run_id"])
+    if root is not None:
+        path = root / assignment["run_folder"] / "run.json"
+        if path.is_file():
+            run = read_json(path)
+            if run.get("state_version") == 3:
+                check_source(assignment, run, digest)
+
+
 def validate_worker_assignment(
     assignment: dict[str, Any],
     *,
@@ -94,8 +109,7 @@ def validate_worker_assignment(
 ) -> None:
     validate_schema(assignment, "worker_assignment")
     validate_assignment_digest(assignment)
-    _require_unique_ids(assignment["acceptance_criteria"], "Acceptance criterion")
-    _require_unique_ids(assignment["required_checks"], "Required check")
+    _check_projection(assignment, repo_root)
     forbidden = FORBIDDEN_ROLE_KEYS.intersection(_walk_keys(assignment))
     if forbidden:
         raise ExecutionValidationError(f"Worker assignment exposes forbidden state: {sorted(forbidden)}")
@@ -104,7 +118,6 @@ def validate_worker_assignment(
         raise ExecutionValidationError("Worker assignment is outside its run worktree namespace")
     if assignment["worktree"]["expected_head"] != assignment["expected_parent"]:
         raise ExecutionValidationError("Worker expected HEAD and parent must match")
-    _validate_run_folder(assignment["run_folder"], assignment["run_id"])
     if assignment["mode"] == "repair":
         candidate = assignment["current_candidate"]
         if candidate["candidate_commit"] != assignment["expected_parent"]:
@@ -149,7 +162,7 @@ def validate_worker_exchange(
 ) -> None:
     validate_worker_assignment(assignment, repo_root=repo_root)
     validate_schema(result, "worker_result")
-    validate_material_events(result["material_events"])
+    validate_material_events(result.get("material_events", []))
     for key in (
         "dispatch_id",
         "assignment_digest",
@@ -165,6 +178,11 @@ def validate_worker_exchange(
     if result["worktree_path"] != assignment["worktree"]["path"]:
         raise ExecutionValidationError("Worker result worktree does not match assignment")
     if result["status"] == "completed":
+        for rows, field, assigned in (("checks", "id", "required_checks"),
+                                      ("evidence", "criterion_id", "acceptance_criteria")):
+            known = {item["id"] for item in assignment[assigned]}
+            if any(item[field] not in known for item in result[rows]):
+                raise ExecutionValidationError("Worker evidence references an unassigned obligation")
         if assignment["mode"] == "initial":
             candidate = result["candidate"]
             if candidate["parent_commit"] != assignment["expected_parent"]:
@@ -228,8 +246,7 @@ def _validate_judge_assignment(
     receipts = {}
     validate_schema(assignment, "judge_assignment")
     validate_assignment_digest(assignment)
-    _require_unique_ids(assignment["acceptance_criteria"], "Acceptance criterion")
-    _require_unique_ids(assignment["required_checks"], "Required check")
+    _check_projection(assignment, repo_root)
     _require_unique_ids(
         [{"id": item["check_id"]} for item in assignment["check_evidence_refs"]],
         "Check evidence reference",
@@ -239,7 +256,6 @@ def _validate_judge_assignment(
     )
     if forbidden:
         raise ExecutionValidationError(f"Judge assignment exposes forbidden context: {sorted(forbidden)}")
-    _validate_run_folder(assignment["run_folder"], assignment["run_id"])
     candidate = assignment["candidate_identity"]
     known_checks = {item["id"]: item for item in assignment["required_checks"]}
     unknown_evidence = sorted(
@@ -250,15 +266,6 @@ def _validate_judge_assignment(
     if unknown_evidence:
         raise ExecutionValidationError(
             f"Judge check evidence references unknown checks: {unknown_evidence}"
-        )
-    expected_run_scoped = sorted(
-        item["id"]
-        for item in assignment["required_checks"]
-        if item["lifecycle"] == "run_scoped"
-    )
-    if sorted(assignment["run_scoped_check_ids"]) != expected_run_scoped:
-        raise ExecutionValidationError(
-            "Judge run-scoped inventory does not match projected check lifecycles"
         )
     if assignment["checkout"]["expected_head"] != candidate["candidate_commit"]:
         raise ExecutionValidationError("Judge checkout HEAD does not match exact candidate")

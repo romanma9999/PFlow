@@ -37,7 +37,7 @@ define a narrow canonical read migration when explicitly required. The
 execution-state compatibility rules currently owned here are: readers
 interpret a missing legacy `strict_judge` field as `false`, a missing legacy
 `worker_model` as `sol`, and a missing legacy `worker_effort` as `medium`, while
-all cohesive and batch `state_version=2` writes persist those fields
+all cohesive and batch `state_version=3` writes persist those fields
 explicitly. Other state
 migrations require an explicit design change and one canonical reader path.
 

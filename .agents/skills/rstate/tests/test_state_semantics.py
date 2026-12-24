@@ -120,7 +120,7 @@ class StateSemanticsTests(unittest.TestCase):
         self.assertEqual(0, summary["retry_accounting"]["semantic_repairs"])
         self.assertNotIn("artifact_refs", summary)
         self.assertNotIn("role_history", summary)
-        self.assertEqual("reactivate_resident_worker", resume_point_state(state)["action"])
+        self.assertEqual("blocked", resume_point_state(state)["action"])
         self.assertFalse(summary["strict_judge"])
         self.assertEqual("sol", summary["worker_runtime"]["worker_model"])
         self.assertEqual("gpt-6.2-sol", summary["worker_runtime"]["worker_runtime_model"])
@@ -171,7 +171,7 @@ class StateSemanticsTests(unittest.TestCase):
         state["candidate"] = candidate
         state["implementation"]["expected_head"] = head
         validate_state_document(state)
-        self.assertEqual("reactivate_resident_judge", resume_point_state(state)["action"])
+        self.assertEqual("blocked", resume_point_state(state)["action"])
 
         batch = self.batch_state()
         batch["repository_id"] = candidate["repository_id"]
@@ -184,9 +184,12 @@ class StateSemanticsTests(unittest.TestCase):
             "judge_result_ref": None,
             "judge_result_digest": None,
         }
+        with self.assertRaises(state_semantics.ExecutionValidationError):
+            validate_state_document(batch)
+        batch["children"][0].update(outcome="accepted", candidate_identity=candidate)
         validate_state_document(batch)
         self.assertEqual(
-            "dispatch_fresh_integrated_judge",
+            "blocked",
             resume_point_state(batch)["action"],
         )
 
@@ -194,6 +197,7 @@ class StateSemanticsTests(unittest.TestCase):
         state = self.execution_state()
         state["phase"] = "judging"
         state["strict_judge"] = False
+        state["state_version"] = 3
         state["lifecycle"] = {
             "deadline_at": None,
             "verdict": {"decision": "FULL_AUDIT_REQUIRED"},

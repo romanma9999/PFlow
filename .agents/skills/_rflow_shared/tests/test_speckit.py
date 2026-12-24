@@ -563,6 +563,17 @@ print(json.dumps({'FEATURE_DIR': folder, 'AVAILABLE_DOCS': ['tasks.md']}))
         self.assertEqual("review_overlap", self.invoke(script, "resolve", stage)["action"])
         self.assertEqual("already_completed", self.invoke(script, "resolve", "wave", "wave-001", stage)["action"])
 
+    def test_wave_source_is_bound_to_reviewed_stage(self):
+        from execution_runtime import freeze_source, ExecutionValidationError
+        self.prepare(self.feature)
+        self.review([self.feature])
+        stage = self.project.stage([self.feature], apply=True)
+        plan = next((self.root / stage["stage"] / "waves").glob("*/plans/*/*.md"))
+        self.assertEqual(stage["stage_sha256"], freeze_source(plan, self.root)["stage_sha256"])
+        self.spec.write_text(self.spec.read_text() + "\n- FR-003: changed.\n")
+        with self.assertRaises(ExecutionValidationError):
+            freeze_source(plan, self.root)
+
     def test_bound_run_resolution_resume_and_repeat(self):
         from spec_execution import begin, resolve_execution
         p = self.project

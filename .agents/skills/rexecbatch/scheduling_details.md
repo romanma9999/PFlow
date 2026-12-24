@@ -1,24 +1,17 @@
-# Capacity-Aware Scheduling
+# Capacity and child ownership
 
-Compute safe effective capacity as `min(user cap, independence-safe cap,
-platform capacity)`. For planned concurrency apply `concurrency_limit` from
-`rflow_config.py` to that value, the configured project maximum and observed
-live slots. Unknown slots add no cap. Apply
-platform backpressure without persisting role-phase capacity bookkeeping. Each
-child owns isolated mutable state and has at most one active resident role turn.
-Parked worker/judge roles do not poll or consume active capacity. The batch
-worker owns only batch JSON; each child owns only its cohesive run JSON.
-Persist requested, safe, platform, available, planned, and achieved capacity
-with slot-wait milliseconds, degradation, deterministic wave count,
-serialization, reaping support/use, wall-time impact, eligibility impact, and
-a structured reason. Reap completed nodes when supported; otherwise use
-deterministic source-order waves and report serialization honestly. A zero-slot observation records
-`spawn_capacity_blocked` and waits outside role timing.
-At each scheduling boundary, fill the remaining effective capacity in declared
-source order from nonterminal children that have no active role turn. Reactivate
-their resident role instead of creating an ordinary repair replacement. This
-selection is ephemeral scheduler input, not another persisted execution-state
-dimension. Propagate the parent's exact `strict_judge` boolean at every child
-creation and resume boundary. Pass the parent's durable `worker_model` and
-`worker_effort` as explicit `--model` and `--effort` flags at every child
-`rexecplan` creation or resume boundary; do not use them for non-worker roles.
+Freeze the validated index, assessment byte digest, Git base, deadline and
+ordered child summaries. Use each plan_id as child_id, its exact file digest
+as plan_sha256, and a unique canonical run_ref under the configured prompts
+root. Reserve a distinct run ID for each child. Set scheduled to an empty
+list. Before reservation publish current platform and slot observations.
+For zero slots record planned=0, one wave per child and reason
+spawn_capacity_blocked. Recheck capacity before scheduling. Use only the eligible source-order prefix from resume-point.
+Append those IDs to scheduled and start children on fresh authorization only.
+
+Each child uses execution_kind child_plan and parent_batch with the parent
+run_ref and child_id. Propagate strict_judge, model and effort. A reservation
+survives interruption. Reconcile existing runs before filling slots. Ingest
+terminal outcomes, candidates and cleanup from validated child runs. Preserve
+failed or blocked evidence. Capacity never changes independence or eligibility.
+Report achieved concurrency, serialization, degradation and waiting time.

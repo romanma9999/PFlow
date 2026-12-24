@@ -305,7 +305,7 @@ class DirectExecutionFlowTests(unittest.TestCase):
     def test_review_worker_gets_transient_store_but_terminal_judge_does_not(self) -> None:
         store = (ROOT / ".runtime/tmp/rexec-pain-context/.agents/skills/_rflow_env").resolve()
         context = review_worker_launch_context(store)
-        self.assertEqual({"PAIN_STORE_PATH": str(store)}, context)
+        self.assertEqual({}, context)
         self.assertEqual({}, terminal_verifier_launch_context())
         assignment = review_assignment()
         assignment["PAIN_STORE_PATH"] = str(store)
@@ -338,7 +338,7 @@ class DirectExecutionFlowTests(unittest.TestCase):
             "Pain files created:\n" + owner_event["refs"][0] + "\n" + worker_event["refs"][0],
             render_direct_pain_summary([owner_event], cycles),
         )
-        self.assertEqual("Pain files created: None", render_direct_pain_summary([], []))
+        self.assertEqual("", render_direct_pain_summary([], []))
 
     def test_explicit_zero_and_positive_counts_run_exactly(self) -> None:
         zero = DirectExecutionOptions("explicit_numeric", 0, False, "prompt.md")

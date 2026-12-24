@@ -23,7 +23,7 @@
         "verification_horizon": "task_only"
       }
     ],
-    "criteria_ledger_sha256": "ea07b3e604e3aa4b218122741cdd7af031509c909a8b194df6c78d365cf9379b",
+    "criteria_ledger_sha256": "3d6b41b68a424af9e1e2a92a5475d69c174b70eb275e94fea1fc7bd9a0bad285",
     "required_checks": [
       {
         "evidence_class": "direct",

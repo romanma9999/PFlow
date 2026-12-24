@@ -162,3 +162,20 @@ def _validate_git_checkout(
         raise ExecutionValidationError(
             symbolic.stderr.strip() or "Cannot inspect role checkout mode"
         )
+
+
+def validate_integration_git(root, batch, *, verify_tree=False):
+    """Check parent order read-only. Only publication may compute merge objects."""
+    chain = list(dict.fromkeys(c["candidate_identity"]["candidate_commit"] for c in batch["children"]))
+    head = batch["integration"]["candidate_identity"]["candidate_commit"]
+    for commit in reversed(chain[1:]):
+        parents = _git(root, "show", "-s", "--format=%P", head).split()
+        if len(parents) != 2 or parents[1] != commit:
+            raise ExecutionValidationError("Incorrect merge order")
+        if verify_tree:
+            tree = _git(root, "merge-tree", "--write-tree", *parents).splitlines()[0]
+            if tree != _git(root, "rev-parse", head + "^{tree}"):
+                raise ExecutionValidationError("Integration includes unplanned edits")
+        head = parents[0]
+    if head != chain[0]:
+        raise ExecutionValidationError("Integration did not start from the first accepted child")

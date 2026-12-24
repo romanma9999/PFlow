@@ -32,8 +32,7 @@ archive-readiness path.
 
 Execute predecessor waves first. For a multi-child wave, a fresh isolated wave
 worker routes through `rcreatebatch` then `rexecbatch`; for a single child, route
-through `rexecplan`. The canonical pain-store path is passed unchanged as
-explicit context and is not registered in run JSON.
+through `rexecplan`. Preserve source case IDs and the frozen planning projection.
 
 Later waves stop after predecessor failure, blocking, or independence
 invalidation.

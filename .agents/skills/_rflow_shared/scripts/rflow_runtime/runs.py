@@ -18,6 +18,7 @@ from .candidates import (
     repository_identity,
     repository_root,
     validate_candidate_git,
+    validate_integration_git,
 )
 from .documents import (
     ExecutionValidationError,
@@ -27,6 +28,8 @@ from .documents import (
     validate_schema,
 )
 from .evidence import _resolve_artifact
+from .ownership import validate_children, validate_child, validate_parent, verify_plan
+from .criteria import check_source
 from .lessons import validate_material_events
 from .lifecycle import _validate_current_lifecycle
 from .roles import effective_strict_judge, effective_worker_runtime
@@ -42,12 +45,18 @@ def validate_execution_run(
     *,
     repo_root: Path | None = None,
     verify_live_worktrees: bool = True,
+    historical: bool = False,
 ) -> None:
     validate_schema(run, "execution_run")
-    if run.get("state_version") == 2:
+    if run.get("state_version") == 3:
+        validate_parent(run, repo_root, live=not historical)
+        if repo_root and not historical and run["outcome"] in ("accepted", "running"):
+            verify_plan(run, repo_root, correlate=True)
+    if "material_events" in run:
         validate_material_events(run["material_events"])
     effective_strict_judge(run)
-    effective_worker_runtime(run)
+    if not historical:
+        effective_worker_runtime(run)
     if run["execution_kind"] == "direct" and run["outcome"] == "accepted":
         raise ExecutionValidationError("Direct rexec results are non-accepting")
     _validate_run_folder(run["run_folder"], run["run_id"])
@@ -73,15 +82,15 @@ def validate_execution_run(
     retries = run["retry_accounting"]
     if retries["infrastructure_retries"] > retries["infrastructure_retry_limit"]:
         raise ExecutionValidationError("Infrastructure retry budget exceeded")
-    if retries["semantic_repair_limit"] > CONFIG["execution"]["max_repairs"] and ("settings" in run or "state_version" in run):
+    if not historical and retries["semantic_repair_limit"] > CONFIG["execution"]["max_repairs"] and ("settings" in run or "state_version" in run):
         raise ExecutionValidationError("Repair budget exceeds configured limit")
     if retries["semantic_repairs"] > retries["semantic_repair_limit"]:
         raise ExecutionValidationError("Semantic repair budget exceeded")
     if retries["semantic_repairs"] != max(0, run["candidate_attempt"] - 1):
         raise ExecutionValidationError("Semantic repair count contradicts candidate attempts")
-    if run["judge"]["infrastructure_failures"] > retries["infrastructure_retries"]:
+    if run.get("state_version") != 3 and run["judge"]["infrastructure_failures"] > retries["infrastructure_retries"]:
         raise ExecutionValidationError("Judge infrastructure failures exceed infrastructure retry accounting")
-    if run["outcome"] == "running" and run["judge"]["infrastructure_failures"] > 1:
+    if run.get("state_version") != 3 and run["outcome"] == "running" and run["judge"]["infrastructure_failures"] > 1:
         raise ExecutionValidationError("A reconstructed resident judge failed again; the run must terminate")
     for event in run["role_history"]:
         if event["status"] in {"failed", "blocked", "lost"} and not event.get("reason_code"):
@@ -117,6 +126,10 @@ def validate_execution_run(
             raise ExecutionValidationError("Active judge checkout requires a current candidate")
         if judge["expected_head"] != run["candidate"]["candidate_commit"]:
             raise ExecutionValidationError("Judge checkout is not bound to the current candidate")
+    if run.get("state_version") == 3:
+        failures = sum(h["role"] == "judge" and h["status"] in ("failed", "lost") for h in run["role_history"])
+        if failures != judge["infrastructure_failures"]:
+            raise ExecutionValidationError("Judge failures contradict role history")
     if run["outcome"] in {"failed", "blocked"} and run["acceptance"] is not None:
         raise ExecutionValidationError("Non-accepted outcome cannot carry acceptance evidence")
     if run["outcome"] == "accepted":
@@ -166,10 +179,10 @@ def validate_execution_run(
             raise ExecutionValidationError("Accepted run lacks an authoritative exact-candidate PASS")
 
 
-def validate_batch_run(batch: dict[str, Any], *, repo_root: Path | None = None) -> None:
+def validate_batch_run(batch: dict[str, Any], *, repo_root: Path | None = None, historical=False, reconcile=False) -> None:
     validate_schema(batch, "batch_run")
     strict_judge = effective_strict_judge(batch)
-    batch_worker_runtime = effective_worker_runtime(batch)
+    batch_worker_runtime = batch if historical else effective_worker_runtime(batch)
     # Unversioned runs without settings predate project limits.
     limits = CONFIG["execution"] if "settings" in batch or "state_version" in batch else {}
     _validate_run_folder(batch["run_folder"], batch["batch_run_id"])
@@ -180,7 +193,7 @@ def validate_batch_run(batch: dict[str, Any], *, repo_root: Path | None = None) 
     retries = batch["retry_accounting"]
     if retries["infrastructure_retries"] > retries["infrastructure_retry_limit"]:
         raise ExecutionValidationError("Batch infrastructure retry budget exceeded")
-    if limits and retries["semantic_repair_limit"] > limits["max_repairs"]:
+    if not historical and limits and retries["semantic_repair_limit"] > limits["max_repairs"]:
         raise ExecutionValidationError("Repair budget exceeds configured limit")
     if retries["semantic_repairs"] > retries["semantic_repair_limit"]:
         raise ExecutionValidationError("Batch semantic repair budget exceeded")
@@ -191,28 +204,30 @@ def validate_batch_run(batch: dict[str, Any], *, repo_root: Path | None = None) 
     expected_planned = concurrency_limit(
         caps["effective"], limits.get("max_concurrency"), caps["available_slots"]
     )
-    if expected_planned < 1:
-        raise ExecutionValidationError("A running batch requires at least one available fresh-agent slot")
-    if caps["planned"] != expected_planned:
+    if caps["planned"] == 0 and (batch.get("state_version") != 3 or caps["available_slots"] != 0
+                                 or caps["reason"] != "spawn_capacity_blocked"):
+        raise ExecutionValidationError("Zero capacity requires a recorded slot blocker")
+    if not historical and caps["planned"] != expected_planned:
         raise ExecutionValidationError("Planned concurrency must reflect effective capacity, project limits and available slots")
-    if caps["achieved"] > caps["planned"]:
+    if caps["achieved"] > caps["planned"] and batch.get("state_version") != 3:
         raise ExecutionValidationError("Achieved concurrency exceeds planned concurrency")
+    if batch.get("state_version") == 3 and caps["achieved"] > min(caps["user_cap"], caps["independence_safe_cap"]):
+        raise ExecutionValidationError("Achieved concurrency exceeds authorized capacity")
     if caps["degraded"] != (caps["planned"] < caps["user_cap"]):
         raise ExecutionValidationError("Capacity degradation flag contradicts the recorded caps")
     if caps["serialized"] != (caps["planned"] == 1 and len(batch["children"]) > 1):
         raise ExecutionValidationError("Serialized-capacity flag contradicts the batch plan")
-    expected_waves = max(1, (len(batch["children"]) + caps["planned"] - 1) // caps["planned"])
+    width = max(1, caps["planned"])
+    expected_waves = (len(batch["children"]) + width - 1) // width
     if caps["wave_count"] != expected_waves:
         raise ExecutionValidationError("Wave count does not match deterministic capacity scheduling")
     if caps["completed_nodes_reaped"] and not caps["reap_supported"]:
         raise ExecutionValidationError("Completed nodes cannot be reaped when the platform does not support reaping")
     if caps["capacity_affected_eligibility"]:
         raise ExecutionValidationError("Capacity degradation cannot change semantic eligibility")
-    child_ids = [child["child_id"] for child in batch["children"]]
-    if len(child_ids) != len(set(child_ids)) or set(child_ids) != set(batch["source_order"]):
-        raise ExecutionValidationError("Batch child summaries and source order disagree")
+    validate_children(batch)
     for child in batch["children"]:
-        if batch.get("state_version") == 2 and "strict_judge" not in child:
+        if batch.get("state_version") in (2, 3) and "strict_judge" not in child:
             raise ExecutionValidationError("Current batch child is missing strict_judge propagation")
         if effective_strict_judge(child) != strict_judge:
             raise ExecutionValidationError("Batch child strict_judge propagation was dropped or changed")
@@ -233,17 +248,26 @@ def validate_batch_run(batch: dict[str, Any], *, repo_root: Path | None = None) 
     root: Path | None = None
     if repo_root is not None:
         root = repository_root(repo_root)
+        if batch.get("state_version") == 3 and not historical:
+            if batch["outcome"] in ("running", "accepted"):
+                verify_plan(batch, root, correlate=True)
+            if _git(root, "rev-parse", batch["base_commit"] + "^{commit}") != batch["base_commit"]:
+                raise ExecutionValidationError("Invalid frozen batch base")
         if batch["repository_id"] != repository_identity(root):
             raise ExecutionValidationError("Batch repository identity does not match Git")
         if batch["integration"] is not None:
             if batch["integration"]["candidate_identity"]["repository_id"] != batch["repository_id"]:
                 raise ExecutionValidationError("Integrated candidate belongs to another repository")
             validate_candidate_git(batch["integration"]["candidate_identity"], root)
+            if batch.get("state_version") == 3:
+                validate_integration_git(root, batch)
         for child in batch["children"]:
             child_path = Path(child["run_ref"])
             if not child_path.is_absolute():
                 child_path = root / child_path
             child_path = child_path.resolve()
+            if child_path != root / child["run_ref"]:
+                raise ExecutionValidationError("Aliased child run reference")
             try:
                 child_path.relative_to(root)
             except ValueError as exc:
@@ -253,17 +277,21 @@ def validate_batch_run(batch: dict[str, Any], *, repo_root: Path | None = None) 
                     continue
                 raise ExecutionValidationError("Non-running child summary lacks its durable child run")
             child_run = read_json(child_path)
-            validate_execution_run(child_run, repo_root=root)
+            validate_execution_run(child_run, repo_root=root, historical=historical,
+                                   verify_live_worktrees=not historical and child_run["outcome"] != "running")
+            validate_child(batch, child, child_run)
             if effective_strict_judge(child_run) != strict_judge:
                 raise ExecutionValidationError("Child run strict_judge differs from its parent batch")
-            child_worker_runtime = effective_worker_runtime(child_run)
+            child_worker_runtime = child_run if historical else effective_worker_runtime(child_run)
             if (
-                child_worker_runtime["worker_model"] != batch_worker_runtime["worker_model"]
-                or child_worker_runtime["worker_effort"] != batch_worker_runtime["worker_effort"]
+                child_worker_runtime.get("worker_model", "sol") != batch_worker_runtime.get("worker_model", "sol")
+                or child_worker_runtime.get("worker_effort", "medium") != batch_worker_runtime.get("worker_effort", "medium")
             ):
                 raise ExecutionValidationError(
                     "Child run worker runtime differs from its parent batch"
                 )
+            if reconcile and batch["outcome"] == "running" and child["outcome"] == "running":
+                continue
             if child_run["cleanup"] != child["cleanup"]:
                 raise ExecutionValidationError("Child cleanup summary contradicts its child run")
             if child["outcome"] == "running":
@@ -279,6 +307,8 @@ def validate_batch_run(batch: dict[str, Any], *, repo_root: Path | None = None) 
             ) != candidate_key(child["candidate_identity"]):
                 raise ExecutionValidationError("Child summary does not match accepted child run")
     if batch["outcome"] == "accepted":
+        if root and not historical and batch.get("state_version") != 3:
+            raise ExecutionValidationError("Legacy batch lacks planned ownership. Inspect with rstate or start a new batch.")
         if any(child["outcome"] != "accepted" for child in batch["children"]):
             raise ExecutionValidationError("Batch acceptance requires every child accepted")
         integration = batch["integration"]
@@ -296,6 +326,8 @@ def validate_batch_run(batch: dict[str, Any], *, repo_root: Path | None = None) 
                     raise ExecutionValidationError(
                         "Integrated candidate and child do not share the frozen base"
                     )
+                if batch.get("state_version") == 3:
+                    continue  # Exact parent chain was validated above.
                 ancestry = subprocess.run(
                     [
                         "git",
@@ -331,6 +363,8 @@ def validate_batch_run(batch: dict[str, Any], *, repo_root: Path | None = None) 
                 raise ExecutionValidationError(
                     "Integrated judge assignment belongs to another batch run"
                 )
+            if batch.get("state_version") == 3:
+                check_source(assignment, batch)
             validate_judge_exchange(assignment, result, repo_root=root)
             if not _authoritative_judge_is_recorded(
                 batch,

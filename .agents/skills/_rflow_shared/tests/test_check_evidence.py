@@ -344,6 +344,7 @@ class CheckEvidenceTests(unittest.TestCase):
         base_tree = git(self.root, "rev-parse", f"{self.base}^{{tree}}")
         assignment = judge_assignment(candidate, self.run_id, self.short_id, base_tree=base_tree)
         assignment["required_checks"][0]["lifecycle"] = "run_scoped"
+        assignment["acceptance_criteria"][0]["verification_horizon"] = "task_only"
         assignment["run_scoped_check_ids"] = ["check-1"]
         assignment["check_evidence_refs"] = [{
             "check_id": "check-1",
@@ -390,6 +391,15 @@ class CheckEvidenceTests(unittest.TestCase):
             "direct_evidence": "Deferred to the named CI reporting gate.",
             "execution": "deferred",
         })
+        with self.assertRaisesRegex(ExecutionValidationError, "deferred CI"):
+            validate_judge_exchange(ci_assignment, ci_verdict)
+        ci_assignment["required_checks"].append(dict(ci_assignment["required_checks"][0], id="local", stage="candidate"))
+        ci_assignment["acceptance_criteria"][0]["check_ids"].append("local")
+        ci_assignment["assignment_digest"] = document_digest(ci_assignment, omit=("assignment_digest",))
+        ci_verdict = judge_result(ci_assignment)
+        results = ci_verdict["verdict_payload"]["check_results"]
+        results.append(dict(results[0], check_id="local"))
+        results[0] = check_result
         validate_judge_exchange(ci_assignment, ci_verdict)
 
         local_assignment = judge_assignment(candidate, self.run_id, self.short_id, base_tree=base_tree)

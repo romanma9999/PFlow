@@ -3,6 +3,18 @@
   "$id": "urn:rflow:schema:common",
   "title": "Canonical reusable rflow schema components",
   "$defs": {
+    "execution_source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["path", "sha256", "task_sha256", "ledger_sha256", "artifacts_sha256"],
+      "properties": {
+        "path": {"type":"string", "minLength":1},
+        "sha256": {"$ref":"#/$defs/sha256"},
+        "stage_sha256": {"$ref":"#/$defs/sha256"},
+        "task_sha256": {"$ref":"#/$defs/sha256"},
+        "ledger_sha256": {"$ref":"#/$defs/sha256"},
+        "artifacts_sha256": {"$ref":"#/$defs/sha256"}
+      }
+    },
     "id": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"

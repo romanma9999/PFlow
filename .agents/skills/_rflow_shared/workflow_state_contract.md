@@ -11,10 +11,10 @@ authoritative `execution_run`; a batch owner stores one `batch_run`.
 `reditjson` performs owner-scoped complete-document mechanics and `rstate`
 validates/projects state read-only.
 
-Current cohesive writes use `state_version=2` and explicitly persist:
+Current cohesive writes use `state_version=3` and explicitly persist:
 
 - effective `strict_judge`;
-- resolved worker model or legacy alias, optional settings projection for configured runs and reasoning effort (`low`, `medium`,
+- resolved worker model or legacy alias, execution_settings(CONFIG) and reasoning effort (`low`, `medium`,
   `high`, `xhigh`, `max`, or `ultra`);
 - resident worker and judge logical/instance identities and active, parked,
   closed, reconstructed, or replaced lifecycle evidence;
@@ -28,12 +28,42 @@ Current cohesive writes use `state_version=2` and explicitly persist:
   artifact-publication, and validation timing; and
 - deadline and final acceptance/termination reason.
 
-Current `state_version=2` cohesive writes also require `material_events`, using
-`[]` when no pain file was created. It contains only canonical path-only
-`pain_file_created` facts. Validated worker events may be mirrored there
-idempotently. Pain facts never enter `lifecycle.events`, `artifact_refs`,
-criteria/check evidence, judge inputs/verdicts, or acceptance evidence, and the
-absolute `PAIN_STORE_PATH` is never durable state.
+## Publication and recovery
+
+New owners use `execution_runtime.freeze_source(plan_path, root, artifact_obligations)`
+for `source`, plus `execution_settings(CONFIG)` for `settings`. Use the batch
+index for the integrated source. The authorized planning input owns the task
+and checks. Copy Task Prompt verbatim (legacy fallback the complete trimmed
+plan) and the ledger projection to every role. Keep the exact
+ordered artifact obligations for judges. Managed wave sources also bind the
+verified stage digest. Never send parent state or role history to an agent.
+
+File SHA-256 covers exact bytes. Ledger, task, artifact and integration hashes
+use sorted, compact UTF-8 JSON without a newline. Existing assignment and
+transition IDs use the runtime's canonical JSON with a final LF. A transport
+digest alone grants no authority. Keep source files unchanged until completion.
+
+Use `rstate resume-point <run.json> --json` for the next action and source
+digest. Submit a complete successor with that expected digest to the resident
+JSON worker. Use `assignments/<dispatch_id>.json` and `results/<dispatch_id>.json`.
+Append immutable references with byte digests. Change role membership and
+charge a retry with its authorized dispatch. One active turn ends in one
+history entry. Record confirmed failures with structured reasons. Preserve
+unchanged counters and evidence through later turns.
+
+Only a fresh publication response containing `authorized` permits the named
+host operation. Check live capacity, deadline and checkout immediately before
+acting. An active dispatch, child reservation or integration intent on restart
+means reconcile. Inspect the exact result, host operation ID and Git before
+continuing. Ingest an existing result. If success or nonexecution cannot be
+established, block and preserve evidence. Never blindly resend. A matching
+digest replay returns no authorization. No exactly-once host guarantee exists.
+
+Unversioned and version 2 records are historical. Inspect with rstate. Start
+a new execution from the reviewed plan for missing ownership or ledger bindings.
+Never backfill authority. Configuration drift blocks continued execution.
+Historical path events remain readable. Omit optional operational records from
+new role results. Optional warnings have no effect on acceptance.
 
 Readers treat a missing legacy `strict_judge` as `false`, a missing legacy
 `worker_model` as `sol`, and a missing legacy `worker_effort` as `medium`.

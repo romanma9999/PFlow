@@ -53,16 +53,16 @@ class RuleOwnershipTests(unittest.TestCase):
         self.assertIn("selected IDs", create)
         self.assertIn("`rreview`", create)
 
-    def test_dispatch_carrier_has_immutable_coordinates_and_worker_only_pain_context(self) -> None:
+    def test_dispatch_carrier_has_immutable_coordinates_and_no_store_access(self) -> None:
         carrier = (ROOT / ".agents/skills/rexecplan/role_dispatch_prompt_template.md").read_text(encoding="utf-8")
         self.assertEqual(
-            {"workspace_path", "assignment_path", "assignment_sha256", "pain_store_path"},
+            {"workspace_path", "assignment_path", "assignment_sha256"},
             set(re.findall(r"\{([^}]+)\}", carrier)),
         )
         worker, judge = re.split(r"(?m)^## Judge assignment carrier$", carrier)
         self.assertIn("zero inherited history", worker)
         self.assertIn("Use Workspace path as workdir", worker)
-        self.assertIn("pain_store_path", worker)
+        self.assertNotIn("pain_store_path", worker)
         self.assertNotIn("pain_store_path", judge)
         self.assertNotIn("owner token", carrier.lower())
 

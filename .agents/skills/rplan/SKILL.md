@@ -58,6 +58,9 @@ evidence. Stop if no eligible route satisfies required independence.
 plan-creation boundary. Build that design from the finalized Verification
 expectations without re-evaluating their task semantics; downstream execution
 consumes the resulting projection without reconstructing verification policy.
+Preserve the finalized prompt in Task Prompt and all stable criteria in the
+Criteria Ledger. For a batch provide both integrated sections to rcreatebatch
+under the shared batch index contract.
 
 When the top-level assignment is a `rbench_role_dispatch`, also load
 `../_rflow_shared/rbench_dispatch_contract.md`. Reserve the controller-declared

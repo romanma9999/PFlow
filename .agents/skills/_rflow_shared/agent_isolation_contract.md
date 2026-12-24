@@ -25,21 +25,13 @@ polling.
 The immutable assignment carrier contains exactly the stable profile plus
 normalized relative Workspace path, relative staged Assignment path, and
 authoritative Assignment SHA-256. Absolute, rooted, drive-qualified, empty,
-non-normalized, and parent-traversing assignment coordinates are invalid. The
-worker-only pain-store launch extension below is out of band and is the sole
-absolute locator exception.
+non-normalized, and parent-traversing assignment coordinates are invalid.
 
 The worker receives the task, criteria, applicable rules, required checks,
 implementation worktree, expected parent, and, for repair, the rejected
 candidate plus exact verdict artifact reference/digest. It never receives an
 orchestrator paraphrase.
 
-Every initial, repair, reactivated, or reconstructed worker receives the same
-canonical absolute `PAIN_STORE_PATH` only as transient out-of-band launch
-context. This is one narrow isolation exception: the worker may create new
-Markdown files directly inside that directory with exclusive create-new
-semantics, but may not list, read, overwrite, revise, or delete store contents.
-The path never enters assignment/result/run JSON.
 
 The judge receives the task, criteria, rules, checks, artifact obligations,
 frozen base, exact candidate, and detached checkout. Delta turns additionally

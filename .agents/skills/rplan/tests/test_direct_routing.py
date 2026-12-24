@@ -483,6 +483,9 @@ class ContextFirstRoutingTests(unittest.TestCase):
                 },
                 "handoff_sha256": "0" * 64,
             }
+            from rflow_runtime.criteria import canonical_digest, projection_ledger
+            projection = document["criteria_projection"]
+            projection["criteria_ledger_sha256"] = canonical_digest(projection_ledger(projection))
             document["handoff_sha256"] = handoff.canonical_digest(document)
             path.write_text(json.dumps(document), encoding="utf-8")
             self.assertEqual([], handoff.validate_handoff(path, ROOT))

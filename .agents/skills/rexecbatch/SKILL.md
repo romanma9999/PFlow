@@ -22,7 +22,8 @@ scheduling, compact child summaries, deterministic integration, the separate
 integrated audit, terminal outcome, and cleanup. It never implements child work
 or repairs cross-child defects.
 
-Load `../_rflow_shared/execution_architecture_contract.md`,
+Load `../_rflow_shared/workflow_state_contract.md`,
+`../_rflow_shared/execution_architecture_contract.md`,
 `../_rflow_shared/independence_contract.md`,
 `../_rflow_shared/json_tooling_contract.md`, `scheduling_details.md`, and
 `verification_merge_details.md`.
@@ -31,6 +32,7 @@ Before mutation or dispatch call `parse_worker_runtime_invocation` with the
 invocation and any resume state. It owns defaults, legacy compatibility and
 flag validation. Reject explicit conflicts before resuming.
 
+Use rstate resume-point and the version 3 publication protocol.
 Persist current batch state with explicit `strict_judge`, `worker_model`, and
 `worker_effort`. Propagate the strict-judge boolean into every child cohesive
 assignment/summary and child `execution_run`; reject any missing or changed

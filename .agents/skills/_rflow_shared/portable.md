@@ -23,7 +23,7 @@ relevant fields into context. Reuse the result for the invocation.
   Use the host repository's installed validators with the same settings.
 - Consult `features` before loading optional contracts. If disabled, explain
   how to enable the requested feature through rinitrepo. Never delete artifacts.
-  With lessons off, omit PAIN_STORE_PATH, events and store operations throughout
+  With lessons off, omit events and store operations throughout
   the workflow. Preserve historic evidence. Benchmark diaries are operational
   records, separate from promoted project knowledge.
 - Use `verification` to select checks by relevance, or all applicable checks
