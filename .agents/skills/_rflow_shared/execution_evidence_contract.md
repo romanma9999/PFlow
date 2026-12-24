@@ -81,3 +81,15 @@ contains no worker history or prior conclusions. `rexec` validates and surfaces
 the canonical result unchanged. It does not record acceptance, repair after the
 verdict, or turn direct evidence into accepted execution evidence. Candidate or
 source-workspace mutation after materialization invalidates the result.
+
+## Reuse binding
+
+Before inspecting a receipt the execution owner calls
+`execution_runtime.reuse_expectations(argv, tags, artifacts)` in the intended
+check environment. Supply the approved argument vector, current environment
+tags (including relevant toolchain and dependency versions) and complete
+repository-relative output paths, excluding stdout and stderr. Put the returned
+object in the judge assignment's `check_evidence_refs[].expected` before
+sealing the assignment. Never infer expectations from a receipt. Missing
+bindings require a fresh run. The assignment preserves the original expectations
+for historical validation. A changed request requires a new assignment.

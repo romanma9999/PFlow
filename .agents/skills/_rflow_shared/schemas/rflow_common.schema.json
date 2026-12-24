@@ -107,6 +107,19 @@
       "additionalProperties": false,
       "required": ["check_id", "artifact_ref", "sha256"],
       "properties": {
+        "expected": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["expected_command_digest", "environment_fingerprint", "expected_artifacts"],
+          "properties": {
+            "expected_command_digest": { "$ref": "#/$defs/sha256" },
+            "environment_fingerprint": { "$ref": "#/$defs/sha256" },
+            "expected_artifacts": {
+              "type": "array", "uniqueItems": true,
+              "items": { "$ref": "#/$defs/repo_path" }
+            }
+          }
+        },
         "check_id": { "$ref": "#/$defs/id" },
         "artifact_ref": { "$ref": "#/$defs/repo_path" },
         "sha256": { "$ref": "#/$defs/sha256" }

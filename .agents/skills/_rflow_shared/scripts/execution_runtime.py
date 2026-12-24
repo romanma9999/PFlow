@@ -45,6 +45,7 @@ from rflow_runtime.documents import (
 )
 from rflow_runtime.evidence import (
     check_evidence_reuse_reason,
+    reuse_expectations,
     procedure_digest,
     validate_check_evidence_reference,
 )

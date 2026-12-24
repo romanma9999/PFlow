@@ -77,7 +77,7 @@ def validate_judge_exchange(
     check_by_id = {item["id"]: item for item in assignment["required_checks"]}
     known_checks = set(check_by_id)
     assigned_evidence = {
-        item["check_id"]: item["artifact_ref"]
+        item["check_id"]: item
         for item in assignment["check_evidence_refs"]
     }
     if any(item["criterion_id"] not in known_criteria for item in payload["criterion_evidence"]):
@@ -88,14 +88,17 @@ def validate_judge_exchange(
         raise ExecutionValidationError("Verdict finding references an unknown criterion")
     for item in payload["check_results"]:
         if item["execution"] == "reused":
-            if assigned_evidence.get(item["check_id"]) != item["evidence_ref"]:
+            reference = assigned_evidence.get(item["check_id"])
+            if not reference or reference["artifact_ref"] != item["evidence_ref"]:
                 raise ExecutionValidationError(
                     "Reused judge evidence is not an assigned immutable check record"
                 )
             receipt = receipts.get(item["check_id"])
             if receipt is None:
                 raise ExecutionValidationError("Reusing check evidence requires repository verification")
-            reason = reuse_ineligibility(receipt)
+            if "expected" not in reference:
+                raise ExecutionValidationError("Missing reuse expectations. Rerun the check.")
+            reason = reuse_ineligibility(receipt, **reference["expected"])
             if reason:
                 raise ExecutionValidationError(f"Cannot reuse check {item['check_id']}: {reason}")
         if item["execution"] == "deferred" and check_by_id[item["check_id"]]["stage"] != "ci":

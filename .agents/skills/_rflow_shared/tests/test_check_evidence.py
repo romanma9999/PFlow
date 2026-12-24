@@ -20,6 +20,7 @@ for path in (SHARED_SCRIPTS, SHARED_TESTS):
 from execution_runtime import (  # noqa: E402
     ExecutionValidationError,
     check_evidence_reuse_reason,
+    reuse_expectations,
     document_digest,
     file_digest,
     procedure_digest,
@@ -281,6 +282,8 @@ class CheckEvidenceTests(unittest.TestCase):
             "check_id": "check-1",
             "artifact_ref": self.output,
             "sha256": file_digest(evidence_path),
+            "expected": reuse_expectations([sys.executable, "-c", "print('candidate verified')"],
+                                           ["fixture-runtime-v1"], []),
         }]
         assignment["assignment_digest"] = document_digest(
             assignment,
@@ -336,6 +339,40 @@ class CheckEvidenceTests(unittest.TestCase):
             validate_judge_exchange(assignment, verdict, repo_root=self.root)
         self.assertIn("reason=corrupt", self.run_evidence("--reuse-from", self.output).stdout)
 
+    def test_self_consistent_receipt_cannot_override_the_judge_request(self):
+        from rflow_runtime.evidence import canonical_digest
+        self.assertEqual(0, self.run_evidence().returncode)
+        path = self.root / self.output
+        original = read_json(path)
+        argv = [sys.executable, "-c", "print('candidate verified')"]
+        for case, reason in (("argv", "stale_procedure"), ("environment", "stale_environment"),
+                             ("output", "stale_procedure"), ("unbound", "Missing reuse expectations")):
+            with self.subTest(case=case):
+                receipt = copy.deepcopy(original)
+                expected = reuse_expectations(argv, ["fixture-runtime-v1"], [])
+                if case == "argv":
+                    receipt["executed_argv"] = ["different-command"]
+                    receipt["executed_command_digest"] = canonical_digest(receipt["executed_argv"])
+                elif case == "environment":
+                    receipt["environment_fingerprint"] = "e" * 64
+                elif case == "output":
+                    expected["expected_artifacts"] = [self.run_folder + "/report"]
+                path.write_text(json.dumps(receipt))
+                assignment = judge_assignment(receipt["candidate_identity"], self.run_id, self.short_id,
+                                              base_tree=git(self.root, "rev-parse", f"{self.base}^{{tree}}"))
+                ref = {"check_id": "check-1", "artifact_ref": self.output, "sha256": file_digest(path)}
+                if case != "unbound":
+                    ref["expected"] = expected
+                    self.assertEqual(reason, check_evidence_reuse_reason(
+                        receipt, candidate=receipt["candidate_identity"],
+                        expected_procedure_digest=receipt["procedure_digest"], **expected))
+                assignment["check_evidence_refs"] = [ref]
+                assignment["assignment_digest"] = document_digest(assignment, omit=("assignment_digest",))
+                verdict = judge_result(assignment)
+                verdict["verdict_payload"]["check_results"][0].update(execution="reused", evidence_ref=self.output)
+                with self.assertRaisesRegex(ExecutionValidationError, reason):
+                    validate_judge_exchange(assignment, verdict, repo_root=self.root)
+
     def test_run_scoped_inventory_and_ci_deferral_are_explicit(self) -> None:
         result = self.run_evidence("--lifecycle", "run_scoped")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -350,6 +387,8 @@ class CheckEvidenceTests(unittest.TestCase):
             "check_id": "check-1",
             "artifact_ref": self.output,
             "sha256": file_digest(evidence_path),
+            "expected": reuse_expectations([sys.executable, "-c", "print('candidate verified')"],
+                                           ["fixture-runtime-v1"], []),
         }]
         assignment["assignment_digest"] = document_digest(assignment, omit=("assignment_digest",))
         validate_judge_assignment(assignment, repo_root=self.root)

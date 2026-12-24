@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import platform
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +16,26 @@ from .documents import ExecutionValidationError, file_digest, read_json_snapshot
 def canonical_digest(value: Any) -> str:
     encoded = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
+
+
+def environment_fingerprint(tags: list[str]) -> str:
+    return canonical_digest(
+        {
+            "platform": platform.platform(),
+            "python": platform.python_version(),
+            "executable": str(Path(sys.executable).resolve()),
+            "tags": sorted(tags),
+        }
+    )
+
+
+def reuse_expectations(argv: list[str], tags: list[str], artifacts: list[str]) -> dict[str, Any]:
+    """Capture the approved request independently of any candidate receipt."""
+    return {
+        "expected_command_digest": canonical_digest(argv),
+        "environment_fingerprint": environment_fingerprint(tags),
+        "expected_artifacts": sorted(artifacts),
+    }
 
 
 def validate_receipt(evidence: dict[str, Any], candidate: dict[str, Any], expected_procedure: str) -> str | None:
@@ -40,6 +62,7 @@ def check_evidence_reuse_reason(
     expected_procedure_digest: str,
     expected_command_digest: str,
     environment_fingerprint: str,
+    expected_artifacts: list[str] | None = None,
 ) -> str | None:
     """Return None when exact evidence is reusable, otherwise a stable reason."""
     try:
@@ -48,15 +71,17 @@ def check_evidence_reuse_reason(
         return "corrupt"
     if stale:
         return stale
+    return reuse_ineligibility(evidence, expected_command_digest, environment_fingerprint, expected_artifacts or [])
+
+
+def reuse_ineligibility(evidence, expected_command_digest, environment_fingerprint, expected_artifacts):
+    """Both consumers have already validated the receipt, candidate and procedure."""
     if evidence["executed_command_digest"] != expected_command_digest:
         return "stale_procedure"
     if evidence["environment_fingerprint"] != environment_fingerprint:
         return "stale_environment"
-    return reuse_ineligibility(evidence)
-
-
-def reuse_ineligibility(evidence: dict[str, Any]) -> str | None:
-    """Both callers have already validated the receipt and its candidate binding."""
+    if sorted(a["path"] for a in evidence["produced_artifacts"]) != sorted(expected_artifacts):
+        return "stale_procedure"
     if evidence["status"] != "passed" or evidence["exit_status"] != 0:
         return "insufficient"
     if not evidence["deterministic"] or not evidence["reuse_eligible"]:

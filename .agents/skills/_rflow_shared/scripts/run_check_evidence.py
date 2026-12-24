@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import subprocess
 import sys
 import tempfile
@@ -14,13 +13,14 @@ import time
 from typing import Any
 
 from rflow_runtime.candidates import _git
-from rflow_runtime.evidence import canonical_digest, validate_evidence_outputs
+from rflow_runtime.evidence import validate_evidence_outputs
 from execution_runtime import (
     ExecutionValidationError,
     candidate_from_git,
     check_evidence_reuse_reason,
     file_digest,
     procedure_digest,
+    reuse_expectations,
     read_json_snapshot,
     validate_schema,
 )
@@ -28,17 +28,6 @@ from execution_runtime import (
 
 def timestamp() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-
-
-def environment_fingerprint(tags: list[str]) -> str:
-    return canonical_digest(
-        {
-            "platform": platform.platform(),
-            "python": platform.python_version(),
-            "executable": str(Path(sys.executable).resolve()),
-            "tags": sorted(tags),
-        }
-    )
 
 
 def artifact(root: Path, path: Path) -> dict[str, Any]:
@@ -93,9 +82,9 @@ def run(args: argparse.Namespace) -> int:
     )
     verify_checkout(repo, args.candidate_commit, candidate["candidate_tree"])
 
-    fingerprint = environment_fingerprint(args.environment)
+    expected = reuse_expectations(args.command, args.environment,
+                                  [p.resolve().relative_to(repo).as_posix() for p in artifacts])
     expected_procedure_digest = procedure_digest(args.procedure)
-    command_digest = canonical_digest(args.command)
     request = {
         "run_id": args.run_id,
         "check_id": args.check_id,
@@ -113,15 +102,12 @@ def run(args: argparse.Namespace) -> int:
                 existing,
                 candidate=candidate,
                 expected_procedure_digest=expected_procedure_digest,
-                expected_command_digest=command_digest,
-                environment_fingerprint=fingerprint,
+                **expected,
             )
             if reason is None:
-                requested_paths = {p.resolve().relative_to(repo).as_posix() for p in artifacts}
-                recorded_paths = {a["path"] for a in existing["produced_artifacts"]}
                 if args.nondeterministic:
                     reason = "nondeterministic"
-                elif requested_paths != recorded_paths or any(existing[k] != v for k, v in request.items()):
+                elif any(existing[k] != v for k, v in request.items()):
                     reason = "stale_procedure"
                 else:
                     validate_evidence_outputs(repo, args.run_folder, existing)
@@ -159,8 +145,8 @@ def run(args: argparse.Namespace) -> int:
         **request,
         "candidate_identity": candidate,
         "procedure_digest": expected_procedure_digest,
-        "executed_command_digest": command_digest,
-        "environment_fingerprint": fingerprint,
+        "executed_command_digest": expected["expected_command_digest"],
+        "environment_fingerprint": expected["environment_fingerprint"],
         "started_at": started,
         "ended_at": ended,
         "duration_ms": duration_ms,
