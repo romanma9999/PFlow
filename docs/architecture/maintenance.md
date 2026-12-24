@@ -35,3 +35,26 @@ python -B .agents/skills/_rflow_shared/scripts/run_rflow_tests.py
 The documentation check compares generated output, verifies local Markdown links and heading targets, and validates examples in a temporary checkout. It checks supported prompt options and helper paths without executing instructions copied from the manual. It cannot prove live model behavior, render diagrams or check external websites. Review those separately when relevant.
 
 For a focused run append `--test .agents/skills/_rflow_shared/tests/test_portability.py` to the final command. Full regression testing needs local Git repositories, processes and loopback sockets. Follow the [complete check list](../../README.md#maintain-the-framework) when modifying shared behavior.
+
+## Build the offline manual
+
+Readers only need the checked-in `RFlow-Documentation.html`. The browser loads all content from that file. Links to external websites require a connection. Links to implementation files show their repository paths. Search works in memory, and the browser can remember a theme if local storage is available.
+
+For maintainers, install the usual repository dependencies plus Node.js 22 or later and the build dependencies below. Run these commands from the repository root. Refresh the Markdown references first if their sources changed.
+
+```sh
+python -m pip install -r requirements-docs.txt
+npm ci --prefix tools/manual --ignore-scripts
+python -B .agents/scripts/build_documentation.py build
+python -B .agents/scripts/build_documentation.py check
+```
+
+Edit the Markdown, the navigation in `.agents/scripts/build_documentation.py`, or the templates and diagram renderer in `tools/manual/`. Commit the rebuilt HTML with its sources. Both commands validate the Markdown and reject missing destinations and external assets. The check also compares the rendered bytes against the committed file.
+
+To test the detached HTML with network requests blocked, install the optional browser test tools on a development machine and run the following commands.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium firefox webkit
+python tools/manual/test_browser.py
+```

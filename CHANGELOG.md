@@ -1,5 +1,9 @@
 # RFlow changes
 
+## Offline manual
+
+- Added `RFlow-Documentation.html` with local search, expandable flowcharts, sortable references, themes and printing. The [maintenance guide](docs/architecture/maintenance.md#build-the-offline-manual) covers regeneration and checks.
+
 ## Documentation restructure
 
 - Added a [task-oriented index](docs/README.md), generated reference tables and an optional agent contract index.

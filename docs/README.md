@@ -2,6 +2,8 @@
 
 [First task](getting-started/quickstart.md) · [Installation](getting-started/installation.md) · [Fix a problem](troubleshooting.md) · [Back to the repository](../README.md)
 
+**Read offline** · Open `RFlow-Documentation.html` from the repository root. You can move this single file anywhere. Press Ctrl+K or Cmd+K to search, expand flowcharts for detail, and use the printer icon to save a page as PDF.
+
 **New here?** Start with a [read-only walkthrough](getting-started/quickstart.md). For a team adopting RFlow, follow [your first project](getting-started/first-project.md).
 
 ## Work on a project

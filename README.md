@@ -4,6 +4,8 @@ Turn an engineering request into a task, choose how to implement it and check th
 
 [**Documentation**](docs/README.md) · [Quickstart](docs/getting-started/quickstart.md) · [Skills](docs/reference/skills.md) · [Settings](docs/reference/settings.md) · [Troubleshooting](docs/troubleshooting.md)
 
+**Offline manual** · Open `RFlow-Documentation.html` from the repository root in a browser. On GitHub, select the file and choose **Download raw file**. Double-click the saved file to read, search, explore diagrams and print. No installation or internet connection is needed.
+
 ## First task
 
 ### Nominal Task Definition Flow (TDF)
