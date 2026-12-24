@@ -1,5 +1,7 @@
 # Portability verification
 
+This page records historical test coverage. For work in progress, see [verify a change](guides/verification.md). For current checks, see [maintainer commands](../README.md#maintain-the-framework).
+
 The reference checkout at `f4bfa21` passed 272 tests in 26 files. The portability
 branch passed 286 tests in 27 files on Linux with Python 3.12, including the
 [14 portability tests](../.agents/skills/_rflow_shared/tests/test_portability.py).
@@ -9,7 +11,7 @@ No model or external agent service was called.
 
 ## GitHub Copilot preset
 
-The subsequent [Copilot preset](configuration.md#github-copilot) adds four
+The subsequent [Copilot preset](configuration/compatibility.md#github-copilot) adds four
 portability tests for a total of 290 passing tests in 27 files. They cover
 role defaults, negotiated limits, personal overrides, repeat setup and file
 conflicts. The original five examples and results below describe the first

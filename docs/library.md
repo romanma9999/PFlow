@@ -8,7 +8,7 @@ change, including unindexed documents. If Python is unavailable, read the
 files directly. With no library, proceed normally. No ID, ledger, provider,
 change request or mandatory planning step is added to pure work.
 
-For optional [project initialization](project-initialization.md), use
+For optional [project initialization](guides/project-initialization.md), use
 `rinitproject`. A pure project uses `project.md` under its specs root.
 Managed projects use the configured Spec Kit constitution. Never create
 a second policy source. An existing definition opens for review.
@@ -53,7 +53,7 @@ without executing with `rplan`. Use `rplan --exec` for authorized work.
 In managed mode review the source change before implementation. The existing
 skills coordinate the helper behind these prompts. There is no second
 interview or second implementation loop. For explicitly staged work see
-[FlowSpec](speckit.md). Use one execution path per task.
+[FlowSpec](integrations/speckit.md). Use one execution path per task.
 
 ## Pure discovery
 
@@ -99,7 +99,7 @@ specification can include planned cases for 7.9, 8.0 and 8.1 °C, calibration
 and the timing boundary. Stop for approval. A rejection or cancellation leaves
 sources and indexes unchanged. If the base or request changes, review the new
 preview. Approval covers the exact delta and agreed destination only.
-Use `--spec` alone. Every `rfinalize` mode is exclusive. Plain finalization remains prompt-only.
+Use `--spec` alone. Every `rfinalize` mode is exclusive. With built-in defaults, plain finalization returns a prompt. Check personal defaults before relying on that stop point.
 
 - **Pure** uses the host's ordinary Markdown edits after review. No ID scheme
   or provider is required. Optionally, on a clean Git base with Markdown edits
@@ -112,7 +112,7 @@ Use `--spec` alone. Every `rfinalize` mode is exclusive. Plain finalization rema
   references to planned cases even when there is no code. Preserve the
   original receipt for audit. After publication RFlow reconciles affected FlowSpec
   indexes and required new imports within the reviewed scope. No separate
-  index prompt is needed. See [index synchronization](speckit.md#update-and-resume).
+  index prompt is needed. See [index synchronization](integrations/speckit.md#update-and-resume).
   Report stale plans, stages and evidence. A blocked refresh after integration
   leaves the source revision published. Retry only outstanding operations
   after verifying it.
@@ -213,7 +213,7 @@ still needs review. Link actual obligations to a test case or planned case
 using Test lines. Locators prove presence only. An unchanged source does
 not require another native authoring pass. Native analyze needs a plan and
 tasks, so it is outside specification-only publication. Eligible features
-use it during [managed planning](speckit.md#consistency-review-before-staging).
+use it during [managed planning](integrations/speckit.md#consistency-review-before-staging).
 
 ## Domain checklist review
 

@@ -62,8 +62,8 @@ the constitution workflow above. A stale tracked receipt requires review.
 3. At the clean repository base save the library inspect receipt in ignored
    scratch. Run the configured library.py helper with
    `native-stage FEATURE [--kit KIT_ROOT]`. KIT_ROOT is the trusted clean
-   Codex/Python installation described in docs/library.md, defaulting to this
-   project. Stop on missing capabilities or an unsupported installation.
+   Spec Kit v1.5.1 installation generated for Codex with skills and Python scripts.
+   It defaults to this project. Require the helper to verify pinned assets. Stop on missing capabilities or an unsupported installation.
    No edits-based fallback. Review source overrides, hooks and governance
    before proceeding. Do not install or activate untrusted hooks.
 

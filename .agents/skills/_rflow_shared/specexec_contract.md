@@ -64,7 +64,8 @@ review from successful parsing or copy a previous result onto new inputs.
 Spec Kit Tasks produced the complete current task list. When confirmed,
 start the pinned v1.5.1 Codex/Python `$speckit-analyze` procedure using the
 internal helper `native-analysis FEATURE [--kit KIT_ROOT]` at the project
-root. Use the trusted installation from docs/library.md. The helper isolates
+root. Use the trusted installation with generated Codex skills and Python
+scripts described in `native_specification.md`. The helper isolates
 the feature and runs the skill's prerequisite once with no pointer writes.
 Check the returned spec_sha256 against the request, FEATURE_DIR against the
 isolated feature and AVAILABLE_DOCS against the staged inputs. Follow the

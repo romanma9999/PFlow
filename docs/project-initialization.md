@@ -1,94 +1,27 @@
 # Project initialization design
 
+Use the [documentation index](README.md) to browse by task. These links preserve earlier bookmarks.
+
 ## Purpose and boundaries
 
-Use `rinitrepo` for tools, models and repository configuration. Use
-`rinitproject [project description or review request]` for project-wide
-engineering decisions. Use `rcreate` for individual tasks. Retire
-`rcreate --constitution` with a migration message. Keep all three operations
-independent. Existing projects can continue without adopting a project definition.
+[Purpose and boundaries](guides/project-initialization.md#purpose-and-boundaries)
 
 ## Project Initialization Flow (PIF)
 
-`rinitproject → rclarify* → rrefine → rfinalize --spec`
-
-Clarification can repeat and refinement is optional. No new flags.
-With no existing definition, draft one from the repository and user input.
-With an existing one, default to a read-only review. For a requested amendment,
-show the affected rules, deliverables and work, preserve unrelated decisions
-and bind the proposal to the original revision. Never silently overwrite it.
-
-Preserve a typed project draft, its scope, source identity, answers and open
-decisions across handoffs and compacted conversations. Block ordinary prompt
-saving, planning and execution of this draft. Only `rfinalize --spec` may
-publish after review of the exact diff and explicit owner approval. Changed
-inputs invalidate approval. Stop at a receipt. Create no product code,
-implementation plans or full suite of deliverables during initialization.
+[Project Initialization Flow (PIF)](guides/project-initialization.md#project-initialization-flow-pif)
 
 ## Adaptive interview
 
-Inspect existing rules, artifacts, evidence and dependencies first. Propose
-answers with sources and ask only questions that change decisions.
-
-1. Identify scope and disciplines, allowing software, embedded, electronics,
-   mechanical, multidisciplinary, research and other combinations.
-2. Determine what has been demonstrated for each relevant technology and
-   integrated system. Accept unknown readiness. Ask about laboratory,
-   relevant and operational environments and success criteria.
-3. Select the next milestone and ultimate target on NASA's TRL 1–9 scale.
-4. Recommend deliverables by discipline and target. Confirm applicability,
-   owners, timing, templates, verification methods and evidence.
-5. Establish safety, regulatory and contractual obligations, required
-   independence, approval authorities and handling of failures or deferrals.
+[Adaptive interview](guides/project-initialization.md#adaptive-interview)
 
 ## Readiness and deliverables
 
-Use [NASA NPR 7123.1D Appendix E](https://nodis3.gsfc.nasa.gov/displayDir.cfm?Internal_ID=N_PR_7123_001D_&page_name=AppendixE)
-for technology maturity. The following are editable RFlow recommendations.
-NASA does not prescribe this document matrix. Safety and contractual
-requirements apply at every level.
-
-| TRL | Demonstration | Suggested software deliverables |
-| --- | --- | --- |
-| 1 | Observed principles | Research evidence, assumptions |
-| 2 | Formulated concept | Concept and feasibility, preliminary requirements |
-| 3 | Critical proof of concept | Experimental design, predictions and measured results |
-| 4 | Laboratory validation | SRS, STPD, lab STR, preliminary design and traceability |
-| 5 | Relevant environment validation | Baselined requirements, SDD, STPD, STR, RTM, risk register |
-| 6 | Representative prototype | Integration evidence and applicable interface control documents |
-| 7 | Operational prototype | Operational tests, deployment and qualification procedures |
-| 8 | Completed and qualified system | Completed verification and validation, user, training and maintenance documentation |
-| 9 | Successful actual operations | Operational performance, maintenance history and sustaining support |
-
-Carry forward applicable obligations. Keep assessed and approved levels,
-evidence references and gaps in a separate status record. Never average
-subsystems, infer readiness from documents or a passing agent verdict, or
-advance a level without demonstrated results and designated approval.
+[Readiness and deliverables](guides/project-initialization.md#readiness-and-deliverables)
 
 ## Authority and integration
 
-Pure RFlow uses a project definition in governed Markdown. Managed RFlow
-maps the same decisions into the configured Spec Kit constitution through
-its existing adapter and approval process. Keep a single authoritative
-definition per project. Preserve existing managed documents and revisions.
-
-Use the Software Requirements Specification (SRS) for behavior and the Software
-Test Plan and Design (STPD) for verification intent, stable case IDs,
-preconditions, stimuli, expected outcomes, tolerances and evidence. The
-Software Design Description (SDD) owns design. Planning translates approved
-cases into checks. Implementation cannot weaken expected outcomes.
-Derive the Software Test Report (STR) from actual evidence and the
-Requirements Traceability Matrix (RTM) from validated links. Distinguish
-planned, executed, passed, failed, blocked, deferred and unexecuted cases.
-
-Task definition, planning, direct and durable execution, verification and
-status inspection consume applicable policy by impact. Report missing or stale
-obligations, evidence and gaps without rewriting policy or certifying readiness.
-Unrelated edits do not trigger blanket regeneration.
+[Authority and integration](guides/project-initialization.md#authority-and-integration)
 
 ## Acceptance
 
-Cover new, review and amendment flows, both library modes, retired syntax,
-preserved handoffs, invalid levels, approval and drift, readiness evidence,
-and existing projects with no definition. Refresh discovery and verify
-standalone installation, managed workflows and the regression suite.
+[Acceptance](guides/project-initialization.md#acceptance)
