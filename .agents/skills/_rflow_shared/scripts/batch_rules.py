@@ -1,5 +1,6 @@
 """Common batch limits and repository-relative write ownership."""
 
+import json
 import subprocess
 import sys
 from pathlib import Path, PurePosixPath
@@ -21,10 +22,17 @@ def effective_concurrency(user_cap: int, independence_safe_cap: int, platform_ca
     return concurrency_limit(*values)
 
 
+def recommended_concurrency(safe_max: int, config: dict) -> int:
+    """Static recommendation only. Dispatch rechecks available slots."""
+    return concurrency_limit(safe_max, config["execution"]["max_concurrency"])
+
+
 def validate_concurrency(requested: int, safe_max: int, config: dict) -> None:
     """Check the static limits. Live capacity is rechecked at dispatch."""
-    limit = effective_concurrency(requested, safe_max, config["execution"]["max_concurrency"])
-    if requested != limit:
+    limit = recommended_concurrency(safe_max, config)
+    if type(requested) is not int or requested < 1:
+        raise BatchError("Requested concurrency must be a positive integer")
+    if requested > limit:
         raise BatchError(f"Requested concurrency exceeds the permitted maximum of {limit}")
 
 
@@ -107,6 +115,10 @@ def read_batch_index(path: Path) -> dict[str, Any]:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
         raise BatchError(f"Cannot read batch index: {exc}") from exc
+    return parse_batch_index(text)
+
+
+def parse_batch_index(text: str) -> dict[str, Any]:
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         raise BatchError("Batch index must begin with YAML front matter")
@@ -139,7 +151,27 @@ def validate_batch_index_lint(index_path: Path, *, repo_root: Path, max_concurre
         index_path.resolve().relative_to(root)
     except ValueError as exc:
         raise BatchError("Batch index is outside the repository") from exc
-    index = read_batch_index(index_path)
+    return validate_batch_documents(read_batch_index(index_path), root, max_concurrency)
+
+
+def preview_batch(text: str, root: Path, max_concurrency: int | None):
+    """Preview a proposed index and optionally its unpublished plans and proof."""
+    try:
+        draft = json.loads(text)
+    except ValueError as exc:
+        raise BatchError(f"Invalid preview JSON: {exc}") from exc
+    if (not isinstance(draft, dict) or set(draft) - {"index", "plans", "proof"}
+            or not isinstance(draft.get("index"), str)
+            or not isinstance(draft.get("plans", {}), dict)
+            or not isinstance(draft.get("proof", {}), dict)
+            or not all(isinstance(t, str) for t in draft.get("plans", {}).values())):
+        raise BatchError("Expected index Markdown, optional plan path to Markdown mapping and proof object")
+    return validate_batch_documents(parse_batch_index(draft["index"]), root.resolve(), max_concurrency,
+                                    plans=draft.get("plans"), proof=draft.get("proof"))
+
+
+def validate_batch_documents(index, root, max_concurrency, *, plans=None, proof=None):
+
     unknown = set(index) - BATCH_KEYS
     if unknown:
         raise BatchError(f"Batch index contains unsupported or unsafe keys: {sorted(unknown)}")
@@ -158,7 +190,10 @@ def validate_batch_index_lint(index_path: Path, *, repo_root: Path, max_concurre
     if not isinstance(safe_max, int) or isinstance(safe_max, bool) or safe_max < 2 or safe_max > len(children):
         raise BatchError("batch_safe_max_concurrency must be between 2 and the child count")
     try:
-        validate_concurrency(max_concurrency, safe_max, project_config(root))
+        config = project_config(root)
+        if max_concurrency is None:
+            max_concurrency = recommended_concurrency(safe_max, config)
+        validate_concurrency(max_concurrency, safe_max, config)
     except (ValueError, OSError) as exc:
         raise BatchError(str(exc)) from exc
 
@@ -190,10 +225,14 @@ def validate_batch_index_lint(index_path: Path, *, repo_root: Path, max_concurre
         if plan_path in plan_paths:
             raise BatchError("Children must own distinct plan paths")
         plan_paths.add(plan_path)
-        if not plan_path.is_file():
+        proposed = plans.get(child["plan_path"]) if plans is not None else None
+        if plans is not None and proposed is None:
+            raise BatchError(f"Missing preview for child {plan_id}")
+        if proposed is None and not plan_path.is_file():
             raise BatchError(f"Child plan is missing: {child['plan_path']}")
         checked = subprocess.run(
-            [sys.executable, str(plan_validator), str(plan_path)],
+            [sys.executable, "-B", str(plan_validator), "-" if proposed is not None else str(plan_path)],
+            input=proposed,
             cwd=root,
             capture_output=True,
             text=True,
@@ -203,12 +242,16 @@ def validate_batch_index_lint(index_path: Path, *, repo_root: Path, max_concurre
         child_ids.append(plan_id)
         normalized_children.append(child)
 
+    if plans is not None and set(plans) != {child["plan_path"] for child in children}:
+        raise BatchError("Unexpected plan in batch preview")
     assessment_path = _repo_path(root, index["independence_assessment_path"], label="independence_assessment_path")
-    if not assessment_path.is_file():
+    if proof is None and not assessment_path.is_file():
         raise BatchError("Independence assessment is missing")
     independence_gate = root / ".agents/skills/rplan/scripts/independence_gate.py"
     checked = subprocess.run(
-        [sys.executable, str(independence_gate), str(assessment_path), "--require-batch", "--json"],
+        [sys.executable, "-B", str(independence_gate), "-" if proof is not None else str(assessment_path),
+         "--require-batch", "--json"],
+        input=json.dumps(proof) if proof is not None else None,
         cwd=root,
         capture_output=True,
         text=True,
@@ -216,7 +259,7 @@ def validate_batch_index_lint(index_path: Path, *, repo_root: Path, max_concurre
     if checked.returncode != 0:
         raise BatchError(f"Independence assessment is invalid: {checked.stdout.strip()} {checked.stderr.strip()}")
     try:
-        assessment = safe_load(assessment_path.read_text(encoding="utf-8"))
+        assessment = proof if proof is not None else safe_load(assessment_path.read_text(encoding="utf-8"))
     except (OSError, YamlSubsetError) as exc:
         raise BatchError(f"Cannot correlate independence assessment: {exc}") from exc
     if not isinstance(assessment, dict):
@@ -239,4 +282,5 @@ def validate_batch_index_lint(index_path: Path, *, repo_root: Path, max_concurre
         "child_ids": child_ids,
         "batch_safe_max_concurrency": safe_max,
         "requested_max_concurrency": max_concurrency,
+        "recommended_max_concurrency": max_concurrency,
     }

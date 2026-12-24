@@ -154,8 +154,9 @@ it with the second before handoff. Never repair an inconsistent saved assessment
 by treating it as a draft. Use the exact selected command for `--exec`.
 Normal, preview, execution and benchmark handbacks share this recommendation.
 
-For `--dry-run` pass `-` instead of a filename and supply the draft or
-assessment on standard input. Report the proposed route,
+For `--dry-run` run Python with `-B`, pass `- --mode dry-run` instead of a
+filename and supply the draft or assessment on standard input. For an
+unpublished batch use the preview envelope in `batch_plan_details.md`. Report the proposed route,
 context profile and risk, base route, evidence, escalation, child boundaries,
 recommendation and validation outcome without writing or executing anything.
 
@@ -182,7 +183,8 @@ Resolve unclear review requirements first. Durable acceptance requires
 a proven batch or a single plan. For terminal or project-required review
 on a direct route, use `rexec --verify <handoff-path>` and `terminal verification`.
 Leave `acceptance_advisory` null. Only the judge can issue a semantic verdict.
-Limit batch concurrency to the proof, project and available capacity.
+Keep the static batch recommendation within proof and project limits.
+Report current dispatch capacity separately and recheck it at dispatch.
 
 ## Direct output
 

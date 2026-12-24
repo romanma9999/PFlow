@@ -18,8 +18,7 @@ for directory in (SHARED_SCRIPTS, Path(__file__).resolve().parent):
         sys.path.insert(0, str(directory))
 
 from json_schema_registry import SchemaRegistryError, build_validator  # noqa: E402
-from batch_rules import BatchError, validate_concurrency
-from rflow_config import concurrency_limit
+from batch_rules import BatchError, recommended_concurrency, validate_concurrency
 from rflow_project import CONFIG, project_config
 from rflow_yaml import YamlSubsetError, safe_load  # noqa: E402
 
@@ -114,7 +113,7 @@ def context_selected_base_route(document: dict[str, Any]) -> tuple[str, str]:
     return "single", f"{context['risk']} context-continuity risk selects the durable cohesive workflow"
 
 
-def _batch_proof(document: dict[str, Any], repo_root: Path) -> tuple[dict[str, Any] | None, list[str]]:
+def _batch_proof(document: dict[str, Any], repo_root: Path, proposed=None) -> tuple[dict[str, Any] | None, list[str]]:
     if document["explicit_override"] == "single":
         return None, ["single mode was explicitly required; decomposition was not considered"]
     failed = [field for field in BATCH_FIELDS if not document["batch_plausibility"][field]]
@@ -126,7 +125,12 @@ def _batch_proof(document: dict[str, Any], repo_root: Path) -> tuple[dict[str, A
 
     import independence_gate as gate
     try:
-        proof = gate.read_document(_repo_file(path, repo_root))
+        if proposed is None:
+            proof = gate.read_document(_repo_file(path, repo_root))
+        else:
+            if not (repo_root / path).resolve().is_relative_to(repo_root):
+                raise RoutingError("Proposed proof path escapes repository")
+            proof = proposed
         errors = gate.validate_assessment(proof, repo_root=repo_root)
     except (RoutingError, gate.IndependenceError) as exc:
         return None, [f"independence proof failed: {exc}"]
@@ -154,7 +158,7 @@ def _recommendation_errors(
     if derive:
         prefix = direct_prefix if route == "direct" else "rexecplan"
         if proof:
-            limit = concurrency_limit(proof["safe_max_concurrency"], config["execution"]["max_concurrency"])
+            limit = recommended_concurrency(proof["safe_max_concurrency"], config)
             prefix = f"rexecbatch --max-concurrency {limit}"
         recommendation["execution"] = f"{prefix} {artifact_path}"
     command = recommendation["execution"]
@@ -225,6 +229,7 @@ def _compose(
     *,
     repo_root: Path = REPO_ROOT,
     artifact_path: str | None = None,
+    preview_proof: dict | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """Build a new assessment or check a stored one without changing its fields."""
     repo_root = repo_root.resolve()
@@ -240,7 +245,7 @@ def _compose(
         errors.append(
             f"base_route must be {base_route!r} for the context-continuity assessment"
         )
-    proof, reasons = _batch_proof(document, repo_root)
+    proof, reasons = _batch_proof(document, repo_root, preview_proof)
     route = base_route
     if proof:
         route = "independent_batch"
@@ -295,11 +300,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         document = read_document(None if args.assessment == "-" else _repo_file(args.assessment, REPO_ROOT))
+        preview_proof = None
+        if args.mode == "dry-run" and args.assessment == "-" and "assessment" in document:
+            if (set(document) != {"assessment", "proof"} or not isinstance(document["assessment"], dict)
+                    or not isinstance(document["proof"], dict)):
+                raise RoutingError("Batch preview requires assessment and proof objects")
+            document, preview_proof = document["assessment"], document["proof"]
         if args.derive is not None:
-            assessment, _ = _compose(document, args.single, args.derive)
+            assessment, _ = _compose(document, args.single, args.derive, preview_proof=preview_proof)
             print(json.dumps(assessment, indent=2, sort_keys=True))
             return int(bool(args.require_route and assessment["selected_route"] != args.require_route))
-        route, reasons = decide_route(document, force_single=args.single)
+        checked, reasons = _compose(document, args.single, preview_proof=preview_proof)
+        route = checked["selected_route"]
         recommendation = dict(document["recommendation"])
         valid = True
     except RoutingError as exc:

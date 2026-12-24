@@ -13,7 +13,7 @@ if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
 
 from batch_rules import (BatchError, effective_concurrency, ownership_overlaps, ownership_path,
-                         schedule_child_dispatches, validate_batch_index_lint)
+                         preview_batch, schedule_child_dispatches, validate_batch_index_lint)
 from rflow_project import ROOT
 from execution_runtime import (  # noqa: E402
     ExecutionValidationError,
@@ -111,11 +111,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.lint:
             if args.document is not None:
                 raise BatchError("Lint mode accepts exactly one batch-index path")
-            result: Any = validate_batch_index_lint(
-                Path(args.target).resolve(),
-                repo_root=Path(args.repo_root),
-                max_concurrency=args.max_concurrency,
-            )
+            if args.target == "-":
+                result = preview_batch(sys.stdin.read(), Path(args.repo_root), args.max_concurrency)
+            else:
+                result = validate_batch_index_lint(Path(args.target).resolve(), repo_root=Path(args.repo_root),
+                                                   max_concurrency=args.max_concurrency)
         else:
             if args.target not in {"run", "independence", "merge-steps"} or args.document is None:
                 raise BatchError("Runtime mode requires {run,independence,merge-steps} <document>")

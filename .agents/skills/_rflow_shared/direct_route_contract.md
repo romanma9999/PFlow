@@ -86,8 +86,8 @@ Clarify an ambiguous request for review before selecting a command.
   Leave `acceptance_advisory` null. Replan old advisory-only recommendations
   before execution. Never weaken a requirement to fit the host.
 
-For a batch, recommend the lowest of the proof maximum, configured concurrency
-and any lower requested or observed capacity. Use the batch index alongside
+For a batch, recommend the minimum of the proof maximum, configured concurrency
+and any lower requested limit. Report observed dispatch capacity separately. Use the batch index alongside
 the saved proof. Recheck capacity and independent context availability before
 execution under `portable.md`. If a required capability is missing, stop and
 identify it before starting work.

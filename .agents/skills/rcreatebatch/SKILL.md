@@ -35,10 +35,13 @@ and `source_order_details.md`.
 8. Run:
 
 ```text
-python .agents/skills/rexecbatch/scripts/validate_batch_shape.py <batch-index> --lint --max-concurrency 1
+python -B .agents/skills/rexecbatch/scripts/validate_batch_shape.py <batch-index> --lint
 ```
 
-`--dry-run` performs every read and validation but writes nothing.
+`--dry-run` performs every read and validation but writes nothing. Use
+`- --lint` and the batch index contract's stdin format for the proposed index.
+Use `-B` for all Python preview commands. Report the returned
+`recommended_max_concurrency` separately from the proof maximum.
 
 Preserve rplan's integrated Task Prompt and Criteria Ledger in the index body.
 Never derive weaker integrated criteria from child-local checks.
@@ -47,7 +50,7 @@ Success reports the batch index, source order, independence assessment, child
 count, safe maximum, and the executable command:
 
 ```text
-Execution command: rexecbatch --max-concurrency <safe-max> <batch-index>
+Execution command: rexecbatch --max-concurrency <recommended_max_concurrency> <batch-index>
 ```
 
 When delegated by `rplan`, also echo the complete validated routing

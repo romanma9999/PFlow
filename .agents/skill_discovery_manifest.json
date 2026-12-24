@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-24T09:45:08+00:00",
+  "generated_at_utc": "2026-12-24T10:39:36+00:00",
   "skill_count": 21,
   "skills": [
     {
@@ -39,8 +39,8 @@
       "description": "Compose and validate one flat concurrent batch from prepared cohesive child plans and structured independence evidence.",
       "name": "rcreatebatch",
       "path": ".agents/skills/rcreatebatch/SKILL.md",
-      "sha256": "640c366fb341795190d58ab760f5788ff5641064aa7a7007fcf1ad08e3f04fe8",
-      "size_bytes": 2350
+      "sha256": "d4f3e8d43137a4c3efbe590920f13dd4379e050799d121978e81a8f410665753",
+      "size_bytes": 2562
     },
     {
       "argument_hint": "classify|get|exists|init|set|append|patch|validate|format|batch [options]",
@@ -111,8 +111,8 @@
       "description": "Consume a successful rfinalize task definition, then select direct execution, one cohesive plan, or a validator-backed independent batch from repository evidence without redefining the task.",
       "name": "rplan",
       "path": ".agents/skills/rplan/SKILL.md",
-      "sha256": "d989df1c931ee2541625b950e7f4604823c419766c2df3e5484103af543928b8",
-      "size_bytes": 13345
+      "sha256": "e69d8d7175f787c5e2fca86b001fcb579f1e4fcc1dc2651f1849e4813eb8e5d6",
+      "size_bytes": 13532
     },
     {
       "argument_hint": "<feature-id>... [--dry-run | --exec]",

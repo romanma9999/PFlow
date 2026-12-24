@@ -28,9 +28,9 @@ class IndependenceError(RuntimeError):
     """Raised when structured independence evidence is malformed."""
 
 
-def read_document(path: Path) -> dict[str, Any]:
+def read_document(path: Path | None) -> dict[str, Any]:
     try:
-        value = safe_load(path.read_text(encoding="utf-8"))
+        value = safe_load(sys.stdin.read() if path is None else path.read_text(encoding="utf-8"))
     except (OSError, YamlSubsetError) as exc:
         raise IndependenceError(f"unreadable assessment: {exc}") from exc
     if not isinstance(value, dict):
@@ -188,7 +188,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        document = read_document(resolve_inside_repo(args.assessment)) if args.assessment else None
+        document = None
+        if args.assessment:
+            document = read_document(None if args.assessment == "-" else resolve_inside_repo(args.assessment))
         mode, reasons = decide_mode(document, force_single=args.single)
     except IndependenceError as exc:
         mode, reasons = "not_independent", [str(exc)]

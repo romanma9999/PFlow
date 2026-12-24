@@ -388,6 +388,67 @@ class ContextFirstRoutingTests(unittest.TestCase):
         with self.assertRaisesRegex(router.RoutingError, "concurrency exceeds"):
             router.decide_route(batch)
 
+    def test_unpublished_batch_preview_and_saved_route_agree(self):
+        from rflow_yaml import safe_load
+        from batch_rules import parse_batch_index
+        fixture = ROOT / ".agents/skills/rexecbatch/tests/fixtures/valid-basic"
+        with tempfile.TemporaryDirectory(dir=ROOT / ".runtime/tmp") as tmp:
+            root = Path(tmp)
+            materialize_direct_handoff(root)
+            (root / "rflow.yml").write_text("version: 1\nenvironment: {platform: codex}\n"
+                                            "execution: {max_concurrency: 1}\n")
+            folder = "prompts/new-batch"
+            index_path = folder + "/batch-index.md"
+            index = (fixture / "batch-index.md").read_text().replace(fixture.relative_to(ROOT).as_posix(), folder)
+            metadata = parse_batch_index(index)
+            plans = {c["plan_path"]: (fixture / Path(c["plan_path"]).relative_to(folder)).read_text()
+                     for c in metadata["children"]}
+            proof = safe_load((fixture / "independence-assessment.yml").read_text())
+            def evidence(value):
+                if isinstance(value, dict):
+                    for key, child in value.items():
+                        if key in ("repository_evidence", "evidence_refs"):
+                            value[key] = [FIXTURE_PROMPT_PATH]
+                        else:
+                            evidence(child)
+                elif isinstance(value, list):
+                    for child in value:
+                        evidence(child)
+            evidence(proof)
+            draft = routing_assessment()
+            for key in router.BATCH_FIELDS:
+                draft["batch_plausibility"][key] = True
+            draft["independence_assessment_path"] = metadata["independence_assessment_path"]
+            del draft["selected_route"], draft["base_route"]
+            draft["recommendation"] = {"task_complexity": "hard", "reason": "Independent changes"}
+            route = [sys.executable, "-B", str(root / ROUTER_PATH.relative_to(ROOT)), "-", "--mode", "dry-run"]
+            lint = [sys.executable, "-B", str(ROOT / ".agents/skills/rexecbatch/scripts/validate_batch_shape.py"),
+                    "--lint", "--repo-root", str(root)]
+            def invoke(cmd, payload=None):
+                result = subprocess.run(cmd, input=json.dumps(payload), text=True, capture_output=True, cwd=root)
+                self.assertEqual(0, result.returncode, result.stderr + result.stdout)
+                return json.loads(result.stdout)
+            def snapshot():
+                return {p.relative_to(root): p.read_bytes() if p.is_file() else None for p in root.rglob("*")}
+            before = snapshot()
+            derived = invoke(route + ["--derive", index_path], {"assessment": draft, "proof": proof})
+            validated = invoke(route + ["--json"], {"assessment": derived, "proof": proof})
+            self.assertEqual("independent_batch", validated["route"])
+            self.assertEqual("rexecbatch --max-concurrency 1 " + index_path, derived["recommendation"]["execution"])
+            preview = invoke(lint + ["-"], {"index": index, "plans": plans, "proof": proof})
+            self.assertEqual(1, preview["result"]["recommended_max_concurrency"])
+            self.assertEqual(2, preview["result"]["batch_safe_max_concurrency"])
+            self.assertEqual(before, snapshot())
+            for name, content in {**plans, index_path: index, draft["independence_assessment_path"]: json.dumps(proof)}.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(content)
+            self.assertEqual(preview, invoke(lint + [index_path]))
+            for mode in ("normal", "exec"):
+                self.assertEqual(derived["recommendation"], router.recommendation_projection(derived, mode, repo_root=root))
+            self.assertNotEqual(0, subprocess.run(route[:-2] + ["--json"], cwd=root,
+                                input=json.dumps({"assessment": derived, "proof": proof}),
+                                text=True, capture_output=True).returncode)
+
     def test_dry_run_can_derive_and_validate_without_files(self) -> None:
         draft = routing_assessment()
         del draft["selected_route"], draft["base_route"]

@@ -270,10 +270,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     path = Path(args.plan_path)
-    if not path.is_file():
+    if args.plan_path != "-" and not path.is_file():
         print(f"ERROR: plan file does not exist: {path}", file=sys.stderr)
         return 2
-    text = read_text(path)
+    text = sys.stdin.read() if args.plan_path == "-" else read_text(path)
     errors: list[str] = []
     if not CHECKBOX_RE.search(text):
         errors.append(f"{path}: cohesive plan has zero executable checkbox steps")
