@@ -1,8 +1,10 @@
 ---
 name: rexecbatch
 description: Schedule a validated independent batch as resident-role cohesive child runs, integrate exact commits, and require a separate integrated audit.
-argument-hint: "<batch-index> | resume <run.json> [--max-concurrency <positive-int>] [--strict-judge] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]"
+argument-hint: "[--assurance <level>] [--model <worker-alias>] [--effort <effort>] [--max-concurrency <N>] <batch-index> | resume <run.json>"
 ---
+
+Resolve workflow options through `_rflow_shared/flag_contract.md` before acting.
 
 For an incoming `task_type: project_definition` or legacy `task_type: constitution`
 draft, stop before side effects. Follow `_rflow_shared/prompt_definition_core.md`.
@@ -28,6 +30,9 @@ Load `../_rflow_shared/workflow_state_contract.md`,
 `../_rflow_shared/json_tooling_contract.md`, `scheduling_details.md`, and
 `verification_merge_details.md`.
 
+Use skill="rexecbatch" with the worker parser. Read effective [--strict-judge]
+as --assurance strict. Worker flags [--model <worker-alias>] and
+[--effort <low|medium|high|xhigh|max|ultra>] apply only to implementation.
 Before mutation or dispatch call `parse_worker_runtime_invocation` with the
 invocation and any resume state. It owns defaults, legacy compatibility and
 flag validation. Reject explicit conflicts before resuming.

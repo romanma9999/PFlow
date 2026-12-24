@@ -59,6 +59,7 @@ except ModuleNotFoundError as exc:  # pragma: no cover - exercised by startup in
 PROTOCOL_VERSION = 2
 MAX_REQUEST_BYTES = 4 * 1024 * 1024
 from rflow_project import PATHS, WORKTREES
+from rflow_config import execution_settings, resolve
 
 WORKERS_ROOT = PATHS["runtime"] + "/tmp/reditjson/workers"
 SCOPES_ROOT = PATHS["runtime"] + "/tmp/reditjson/scopes"
@@ -184,8 +185,12 @@ def _engine_fingerprint(repo_root: Path) -> str:
     ]
     paths.extend(sorted((SHARED_SCRIPTS / "rflow_runtime").glob("*.py")))
     paths.extend(SHARED_SCRIPTS / name for name in ("rflow_config.py", "rflow_project.py"))
-    paths.extend(p for p in (repo_root / "rflow.yml", repo_root / "rflow.local.yml") if p.is_file())
+    paths.extend(SHARED_SCRIPTS.glob("rflow_flags.py"))
     digest = hashlib.sha256()
+    try:
+        digest.update(canonical_json_bytes(execution_settings(resolve(repo_root))))
+    except (OSError, ValueError) as exc:
+        raise ReditjsonError(f"Invalid execution policy: {exc}", code="worker_stale") from exc
     for path in paths:
         digest.update(path.read_bytes())
     return digest.hexdigest()

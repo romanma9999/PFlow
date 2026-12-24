@@ -287,6 +287,24 @@ def resolve(root=ROOT, *, project=None, local=None, overrides=None):
     if data["execution"]["level"] == "advanced" and (
             any(caps[k] == "disabled" for k in CAPS if k != "model_selection") or review == "disabled"):
         raise ValueError("Advanced execution conflicts with disabled capabilities")
+    from rflow_flags import configure, PERSONAL
+    configure(data, project, local, overrides)
+    if any(row.get(key) for row in data["defaults"].values() for key in PERSONAL):
+        import subprocess
+        ignored = subprocess.run(["git", "check-ignore", "-q", "--", "rflow.local.yml"], cwd=root)
+        if ignored.returncode:
+            raise ValueError("Automatic actions require an ignored, untracked rflow.local.yml")
+    lessons = data.get("lessons", {})
+    if project.get("features", {}).get("lessons_learned") is False and any(lessons.values()):
+        raise ValueError("Cannot re-enable disabled project lessons locally")
+    if lessons:
+        data["lessons"] = {"recording": lessons.get("recording", data["features"]["lessons_learned"]),
+                           "retrieval": lessons.get("retrieval", False)}
+        data["features"]["lessons_learned"] = any(data["lessons"].values())
+        if data["features"]["lessons_learned"]:
+            store = contained(root, data["paths"]["lessons"])
+            if store.exists() and not store.is_dir():
+                raise ValueError("paths.lessons must be a directory")
     return data
 
 
@@ -369,5 +387,9 @@ def execution_settings(config):
     from hashlib import sha256
     policy = dict(config, features={k: v for k, v in config["features"].items() if k != "lessons_learned"},
                   paths={k: v for k, v in config["paths"].items() if k != "lessons"})
+    # Flag choices are frozen as worker, judge, retry and scheduling fields in v3.
+    # Keep pre-defaults v3 digests valid and recheck current mandatory policy.
+    for key in ("defaults", "default_sources", "lessons"):
+        policy.pop(key, None)
     encoded = json.dumps(policy, sort_keys=True, separators=(",", ":")).encode()
     return {"settings_sha256": sha256(encoded).hexdigest(), "roles": config["roles"]}

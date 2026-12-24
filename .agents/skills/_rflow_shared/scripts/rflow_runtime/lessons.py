@@ -107,7 +107,7 @@ def render_pain_files_created(paths: Iterable[str]) -> str:
 
 def resolve_pain_store_path(main_workspace: Path) -> Path | None:
     """Resolve the invoking workspace store once; callers keep it transient."""
-    if not CONFIG["features"]["lessons_learned"]:
+    if not CONFIG.get("lessons", {}).get("recording", CONFIG["features"]["lessons_learned"]):
         return None
     workspace = Path(main_workspace).resolve()
     if repository_root(workspace) != workspace:
@@ -119,6 +119,21 @@ def resolve_pain_store_path(main_workspace: Path) -> Path | None:
     if store != workspace / PAIN_STORE_RELATIVE:
         raise ExecutionValidationError("Canonical pain store escapes the main workspace")
     return store
+
+
+def read_lesson(main_workspace: Path, name: str, *, role: str) -> str | None:
+    """Owner-only retrieval of a named record. Never enumerate or follow links."""
+    if role not in ("plan_orchestrator", "batch_orchestrator", "direct"):
+        raise ExecutionValidationError("Only an execution owner may retrieve lessons")
+    if not CONFIG.get("lessons", {}).get("retrieval", False):
+        return None
+    root = Path(main_workspace).resolve()
+    store = root / PAIN_STORE_RELATIVE
+    path = store / name
+    if (repository_root(root) != root or Path(name).name != name or path.resolve() != path
+            or not PAIN_EVENT_PATH.fullmatch(f"{PAIN_STORE_RELATIVE}/{name}") or not path.is_file()):
+        raise ExecutionValidationError("Expected one existing local lesson record")
+    return path.read_text(encoding="utf-8")
 
 
 def pain_store_launch_context(
@@ -162,7 +177,7 @@ def _pain_line(value: str, label: str, *, limit: int = 500) -> str:
 
 def record_lesson(main_workspace: Path, **observation):
     """Owner-only optional side effect. Return a path event or a safe warning."""
-    if not CONFIG["features"]["lessons_learned"]:
+    if not CONFIG.get("lessons", {}).get("recording", CONFIG["features"]["lessons_learned"]):
         return None
     try:
         store = resolve_pain_store_path(main_workspace)
@@ -188,7 +203,7 @@ def create_pain_record(
     nonce_factory: Callable[[], str] | None = None,
 ) -> dict[str, Any] | None:
     """Create one final exclusive pain file and return its path-only event."""
-    if not CONFIG["features"]["lessons_learned"]:
+    if not CONFIG.get("lessons", {}).get("recording", CONFIG["features"]["lessons_learned"]):
         return None
     if role in JUDGE_PAIN_ROLES:
         raise ExecutionValidationError("Judges cannot record lessons")

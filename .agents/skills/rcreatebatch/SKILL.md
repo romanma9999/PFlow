@@ -1,8 +1,10 @@
 ---
 name: rcreatebatch
 description: Compose and validate one flat concurrent batch from prepared cohesive child plans and structured independence evidence.
-argument-hint: "[--dry-run] <batch-folder>"
+argument-hint: "[--dry-run|--no-dry-run] <batch-folder>"
 ---
+
+Resolve workflow options through `_rflow_shared/flag_contract.md` before acting.
 
 # rcreatebatch
 

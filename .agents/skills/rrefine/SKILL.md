@@ -1,8 +1,10 @@
 ---
 name: rrefine
 description: Assess and refine the current task definition or prompt with a full readiness rubric and high-value improvement analysis. Default mode is interactive and suggestion-only; explicit --auto safely applies eligible recommended changes.
-argument-hint: "[--auto] [task definition, prompt text, or review focus]"
+argument-hint: "[--auto|--no-auto] [review focus]"
 ---
+
+Resolve workflow options through `_rflow_shared/flag_contract.md` before acting.
 
 # rrefine
 
@@ -18,8 +20,8 @@ the only activation surface. Ignore `$` aliases and generic review requests.
 
 Treat everything after the leading `rrefine` token as the review focus. Accept
 `--auto` in any position after the command token, remove it before interpreting
-the remaining focus, and load `auto_mode_details.md` only when the flag is
-present.
+the remaining focus, and load `auto_mode_details.md` only when effective auto is true.
+Use --no-auto to override a trusted personal preference.
 
 For `task_type: project_definition` use `_rflow_shared/project_definition_contract.md`.
 Apply the readiness rubric to scope, demonstrated evidence versus targets,

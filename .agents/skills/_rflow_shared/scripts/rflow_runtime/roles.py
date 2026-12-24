@@ -7,6 +7,7 @@ from typing import Any, Iterable
 
 from rflow_config import ALIASES, execution_settings
 from rflow_project import CONFIG
+from rflow_flags import resolve_flags
 
 from .documents import ExecutionValidationError
 
@@ -78,42 +79,45 @@ def parse_worker_runtime_invocation(
     argv: Iterable[str],
     *,
     resume_state: dict[str, Any] | None = None,
+    skill: str | None = None,
 ) -> WorkerRuntimeInvocation:
     """Parse rexecplan worker flags and resolve new-run or resume settings."""
     tokens = list(argv)
     if any(not isinstance(token, str) for token in tokens):
         raise ExecutionValidationError("rexecplan arguments must be strings")
-    arguments: list[str] = []
-    requested_model: str | None = None
-    requested_effort: str | None = None
-    model_explicit = False
-    effort_explicit = False
-    index = 0
-    while index < len(tokens):
-        token = tokens[index]
-        if token not in {"--model", "--effort"}:
-            arguments.append(token)
-            index += 1
-            continue
-        if index + 1 >= len(tokens) or tokens[index + 1].startswith("--"):
-            raise ExecutionValidationError(f"{token} requires a value")
-        value = tokens[index + 1]
-        if token == "--model":
-            if model_explicit:
-                raise ExecutionValidationError("--model may be specified only once")
-            requested_model = value
-            model_explicit = True
-        else:
-            if effort_explicit:
-                raise ExecutionValidationError("--effort may be specified only once")
-            requested_effort = value
-            effort_explicit = True
-        index += 2
-
+    batch = (resume_state or {}).get("kind") == "batch_run" or any(
+        t.endswith("batch-index.md") for t in tokens)
+    skill = skill or ("rexecbatch" if batch else "rexecplan")
+    if skill not in ("rexecplan", "rexecbatch"):
+        raise ExecutionValidationError("Expected rexecplan or rexecbatch")
+    try:
+        resolved = resolve_flags(CONFIG, skill, tokens, resume=resume_state is not None)
+    except ValueError as exc:
+        raise ExecutionValidationError(str(exc)) from exc
+    values = resolved["values"]
+    requested_model, requested_effort = values["model"], values["effort"]
+    model_explicit = resolved["sources"]["model"] == "explicit"
+    effort_explicit = resolved["sources"]["effort"] == "explicit"
+    arguments = resolved["arguments"]
+    strict = values["assurance"] == "strict"
+    cap = values.get("max_concurrency")
+    if resume_state is not None:
+        if (resolved["sources"]["assurance"] == "explicit" and values["assurance"] != "auto"
+                and strict != effective_strict_judge(resume_state)):
+            raise ExecutionValidationError("Assurance conflicts with the persisted run")
+        strict = effective_strict_judge(resume_state)
+        saved = resume_state.get("concurrency", {}).get("user_cap")
+        if cap is not None and cap != saved:
+            raise ExecutionValidationError("Concurrency conflicts with the persisted run")
+        cap = saved
+    if strict:
+        arguments.append("--strict-judge")
+    if cap is not None:
+        arguments.extend(["--max-concurrency", str(cap)])
     effective = (
         worker_runtime_config(
-            requested_model if model_explicit else DEFAULT_WORKER_MODEL,
-            requested_effort if effort_explicit else DEFAULT_WORKER_EFFORT,
+            requested_model if requested_model is not None else DEFAULT_WORKER_MODEL,
+            requested_effort if requested_effort is not None else DEFAULT_WORKER_EFFORT,
         )
         if resume_state is None
         else resolve_resume_worker_runtime(

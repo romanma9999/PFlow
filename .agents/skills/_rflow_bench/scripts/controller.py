@@ -2367,12 +2367,13 @@ def build_parser() -> argparse.ArgumentParser:
     start.add_argument("--max-concurrency", type=int)
     start.add_argument("--baseline-result", type=Path)
     _add_worker_runtime_arguments(start)
+    defaults = CONFIG.get("defaults", {}).get("rbench", {})
     compare = sub.add_parser("compare")
-    compare.add_argument("--matrix", type=Path, required=True)
+    compare.add_argument("--matrix", type=Path, required="matrix" not in defaults)
     compare.add_argument("--baseline-result", type=Path)
     _add_worker_runtime_arguments(compare)
     tune = sub.add_parser("tune")
-    tune.add_argument("--search-space", type=Path, required=True)
+    tune.add_argument("--search-space", type=Path, required="search_space" not in defaults)
     tune.add_argument("--baseline-result", type=Path)
     _add_worker_runtime_arguments(tune)
     for name in ("next-action", "advance", "report"):
@@ -2408,6 +2409,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command in ("start", "compare", "tune"):
+        for key, value in CONFIG.get("defaults", {}).get("rbench", {}).items():
+            if hasattr(args, key) and getattr(args, key) is None:
+                setattr(args, key, Path(value) if key in ("baseline_result", "matrix", "search_space") else value)
     try:
         if args.command == "validate":
             errors = validate_suite()

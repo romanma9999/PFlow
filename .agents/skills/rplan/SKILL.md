@@ -1,8 +1,10 @@
 ---
 name: rplan
 description: Consume a successful rfinalize task definition, then select direct execution, one cohesive plan, or a validator-backed independent batch from repository evidence without redefining the task.
-argument-hint: "[optional notes] [--single] [--dry-run] [--exec] [--plan-group <subpath>] [--plan-prefix <slug>]"
+argument-hint: "[--dry-run|--no-dry-run] [--exec|--no-exec] [--route <route>] [--assurance <level>] [--model <worker-alias>] [--effort <effort>] [--fix-cycles <N|auto>] [--max-concurrency <N>] [--plan-group <subpath>] [--plan-prefix <slug>] [notes]"
 ---
+
+Resolve workflow options through `_rflow_shared/flag_contract.md` before acting.
 
 For an incoming `task_type: project_definition` or legacy `task_type: constitution`
 draft, stop before side effects. Follow `_rflow_shared/prompt_definition_core.md`.
@@ -98,7 +100,11 @@ evidence rather than copying them into the plan. Before mode selection and
 artifact handoff, run the matching local phase gates and record their outcomes
 in planning evidence.
 
-Parse flags before loading planning branches. Load
+Parse flags before loading planning branches. Include unquoted option tokens in
+workflow_options as specified in the flag contract. Retain --route single as
+explicit_override single, --route direct as direct and --route batch as batch.
+Direct skips independence and requires an eligible direct base. With forced batch
+stop on proof failure. Only automatic mode uses fallback after failed proof. Load
 `_rflow_shared/direct_route_contract.md` and
 `_rflow_shared/complexity_rating.md`, then construct the current-format
 context-continuity routing assessment for every permitted invocation. Keep this

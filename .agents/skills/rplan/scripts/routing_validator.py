@@ -20,6 +20,7 @@ for directory in (SHARED_SCRIPTS, Path(__file__).resolve().parent):
 from json_schema_registry import SchemaRegistryError, build_validator  # noqa: E402
 from batch_rules import BatchError, recommended_concurrency, validate_concurrency
 from rflow_project import CONFIG, project_config
+from rflow_flags import resolve_flags
 from rflow_yaml import YamlSubsetError, safe_load  # noqa: E402
 
 
@@ -114,8 +115,8 @@ def context_selected_base_route(document: dict[str, Any]) -> tuple[str, str]:
 
 
 def _batch_proof(document: dict[str, Any], repo_root: Path, proposed=None) -> tuple[dict[str, Any] | None, list[str]]:
-    if document["explicit_override"] == "single":
-        return None, ["single mode was explicitly required; decomposition was not considered"]
+    if document["explicit_override"] in ("single", "direct"):
+        return None, [document["explicit_override"] + " mode was explicitly required; decomposition was not considered"]
     failed = [field for field in BATCH_FIELDS if not document["batch_plausibility"][field]]
     if failed:
         return None, ["batch plausibility was not established: " + ", ".join(failed)]
@@ -146,7 +147,7 @@ def planner_settings(complexity: str, config=CONFIG) -> dict[str, str]:
 
 def _recommendation_errors(
     document: dict[str, Any], route: str, proof: dict[str, Any] | None,
-    config: dict[str, Any], repo_root: Path, artifact_path: str | None, derive: bool,
+    config: dict[str, Any], repo_root: Path, artifact_path: str | None, derive: bool, options: dict,
 ) -> list[str]:
     recommendation = document["recommendation"]
     context = document["context_continuity"]
@@ -155,14 +156,38 @@ def _recommendation_errors(
               or config["verification"]["independent_review"] == "required")
     assurance = "judge-backed acceptance"
     direct_prefix = "rexec --verify" if verify else "rexec"
+    extras = ""
+    if route == "direct":
+        if options.get("assurance") == "development" and verify:
+            errors.append("Direct development preference conflicts with required verification")
+        if options.get("fix_cycles") is not None:
+            extras += f" --fix-cycles {options['fix_cycles']}"
+        if options.get("model") or options.get("effort"):
+            errors.append("Worker overrides require a planned route")
+    else:
+        if "fix_cycles" in options:
+            errors.append("Fix cycles require a direct route")
+        if options.get("assurance") == "strict":
+            extras += " --assurance strict"
+        for key in ("model", "effort"):
+            if key in options:
+                extras += f" --{key} {options[key]}"
+    if route != "independent_batch" and "max_concurrency" in options:
+        errors.append("Explicit concurrency requires a batch")
     if derive:
         prefix = direct_prefix if route == "direct" else "rexecplan"
         if proof:
             limit = recommended_concurrency(proof["safe_max_concurrency"], config)
+            limit = min(limit, options.get("max_concurrency", limit))
             prefix = f"rexecbatch --max-concurrency {limit}"
-        recommendation["execution"] = f"{prefix} {artifact_path}"
+        recommendation["execution"] = f"{prefix}{extras} {artifact_path}"
     command = recommendation["execution"]
     artifact = command.rsplit(" ", 1)[-1]
+    if extras:
+        if not command.endswith(f"{extras} {artifact}"):
+            errors.append("Execution options disagree with the retained invocation")
+        else:
+            command = command.removesuffix(f"{extras} {artifact}") + " " + artifact
     if artifact_path is not None and artifact != artifact_path:
         errors.append("routing recommendation does not bind the intended artifact")
     path = Path(artifact)
@@ -189,6 +214,8 @@ def _recommendation_errors(
         else:
             try:
                 validate_concurrency(int(match[1]), proof["safe_max_concurrency"], config)
+                if "max_concurrency" in options and int(match[1]) > options["max_concurrency"]:
+                    errors.append("Batch exceeds the requested concurrency")
             except BatchError as exc:
                 errors.append(str(exc))
         source = (repo_root / document["independence_assessment_path"]).resolve().relative_to(repo_root)
@@ -240,6 +267,34 @@ def _compose(
     if force_single and document["explicit_override"] != "single":
         raise RoutingError("--single must be retained as explicit_override=single in the assessment")
 
+    # Apply new preferences only while deriving. Revalidate saved decisions in isolation.
+    try:
+        config = project_config(repo_root)
+        request = resolve_flags(config, "rplan", document.get("workflow_options", []), resume=not derive)
+    except (OSError, ValueError) as exc:
+        raise RoutingError(str(exc)) from exc
+    if request["arguments"]:
+        raise RoutingError("workflow_options accepts option tokens only")
+    values, sources = request["values"], request["sources"]
+    options = {k: values[k] for k in ("model", "effort", "assurance", "fix_cycles", "max_concurrency")
+               if sources[k] != "built-in"}
+    override = document["explicit_override"]
+    if sources["route"] != "built-in" and (sources["route"] == "explicit" or override == "none"):
+        requested = "none" if values["route"] == "auto" else values["route"]
+        if override != "none" and override != requested:
+            raise RoutingError("Conflicting route selections")
+        override = requested
+    level = values["assurance"]
+    if derive:
+        document = dict(document, explicit_override=override)
+        if level in ("accept", "strict"):
+            document["formal_acceptance_requested"] = True
+        if level == "verify":
+            document["terminal_verification_requested"] = True
+    elif (override != document["explicit_override"]
+          or level in ("accept", "strict") and not document["formal_acceptance_requested"]
+          or level == "verify" and not document.get("terminal_verification_requested")):
+        raise RoutingError("Stored routing decision contradicts requested assurance or route")
     base_route, base_reason = context_selected_base_route(document)
     if not derive and document["base_route"] != base_route:
         errors.append(
@@ -255,15 +310,35 @@ def _compose(
             reasons.append("durable acceptance requires a judge-backed plan")
     else:
         reasons.append(f"retained context-selected base route: {base_route}")
+    if override == "batch" and not proof:
+        raise RoutingError("Batch requires validated independence evidence")
+    if override == "direct" and route != "direct":
+        raise RoutingError("Direct route ineligible. Review context risk and assurance")
+    if level == "development" and (route != "direct" or document.get("terminal_verification_requested")):
+        raise RoutingError("Development-only assurance conflicts with required review")
     if derive:
+        target = {"single": "rexecplan", "independent_batch": "rexecbatch", "direct": "rexec"}[route]
+        for key, val in config.get("defaults", {}).get(target, {}).items():
+            if key in ("model", "effort", "assurance", "fix_cycles", "max_concurrency"):
+                options.setdefault(key, val)
+        if options.get("assurance") == "verify":
+            document["terminal_verification_requested"] = True
+        if options.get("assurance") in ("accept", "strict"):
+            document["formal_acceptance_requested"] = True
+        for key, applicable in (("fix_cycles", route == "direct"), ("max_concurrency", bool(proof)),
+                                ("model", route != "direct"), ("effort", route != "direct")):
+            if not applicable and sources[key] != "explicit":
+                options.pop(key, None)
+        if options or "workflow_options" in document:
+            document["workflow_options"] = [token for key, val in options.items()
+                                            for token in ("--" + key.replace("_", "-"), str(val))]
         document = dict(document, base_route=base_route, selected_route=route,
                         recommendation=dict(document["recommendation"]))
         artifact_path = derive_path
     elif document["selected_route"] != route:
         errors.append(f"selected_route must be {route!r} after deterministic route composition")
     try:
-        config = project_config(repo_root)
-        errors.extend(_recommendation_errors(document, route, proof, config, repo_root, artifact_path, derive))
+        errors.extend(_recommendation_errors(document, route, proof, config, repo_root, artifact_path, derive, options))
     except (OSError, ValueError) as exc:
         raise RoutingError(str(exc)) from exc
     if errors:

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from uuid import uuid4
 
+from rflow_flags import resolve_flags
+
 from library_text import fingerprint
 from rflow_config import read_mapping
 from validate_flowspec_workflow import CheckFailure
@@ -25,7 +27,9 @@ def options(tokens, allowed):
 
 
 def planning_request(project, tokens):
-    features, flags = options(tokens, {"--dry-run", "--exec"})
+    request = resolve_flags(project.config, "rplanspecs", tokens)
+    features, _ = options(request["arguments"], set())
+    flags = request["values"]
     for feature in features:
         project.folder(feature)  # Validate the ID before resolving source paths.
         if not project.path(f"{project.specs}/{feature}/spec.md").is_file():
@@ -33,7 +37,7 @@ def planning_request(project, tokens):
     if len(features) > 1 and project.path(f"{project.prompts}/specexec/{features[0]}").exists():
         raise ValueError("First argument also names a stage. Omit the stage ID or put another feature first.")
     reports = [project.sync(feature, "status") for feature in features]
-    return {"mode": "execute" if "--exec" in flags else "preview" if flags else "plan",
+    return {"mode": "execute" if flags["exec"] else "preview" if flags["dry_run"] else "plan",
             "features": reports, "blockers": [b for report in reports for b in report["blockers"]]}
 
 
@@ -103,9 +107,8 @@ def run_history(project, stage, verified):
 
 
 def resolve_execution(project, tokens):
-    dry = "--dry-run" in tokens
-    if dry and tokens[-1] == "--dry-run":
-        tokens = tokens[:-1]
+    request = resolve_flags(project.config, "rexecspecs", tokens)
+    dry, tokens = request["values"]["dry_run"], request["arguments"]
     if not tokens or any(t.startswith("-") for t in tokens):
         raise ValueError("Expected feature IDs or one stage path followed by optional --dry-run")
     mode = tokens[0] if tokens[0] in ("resume", "wave", "chunk") else "all"

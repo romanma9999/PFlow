@@ -1,8 +1,10 @@
 ---
 name: rexec
 description: Trust and execute a finalized rfinalize prompt, direct handoff, or cohesive plan with bounded fresh review cycles and optional terminal verification. Repair bounded defects under unchanged specifications.
-argument-hint: "[--fix-cycles N] [--verify] <finalized-prompt-or-direct-handoff-or-cohesive-plan>"
+argument-hint: "[--assurance <level>] [--fix-cycles <N|auto>] <source>"
 ---
+
+Resolve workflow options through `_rflow_shared/flag_contract.md` before acting.
 
 For an incoming `task_type: project_definition` or legacy `task_type: constitution`
 draft, stop before side effects. Follow `_rflow_shared/prompt_definition_core.md`.
@@ -28,7 +30,7 @@ Apply `_rflow_shared/portable.md` before routing or dispatch. Its host and confi
 
 Use only when explicitly invoked. Implement the selected task, check it and
 report direct development evidence. Plain
-`rexec` never launches a judge. Explicit `--verify` permits exactly one fresh
+`rexec` never launches a judge. Effective `--assurance verify` (legacy `--verify`) permits exactly one fresh
 terminal `rverify` audit. Neither mode
 creates durable acceptance.
 
@@ -38,7 +40,7 @@ that many additional sequential review/fix agents after the main pass; even a
 clean cycle does not shorten the request. When the option is omitted, use
 implicit auto mode: after a successful main pass and its development checks,
 the implementing agent records a `run` or `skip` decision and may select at
-most one cycle. Do not accept `auto` as a value or add another flag. `--verify`
+most one cycle. Explicit `--fix-cycles auto` restores this mode. `--verify`
 is boolean and defaults off. Reject invalid or duplicate values.
 
 Load applicable repository rules, `source_resolution_details.md` and the
@@ -55,8 +57,8 @@ choices, and development-check mechanics. When the source is a
 using its immutable prompt, scope, or criterion/check projection. This is
 transport, digest, repository-base, and routing validation, not semantic
 task-definition validation. Check the bound recommendation before editing.
-If it or project policy requires verification and the invocation lacks
-`--verify`, stop and show the required command. Durable acceptance requires
+If it or project policy requires verification and the resolved invocation lacks
+terminal verification, stop and show the required command. Durable acceptance requires
 a planned workflow.
 
 ## Load as needed

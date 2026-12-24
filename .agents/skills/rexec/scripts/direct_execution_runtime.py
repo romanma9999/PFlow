@@ -15,7 +15,8 @@ SHARED_SCRIPTS = REPO_ROOT / ".agents/skills/_rflow_shared/scripts"
 if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
 
-from rflow_project import PATHS, WORKTREES
+from rflow_project import CONFIG, PATHS, WORKTREES
+from rflow_flags import resolve_flags
 from rflow_runtime.criteria import validate_projection, ExecutionValidationError
 from execution_runtime import (  # noqa: E402
     candidate_from_git,
@@ -71,61 +72,28 @@ class CandidateMaterialization:
     workspace_fingerprint: str
 
 
-def parse_rexec_invocation(argv: Sequence[str]) -> DirectExecutionOptions:
+def parse_rexec_invocation(argv: Sequence[str], *, nested=False) -> DirectExecutionOptions:
     """Parse the skill arguments without treating rexec as a shell command."""
     tokens = list(argv)
     if tokens and tokens[0] == "rexec":
         tokens.pop(0)
-    fix_cycles: int | None = None
-    verify = False
-    seen_fix_cycles = False
-    seen_verify = False
-    index = 0
-    while index < len(tokens):
-        token = tokens[index]
-        if token == "--verify":
-            if seen_verify:
-                raise DirectExecutionValidationError("--verify may be specified only once")
-            verify = True
-            seen_verify = True
-            index += 1
-            continue
-        if token == "--fix-cycles":
-            if seen_fix_cycles:
-                raise DirectExecutionValidationError("--fix-cycles may be specified only once")
-            if index + 1 >= len(tokens):
-                raise DirectExecutionValidationError("--fix-cycles requires a non-negative integer")
-            value = tokens[index + 1]
-            if not NON_NEGATIVE_INTEGER.fullmatch(value):
-                raise DirectExecutionValidationError(
-                    f"Invalid --fix-cycles value {value!r}; expected a non-negative integer"
-                )
-            fix_cycles = int(value)
-            seen_fix_cycles = True
-            index += 2
-            continue
-        if token.startswith("-"):
-            raise DirectExecutionValidationError(f"Unknown rexec option: {token}")
-        break
-    source_tokens = tokens[index:]
-    if not source_tokens:
-        raise DirectExecutionValidationError(
-            "rexec requires a finalized prompt, direct handoff, or cohesive plan"
-        )
-    if any(token in {"--fix-cycles", "--verify"} for token in source_tokens[1:]):
-        raise DirectExecutionValidationError("rexec options must precede the task source")
-    source = " ".join(source_tokens)
+    try:
+        resolved = resolve_flags(CONFIG, "rexec", tokens, resume=nested)
+    except ValueError as exc:
+        raise DirectExecutionValidationError(str(exc)) from exc
+    source = " ".join(resolved["arguments"])
     if not source.strip():
-        raise DirectExecutionValidationError("rexec task source must be non-empty")
+        raise DirectExecutionValidationError("rexec requires a finalized prompt or handoff")
+    values = resolved["values"]
+    cycles = values["fix_cycles"]
     return DirectExecutionOptions(
-        fix_cycle_mode="explicit_numeric" if seen_fix_cycles else "implicit_auto",
-        fix_cycles=fix_cycles,
-        verify=verify,
-        source=source,
+        "implicit_auto" if cycles == "auto" else "explicit_numeric",
+        None if cycles == "auto" else cycles,
+        values["assurance"] == "verify", source,
     )
 
 
-def parse_rexec_text(invocation: str) -> DirectExecutionOptions:
+def parse_rexec_text(invocation: str, *, nested=False) -> DirectExecutionOptions:
     # Tokenize only the option prefix. The remaining source is opaque Markdown.
     prefix = []
     tokens = iter(re.finditer(r"\S+", invocation))
@@ -133,7 +101,7 @@ def parse_rexec_text(invocation: str) -> DirectExecutionOptions:
         token = match[0]
         if (not prefix and token == "rexec") or token == "--verify":
             prefix.append(token)
-        elif token == "--fix-cycles":
+        elif token in ("--fix-cycles", "--assurance"):
             prefix.append(token)
             value = next(tokens, None)
             if value:
@@ -141,10 +109,10 @@ def parse_rexec_text(invocation: str) -> DirectExecutionOptions:
         else:
             source = invocation[match.start():]
             if not source.startswith("## ") and "\n" not in source:
-                if any(t in {"--verify", "--fix-cycles"} for t in source.split()[1:]):
+                if any(t.startswith("--") for t in source.split()[1:]):
                     raise DirectExecutionValidationError("rexec options must precede the task source")
-            return parse_rexec_invocation(prefix + [source])
-    return parse_rexec_invocation(prefix)
+            return parse_rexec_invocation(prefix + [source], nested=nested)
+    return parse_rexec_invocation(prefix, nested=nested)
 
 
 def _unique_nonempty_strings(values: Any, label: str) -> list[str]:
@@ -272,7 +240,7 @@ def validate_review_cycle_assignment(
     if nested is not None:
         if not isinstance(nested, str) or not nested.strip():
             raise DirectExecutionValidationError("nested_invocation must be null or non-empty")
-        options = parse_rexec_text(nested)
+        options = parse_rexec_text(nested, nested=True)
         if options.fix_cycles != 0 or options.verify:
             raise DirectExecutionValidationError(
                 "A nested review invocation must use --fix-cycles 0 without --verify"

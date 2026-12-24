@@ -4,6 +4,8 @@ description: Explicitly run the isolated rflow correctness/performance benchmark
 argument-hint: "simple|hard|extra-hard|all|compare|tune [options] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]"
 ---
 
+Resolve workflow options through `_rflow_shared/flag_contract.md` before acting.
+
 # rbench
 
 Apply `_rflow_shared/portable.md` before routing or dispatch. Its host and configuration checks govern the defaults below. Check features.benchmarks first.

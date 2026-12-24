@@ -1,6 +1,6 @@
 ---
 name: rsavefinal
-description: Save the finalized prompt from rfinalize as a standalone file in prompts/. No metadata or headers.
+description: Save the finalized prompt from rfinalize as a standalone file under the configured prompt root. No metadata or headers.
 argument-hint: "[optional notes]"
 ---
 
@@ -24,6 +24,8 @@ A finalized prompt from `rfinalize` must exist in the current conversation conte
 
 ## Behavior
 
+Resolve `paths.prompts` through `_rflow_shared/portable.md` before saving.
+All prompts/ examples mean that directory. Never relocate previous files.
 Follow conventions in `_rflow_shared/prompt_definition_core.md` and `_rflow_shared/file_save_conventions.md`.
 Preserve any Artifact Materialization Contract wording from `_rflow_shared/artifact_contract.md` or Spec Index Contract wording from `_rflow_shared/spec_contract.md` already produced by `rfinalize`; this save role writes the finalized prompt verbatim and does not reinterpret the shared contracts.
 
@@ -35,7 +37,7 @@ Extract the finalized prompt text from the `### Prompt` section of the last `rfi
 
 ### Step 2 — Save the file
 
-- Create the `prompts/` directory at the repository root if it does not exist.
+- Create the resolved prompt directory if it does not exist.
 - Derive the filename from the prompt's purpose or topic — lowercase, hyphens instead of spaces, max ~40 characters, `.md` extension (e.g., `add-auth-middleware.md`, `refactor-state-store.md`).
 - Save the finalized prompt verbatim as the file content. Nothing else.
 

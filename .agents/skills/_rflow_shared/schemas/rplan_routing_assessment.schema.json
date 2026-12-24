@@ -20,7 +20,8 @@
     "context_continuity": {"$ref": "direct_route_assessment.schema.json"},
     "formal_acceptance_requested": {"type": "boolean", "description": "Requires durable judge-backed acceptance."},
     "terminal_verification_requested": {"type": "boolean", "default": false},
-    "explicit_override": {"enum": ["none", "single"]},
+    "explicit_override": {"enum": ["none", "single", "direct", "batch"]},
+    "workflow_options": {"type":"array", "items":{"type":"string","minLength":1}},
     "base_route": {"enum": ["direct", "single"]},
     "batch_plausibility": {
       "type": "object",

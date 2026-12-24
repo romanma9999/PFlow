@@ -83,7 +83,7 @@ class RrefineContractTests(unittest.TestCase):
             self.assertIn(heading, self.skill)
 
     def test_auto_mode_applies_only_eligible_changes_and_preserves_no_op(self) -> None:
-        self.assertIn("load `auto_mode_details.md` only when the flag is\npresent", self.skill)
+        self.assertIn("load `auto_mode_details.md` only when effective auto is true", self.skill)
         self.assertIn("exactly one complete integrated analysis of the pre-change candidate", self.auto)
         self.assertIn("eligible recommendations, defaults, and recommended choices", self.auto)
         self.assertIn("`_rflow_shared/auto_application_contract.md`", self.auto)

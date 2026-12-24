@@ -9,6 +9,142 @@
       ],
       "type": "integer"
     },
+    "lessons": {"type": "object", "additionalProperties": false, "properties": {"recording": {"type": "boolean"}, "retrieval": {"type": "boolean"}}},
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "global": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "exec": {"type": "boolean"},
+            "save": {"type": "boolean"},
+            "plan": {"type": "boolean"},
+            "auto": {"type": "boolean"},
+            "dry_run": {"type": "boolean"},
+            "route": {"enum": ["auto", "direct", "single", "batch"]},
+            "assurance": {"enum": ["auto", "development", "verify", "accept", "strict"]},
+            "fix_cycles": {"anyOf": [{"type": "integer", "minimum": 0}, {"const": "auto"}]},
+            "max_concurrency": {"type": "integer", "minimum": 1},
+            "model": {"type": "string", "minLength": 1, "pattern": "^[^\\s\\x00-\\x1f]+$"},
+            "effort": {"enum": ["low", "medium", "high", "xhigh", "max", "ultra", "inherit"]},
+            "plan_group": {"type": "string", "minLength": 1, "pattern": "^[^\\s\\x00-\\x1f]+$"},
+            "plan_prefix": {"type": "string", "minLength": 1, "pattern": "^[^\\s\\x00-\\x1f]+$"},
+            "candidate": {"type": "string", "minLength": 1, "pattern": "^[^\\s\\x00-\\x1f]+$"},
+            "repetitions": {"type": "integer", "minimum": 1},
+            "timeout_seconds": {"type": "integer", "minimum": 1},
+            "baseline_result": {"type": "string", "minLength": 1, "pattern": "^[^\\s\\x00-\\x1f]+$"},
+            "matrix": {"type": "string", "minLength": 1, "pattern": "^[^\\s\\x00-\\x1f]+$"},
+            "search_space": {"type": "string", "minLength": 1, "pattern": "^[^\\s\\x00-\\x1f]+$"}
+          }
+        },
+        "skills": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "rfinalize": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "save": {"$ref": "#/properties/defaults/properties/global/properties/save"},
+                "plan": {"$ref": "#/properties/defaults/properties/global/properties/plan"},
+                "exec": {"$ref": "#/properties/defaults/properties/global/properties/exec"},
+                "route": {"$ref": "#/properties/defaults/properties/global/properties/route"},
+                "assurance": {"$ref": "#/properties/defaults/properties/global/properties/assurance"},
+                "model": {"$ref": "#/properties/defaults/properties/global/properties/model"},
+                "effort": {"$ref": "#/properties/defaults/properties/global/properties/effort"},
+                "fix_cycles": {"$ref": "#/properties/defaults/properties/global/properties/fix_cycles"},
+                "max_concurrency": {"$ref": "#/properties/defaults/properties/global/properties/max_concurrency"},
+                "plan_group": {"$ref": "#/properties/defaults/properties/global/properties/plan_group"},
+                "plan_prefix": {"$ref": "#/properties/defaults/properties/global/properties/plan_prefix"}
+              }
+            },
+            "rplan": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "dry_run": {"$ref": "#/properties/defaults/properties/global/properties/dry_run"},
+                "exec": {"$ref": "#/properties/defaults/properties/global/properties/exec"},
+                "route": {"$ref": "#/properties/defaults/properties/global/properties/route"},
+                "assurance": {"$ref": "#/properties/defaults/properties/global/properties/assurance"},
+                "model": {"$ref": "#/properties/defaults/properties/global/properties/model"},
+                "effort": {"$ref": "#/properties/defaults/properties/global/properties/effort"},
+                "fix_cycles": {"$ref": "#/properties/defaults/properties/global/properties/fix_cycles"},
+                "max_concurrency": {"$ref": "#/properties/defaults/properties/global/properties/max_concurrency"},
+                "plan_group": {"$ref": "#/properties/defaults/properties/global/properties/plan_group"},
+                "plan_prefix": {"$ref": "#/properties/defaults/properties/global/properties/plan_prefix"}
+              }
+            },
+            "rrefine": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {"auto": {"$ref": "#/properties/defaults/properties/global/properties/auto"}}
+            },
+            "rexec": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "assurance": {"$ref": "#/properties/defaults/properties/global/properties/assurance"},
+                "fix_cycles": {"$ref": "#/properties/defaults/properties/global/properties/fix_cycles"}
+              }
+            },
+            "rexecplan": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "assurance": {"$ref": "#/properties/defaults/properties/global/properties/assurance"},
+                "model": {"$ref": "#/properties/defaults/properties/global/properties/model"},
+                "effort": {"$ref": "#/properties/defaults/properties/global/properties/effort"}
+              }
+            },
+            "rexecbatch": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "assurance": {"$ref": "#/properties/defaults/properties/global/properties/assurance"},
+                "model": {"$ref": "#/properties/defaults/properties/global/properties/model"},
+                "effort": {"$ref": "#/properties/defaults/properties/global/properties/effort"},
+                "max_concurrency": {"$ref": "#/properties/defaults/properties/global/properties/max_concurrency"}
+              }
+            },
+            "rcreatebatch": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {"dry_run": {"$ref": "#/properties/defaults/properties/global/properties/dry_run"}}
+            },
+            "rplanspecs": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "dry_run": {"$ref": "#/properties/defaults/properties/global/properties/dry_run"},
+                "exec": {"$ref": "#/properties/defaults/properties/global/properties/exec"}
+              }
+            },
+            "rexecspecs": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {"dry_run": {"$ref": "#/properties/defaults/properties/global/properties/dry_run"}}
+            },
+            "rbench": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "model": {"$ref": "#/properties/defaults/properties/global/properties/model"},
+                "effort": {"$ref": "#/properties/defaults/properties/global/properties/effort"},
+                "max_concurrency": {"$ref": "#/properties/defaults/properties/global/properties/max_concurrency"},
+                "candidate": {"$ref": "#/properties/defaults/properties/global/properties/candidate"},
+                "repetitions": {"$ref": "#/properties/defaults/properties/global/properties/repetitions"},
+                "timeout_seconds": {"$ref": "#/properties/defaults/properties/global/properties/timeout_seconds"},
+                "baseline_result": {"$ref": "#/properties/defaults/properties/global/properties/baseline_result"},
+                "matrix": {"$ref": "#/properties/defaults/properties/global/properties/matrix"},
+                "search_space": {"$ref": "#/properties/defaults/properties/global/properties/search_space"}
+              }
+            }
+          }
+        }
+      }
+    },
     "environment": {
       "type": "object",
       "additionalProperties": false,

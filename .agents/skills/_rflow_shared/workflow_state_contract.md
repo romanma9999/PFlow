@@ -63,7 +63,9 @@ digest replay returns no authorization. No exactly-once host guarantee exists.
 
 Unversioned and version 2 records are historical. Inspect with rstate. Start
 a new execution from the reviewed plan for missing ownership or ledger bindings.
-Never backfill authority. Configuration drift blocks continued execution.
+Never backfill authority. Execution policy or structural drift blocks continued execution.
+Ignore changes to defaults and lesson preferences when resuming. Use frozen
+worker, strict judge, retry, source and capacity fields from the run.
 Historical path events remain readable. Omit optional operational records from
 new role results. Optional warnings have no effect on acceptance.
 

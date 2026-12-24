@@ -1,8 +1,10 @@
 ---
 name: rexecplan
 description: Execute one cohesive plan through resident worker/judge repair cycles, exact Git candidates, and durable owner-scoped acceptance.
-argument-hint: "<cohesive-plan-path> | resume <run.json> [--strict-judge] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]"
+argument-hint: "[--assurance <level>] [--model <worker-alias>] [--effort <effort>] <plan> | resume <run.json>"
 ---
+
+Resolve workflow options through `_rflow_shared/flag_contract.md` before acting.
 
 For an incoming `task_type: project_definition` or legacy `task_type: constitution`
 draft, stop before side effects. Follow `_rflow_shared/prompt_definition_core.md`.
@@ -28,6 +30,9 @@ the sole team manager, message router, and semantic owner of `run.json`,
 assignments, immutable results/verdicts, acceptance, and cleanup. It never
 implements code, edits a candidate, or defines judge evidence.
 
+Use skill="rexecplan" with the worker parser. Read effective [--strict-judge]
+as --assurance strict. Worker flags [--model <worker-alias>] and
+[--effort <low|medium|high|xhigh|max|ultra>] apply only to implementation.
 Before mutation or dispatch call `parse_worker_runtime_invocation` with the
 new invocation and any resume state. It owns flag validation, configured
 defaults and legacy values. Persist `worker_model` and `worker_effort`.

@@ -17,11 +17,17 @@ earlier conversation or substitute a summary.
 | `--plan` | Save through `rsavefinal`, verify, then invoke `rplan` and stop |
 | `--plan-exec` | Delegate once to `rplan --exec` with the finalized prompt |
 
+Use the resolver’s delegation.skill and delegation.options when available.
+For canonical --exec, use the direct branch only when the resolved route is direct.
+Otherwise follow --plan-exec with the selected route and assurance. Forward applicable
+resolved options as described in `_rflow_shared/flag_contract.md`. A forced direct
+request cannot satisfy durable acceptance. Stop on incompatible options before saving.
+
 ## Planning branch
 
 For `--plan`, require a successful `rsavefinal` result and Post-save verification (R10).
 Stop if either fails. Give `rplan` the exact saved prompt path as its sole semantic task input.
-Report that path and the planning result. Do not execute the recommendation.
+Use the explicit --no-exec stop boundary. Report that path and the planning result. Do not execute the recommendation.
 
 For `--plan-exec`, invoke `rplan --exec` exactly once with the same finalized
 projection as plain `rfinalize` followed by `rplan --exec`. Do not add a separate
@@ -37,6 +43,8 @@ both a successful save result and its existing Post-save verification (R10)
 evidence that the exact saved path exists and is non-empty. If either is
 missing or failed, stop and do not invoke `rexec` or `rplan`.
 
+When assurance is verify, delegate `rexec --assurance verify <saved-prompt-path>`.
+Forward any selected --fix-cycles count. Otherwise use the following default.
 Invoke plain `rexec <saved-prompt-path>` with the exact path returned by the
 successful save. Do not reconstruct the prompt, forward an in-memory copy,
 invoke `rplan`, add `--verify`, or override the normal implicit-auto

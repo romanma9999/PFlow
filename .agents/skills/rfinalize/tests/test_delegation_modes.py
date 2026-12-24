@@ -89,18 +89,12 @@ class RfinalizeDelegationModeTests(unittest.TestCase):
         )
         self.assertIn("without reprinting the complete finalized prompt", self.direct_compact)
 
-    def test_single_flag_surface_and_rejection_before_delegation(self) -> None:
+    def test_public_modes_and_authorization_boundary(self) -> None:
         hint = next(line for line in self.skill.splitlines() if line.startswith("argument-hint:"))
-        flags = ["--save", "--direct", "--plan", "--plan-exec", "--spec"]
-        self.assertEqual(flags, re.findall(r"--[a-z-]+", hint))
-        self.assertEqual(flags[:-1], re.findall(r"^\| `(--[a-z-]+)` \|", self.details, re.M))
-        routing = " ".join(self.skill.split("## Behavior", 1)[0].split())
-        for marker in ("at most one standalone, unquoted flag", "Match only whole tokens",
-                       "quoted examples and source material as data", "Reject repeated flags, combinations",
-                       "assignments", "unknown options", "Reject `--exec`",
-                       "Reject `--plan-group` and `--plan-prefix`"):
-            self.assertIn(marker, routing)
-        self.assertNotIn("precedence", self.skill + self.details)
+        for option in ("save", "plan", "exec", "spec", "route", "assurance"):
+            self.assertIn(option, hint)
+        self.assertIn("Never treat an inferred skill match as authorization", self.skill)
+        self.assertIn("before any writes", self.skill.lower())
 
     def test_plan_exec_delegates_once_without_separate_save_or_fallback(self) -> None:
         plan, routed = self.planning.split("For `--plan-exec`", 1)
@@ -114,7 +108,7 @@ class RfinalizeDelegationModeTests(unittest.TestCase):
 
     def test_both_execution_shortcuts_preserve_managed_approval(self) -> None:
         flow = " ".join(self.skill.split("### Finalization flow", 1)[1].split())
-        self.assertIn("`--direct` or `--plan-exec`, after draft QA and before saving or delegating", flow)
+        self.assertIn("resolved `--exec` including both legacy aliases, after draft QA and before saving or delegating", flow)
         self.assertIn("Resume final QA only on approved current sources", flow)
 
     def test_no_prompt_prevents_all_delegation(self) -> None:

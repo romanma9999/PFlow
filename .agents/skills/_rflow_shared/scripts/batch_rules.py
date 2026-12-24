@@ -191,7 +191,8 @@ def validate_batch_documents(index, root, max_concurrency, *, plans=None, proof=
     try:
         config = project_config(root)
         if max_concurrency is None:
-            max_concurrency = recommended_concurrency(safe_max, config)
+            requested = config.get("defaults", {}).get("rexecbatch", {}).get("max_concurrency")
+            max_concurrency = concurrency_limit(recommended_concurrency(safe_max, config), requested)
         validate_concurrency(max_concurrency, safe_max, config)
     except (ValueError, OSError) as exc:
         raise BatchError(str(exc)) from exc

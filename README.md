@@ -33,7 +33,7 @@ already covers the task, the short form is `rcreate → rfinalize`. The
 readiness review is part of the nominal flow and optional in RFlow.
 
 Task definition requires no installation, Python or specification files.
-If your host cannot discover the [21 skills](.agents/skill_discovery_manifest.json),
+If your host cannot discover the [22 skills](.agents/skill_discovery_manifest.json),
 give it [rcreate](.agents/skills/rcreate/SKILL.md) and access to the referenced contracts.
 
 ### Nominal Development Flow (NDF)
@@ -84,15 +84,30 @@ once, in place of plain `rfinalize`.
 | `rfinalize --spec` | Review an exact specification change, publish only after approval and stop |
 | `rfinalize --save` | `TDF → rsavefinal` |
 | `rfinalize --plan` | `TDF → rsavefinal → rplan` |
-| `rfinalize --direct` | `TDF → rsavefinal → rexec <saved-prompt.md>` |
-| `rfinalize --plan-exec` | `TDF → rplan --exec` |
+| `rfinalize --exec --route direct` | `TDF → rsavefinal → rexec <saved-prompt.md>` |
+| `rfinalize --exec` | `TDF → rplan --exec` with the selected preferences |
 
-Use at most one flag. `rfinalize --direct` replaces the old `rfinalize --exec`.
-For automatic routing and execution, use `rfinalize --plan-exec` alone.
-This is shorthand for [NDF](#nominal-development-flow-ndf). It can choose
-direct execution, a cohesive plan or an independent batch. For planning
-options such as `--plan-group` or `--plan-prefix`, finish with plain
-`rfinalize` and supply them to `rplan` separately.
+**Migration.** The previously retired `rfinalize --exec` now uses automatic routing by
+default. For the original direct behavior use `rfinalize --exec --route direct`.
+The compatibility aliases `--direct` and `--plan-exec` select direct and auto respectively.
+Use `--route single` for one plan or `--route batch` to require proven independence.
+Use `--assurance verify` for independent review or `--assurance accept` for durable
+acceptance. Strict assurance additionally rotates the judge on required full re-audit.
+
+### Change preferences at any time
+
+Initialization includes `rconfigrepo`. You can use it again without reinstalling.
+For example, to make `rfinalize --exec` direct while keeping `rplan` automatic:
+
+```text
+rconfigrepo set defaults.skills.rfinalize.route direct
+rconfigrepo explain rfinalize --exec
+rconfigrepo set lessons.recording false
+rconfigrepo --dry-run set paths.prompts engineering/prompts
+```
+
+The first two settings are personal. The path preview changes nothing. See
+[workflow defaults and scopes](docs/configuration.md#workflow-preferences).
 
 ### Which prompt should I send?
 
@@ -103,7 +118,7 @@ options such as `--plan-group` or `--plan-prefix`, finish with plain
 | Change a rule or record a design decision | `rfinalize --spec` | Review, then authorized specification publication and checks |
 | Fix a bounded defect under the existing rule | `rfinalize --direct` | Direct development evidence |
 | Prepare implementation of approved behavior | `rplan` after plain finalization | Recommended handoff, plan or batch |
-| Choose a route and implement | `rfinalize --plan-exec` | Execution on the selected route |
+| Choose a route and implement | `rfinalize --exec` | Execution on the selected route |
 
 For example, send `rcreate Change the alarm limit from above 8 °C to above 7 °C`,
 then `rfinalize --spec`. Review the exact diff before approving. Use this flag
@@ -204,7 +219,8 @@ Copilot and generic hosts can omit Codex files. Exclude all generated
 
 | Assistant prompt | Purpose |
 | --- | --- |
-| `rinitrepo` | Choose where you run RFlow and which models to use |
+| `rinitrepo` | Set up RFlow and select initial preferences |
+| `rconfigrepo` | Inspect or change settings without reinstalling |
 | `rinitrepo show` | See the active environment and role assignments |
 | `rinitrepo doctor` | Check the installation and reported capabilities |
 

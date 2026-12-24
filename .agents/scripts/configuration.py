@@ -108,13 +108,14 @@ def selection(root, previous, args):
 
 
 def missing_files(root, config):
-    required = [".agents/scripts/rinitrepo.py", ".agents/scripts/configuration.py",
+    required = [".agents/scripts/rconfigrepo.py", ".agents/skills/_rflow_shared/scripts/rflow_flags.py",
+                ".agents/scripts/rinitrepo.py", ".agents/scripts/configuration.py",
                 ".agents/scripts/copilot_profiles.py", ".agents/skills/_rflow_shared/portable.md",
                 ".agents/skills/_rflow_shared/config.schema.json",
                 ".agents/skills/_rflow_shared/scripts/rflow_config.py",
                 ".agents/skills/_rflow_shared/scripts/rflow_catalog.py"]
     required.extend(f".agents/skills/{skill}/SKILL.md" for skill in
-                    ("rinitrepo", "rcreate", "rfinalize", "rplan", "rexec", "rexecplan", "rexecbatch", "rverify"))
+                    ("rinitrepo", "rconfigrepo", "rcreate", "rfinalize", "rplan", "rexec", "rexecplan", "rexecbatch", "rverify"))
     if config.get("configuration"):
         required.extend((".agents/config/environments.yml", ".agents/config/profiles.yml"))
     return [name for name in required if not contained(root, name).is_file()]
@@ -253,7 +254,7 @@ def replace(root, name, content):
         Path(temp.name).unlink(missing_ok=True)
 
 
-def apply(root, changes, private, config, snapshot, guard_roots):
+def apply(root, changes, private, config, snapshot, guard_roots, *, verify=None):
     originals = {}
     for prompt_root in guard_roots:
         check_runs(root, prompt_root)
@@ -274,7 +275,19 @@ def apply(root, changes, private, config, snapshot, guard_roots):
             for name, expected in private_agents(config).items():
                 if contained(root, name).read_text(encoding="utf-8") != expected:
                     raise ValueError(f"Failed to verify {name} after setup.")
-    except (OSError, ValueError):
+        if verify:
+            verify()
+    except Exception as failure:
+        errors = []
         for name, content in reversed(originals.items()):
-            replace(root, name, content)
+            try:
+                path = contained(root, name)
+                expected = changes[name].encode() if changes[name] is not None else None
+                if (path.read_bytes() if path.exists() else None) != expected:
+                    raise ValueError(f"Concurrent change to {name}")
+                replace(root, name, content)
+            except (OSError, ValueError) as error:
+                errors.append(f"{name}: {error}")
+        if errors:
+            raise ValueError(f"Rollback incomplete: {errors}") from failure
         raise

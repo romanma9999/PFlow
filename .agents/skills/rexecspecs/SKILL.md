@@ -1,8 +1,10 @@
 ---
 name: rexecspecs
 description: Execute a staged SpecExec plan wave by wave, delegating each independent multi-child wave through rcreatebatch and rexecbatch.
-argument-hint: "<feature-id>... [--dry-run] | <stage-path> [--dry-run] | resume <feature-id-or-run-path> | wave <wave-id> <feature-id-or-stage-path> [--dry-run] | chunk <chunk-id> <feature-id-or-stage-path> [--dry-run]"
+argument-hint: "<feature-id>... [--dry-run|--no-dry-run] | <stage-path> [--dry-run|--no-dry-run] | resume <feature-id-or-run-path> | wave <wave-id> <feature-id-or-stage-path> [--dry-run|--no-dry-run] | chunk <chunk-id> <feature-id-or-stage-path> [--dry-run|--no-dry-run]"
 ---
+
+Resolve workflow options through `_rflow_shared/flag_contract.md` before acting.
 
 For an incoming `task_type: project_definition` or legacy `task_type: constitution`
 draft, stop before side effects. Follow `_rflow_shared/prompt_definition_core.md`.

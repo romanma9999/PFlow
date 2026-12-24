@@ -1,8 +1,10 @@
 ---
 name: rplanspecs
 description: Plan approved managed features, prepare a verified execution stage and optionally delegate it to rexecspecs.
-argument-hint: "<feature-id>... [--dry-run | --exec]"
+argument-hint: "[--dry-run|--no-dry-run] [--exec|--no-exec] <feature-id>..."
 ---
+
+Resolve workflow options through `_rflow_shared/flag_contract.md` before acting.
 
 For an incoming `task_type: project_definition` or legacy `task_type: constitution`
 draft, stop before side effects. Follow `_rflow_shared/prompt_definition_core.md`.

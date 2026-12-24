@@ -22,8 +22,8 @@ relevant fields into context. Reuse the result for the invocation.
   prompts. Use reports for user-facing reports without a specified destination.
   Use the host repository's installed validators with the same settings.
 - Consult `features` before loading optional contracts. If disabled, explain
-  how to enable the requested feature through rinitrepo. Never delete artifacts.
-  With lessons off, omit events and store operations throughout
+  how to enable the requested feature through rconfigrepo. Never delete artifacts.
+  Use lessons.recording and lessons.retrieval separately. With lessons off, omit events and store operations throughout
   the workflow. Preserve historic evidence. Benchmark diaries are operational
   records, separate from promoted project knowledge.
 - Use `verification` to select checks by relevance, or all applicable checks
