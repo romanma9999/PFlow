@@ -94,8 +94,8 @@ def authoritative_text(text: str) -> str:
     return "\n".join(selected) if selected else text
 
 
-def lifecycle_triggered(text: str) -> bool:
-    for line in authoritative_text(text).splitlines():
+def lifecycle_triggered(text: str, task: str = "") -> bool:
+    for line in (task + "\n" + authoritative_text(text)).splitlines():
         normalized = line.strip()
         if not normalized:
             continue
@@ -161,8 +161,6 @@ def references_named_value(
 
 
 def validate_lifecycle(text: str, label: str) -> list[str]:
-    if not lifecycle_triggered(text):
-        return []
     errors: list[str] = []
     section = extract_section(text, LIFECYCLE_SECTION)
     if not section:
@@ -259,6 +257,27 @@ def validate_context_profile(text: str, label: str) -> list[str]:
     return errors
 
 
+def validate_plan(text: str, label: str, root: Path, check_lifecycle: bool):
+    """Use the same resolved task for plan, preview and managed lifecycle checks."""
+    ledger, errors = parse_criteria_ledger(text, label)
+    task = ""
+    if not errors:
+        try:
+            task = plan_task(text, root, assignment_projection(ledger)["acceptance_criteria"])
+        except ExecutionValidationError as exc:
+            errors.append(str(exc))
+    if not CHECKBOX_RE.search(text):
+        errors.append(f"{label}: cohesive plan has zero executable checkbox steps")
+    errors.extend(validate_context_profile(text, label))
+    status = "not checked"
+    if check_lifecycle:
+        status = "not triggered"
+        if lifecycle_triggered(text, task):
+            errors.extend(validate_lifecycle(text, label))
+            status = "validated"
+    return ledger, errors, status
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan_path")
@@ -274,22 +293,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: plan file does not exist: {path}", file=sys.stderr)
         return 2
     text = sys.stdin.read() if args.plan_path == "-" else read_text(path)
-    errors: list[str] = []
-    if not CHECKBOX_RE.search(text):
-        errors.append(f"{path}: cohesive plan has zero executable checkbox steps")
-    errors.extend(validate_context_profile(text, str(path)))
-    ledger, ledger_errors = parse_criteria_ledger(text, str(path))
-    errors.extend(ledger_errors)
-    if not ledger_errors:
-        try:
-            plan_task(text, REPO_ROOT, assignment_projection(ledger)["acceptance_criteria"])
-        except ExecutionValidationError as exc:
-            errors.append(str(exc))
-    lifecycle_status = "not checked"
-    if args.check_lifecycle_proof:
-        lifecycle_errors = validate_lifecycle(text, str(path))
-        errors.extend(lifecycle_errors)
-        lifecycle_status = "validated" if lifecycle_triggered(text) else "not triggered"
+    ledger, errors, lifecycle_status = validate_plan(text, str(path), REPO_ROOT, args.check_lifecycle_proof)
     if errors:
         for error in dict.fromkeys(errors):
             print(f"ERROR: {error}", file=sys.stderr)

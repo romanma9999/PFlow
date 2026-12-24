@@ -10,7 +10,9 @@ evidence. A verdict never certifies technology readiness.
 Validate each supplied check-evidence reference against the exact candidate,
 procedure digest, environment fingerprint, and artifact digests. Reuse valid
 deterministic evidence while independently assessing whether it satisfies the
-criterion. Rerun only with a canonical recorded reason. Treat CI-stage checks
+criterion. Require the assigned `expected` command, environment and output
+bindings from the execution evidence contract. When absent, rerun with
+reason `insufficient`. Rerun only with a canonical recorded reason. Treat CI-stage checks
 as explicitly deferred when their downstream gate has not run; never convert
 that state into a passing local execution.
 

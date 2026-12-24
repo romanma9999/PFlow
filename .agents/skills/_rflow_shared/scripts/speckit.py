@@ -178,16 +178,7 @@ class Project:
         stamp = shape.extract_section(text, "Library Trace") or shape.extract_section(text, "Spec Kit Trace")
         if stamp != "- spec_sha256: " + index["spec_sha256"]:
             raise ValueError(f"{name}: missing or stale Spec Kit Trace")
-        ledger, errors = shape.parse_criteria_ledger(text, name)
-        if not errors:
-            try:
-                shape.plan_task(text, self.root, shape.assignment_projection(ledger)["acceptance_criteria"])
-            except shape.ExecutionValidationError as exc:
-                raise ValueError(f"{name}: {exc}") from exc
-        errors.extend(shape.validate_context_profile(text, name))
-        errors.extend(shape.validate_lifecycle(text, name))
-        if not shape.CHECKBOX_RE.search(text):
-            errors.append(f"{name}: no executable steps")
+        ledger, errors, _ = shape.validate_plan(text, name, self.root, check_lifecycle=True)
         if errors:
             raise ValueError("; ".join(errors))
         refs = {}

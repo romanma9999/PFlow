@@ -527,6 +527,13 @@ class ContextFirstRoutingTests(unittest.TestCase):
                     path = repo / name
                     path.write_bytes(text.encode())
                     self.assertEqual(canonical_digest(task), freeze_source(path, repo)["task_sha256"])
+            # A reference must trigger the same lifecycle gates as an inline task.
+            import validate_plan_shape as shape
+            replacement = task.replace("Implement and verify", "Remove the supported API and verify")
+            source.write_bytes(replacement.encode())
+            changed = text.replace(ref["sha256"], hashlib.sha256(source.read_bytes()).hexdigest())
+            _, errors, _ = shape.validate_plan(changed, "plan", repo, check_lifecycle=True)
+            self.assertIn("Lifecycle Proof Obligations", " ".join(errors))
             source.write_text("changed")
             with self.assertRaisesRegex(ExecutionValidationError, "digest mismatch"):
                 freeze_source(path, repo)

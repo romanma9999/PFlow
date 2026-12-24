@@ -40,7 +40,9 @@ exactly one normalized projection inside `### Prompt` with:
 For executable prompts write one `- ID: text` line per criterion in both
 Definition of Done and Verification. Use the same IDs once in each section.
 The first text is the exact condition, the second is its expected evidence.
-Put supporting examples and multiline detail in other sections. Older prompts
+Put supporting examples and multiline detail in other sections. Place the
+closing code review instruction under `## Final review` so it cannot be
+mistaken for a verification entry. Older prompts
 without this projection require fresh finalization before sealing a handoff.
 
 Carry execution-relevant assumptions, dependencies, artifact obligations, and

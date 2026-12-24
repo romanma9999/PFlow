@@ -171,7 +171,6 @@ def preview_batch(text: str, root: Path, max_concurrency: int | None):
 
 
 def validate_batch_documents(index, root, max_concurrency, *, plans=None, proof=None):
-
     unknown = set(index) - BATCH_KEYS
     if unknown:
         raise BatchError(f"Batch index contains unsupported or unsafe keys: {sorted(unknown)}")
