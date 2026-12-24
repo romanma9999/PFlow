@@ -1,10 +1,14 @@
 ---
 name: rconfigrepo
 description: Inspect, explain or change RFlow workflow defaults, models, storage and lessons learned (pain files) during setup or later. Use for explicit rconfigrepo and setup delegation.
-argument-hint: "[show [category] | explain <flag or invocation> | set <key> <value> ... | reset [key] | validate | request] [--local | --project] [--dry-run]"
+argument-hint: "[menu | show [category] | explain <flag or invocation> | set <key> <value> ... | reset [key] | validate | request] [--local | --project] [--dry-run]"
 ---
 
 # Configure RFlow
+
+For a bare invocation or exact `menu` request use the interactive settings
+browser in `_rflow_shared/settings_menu.md`. Prefer the host's native picker
+when available. Keep direct requests and read-only operations separate.
 
 Use the existing trusted setup interpreter from the project root. For example:
 
@@ -15,7 +19,7 @@ python -B .agents/scripts/rconfigrepo.py --dry-run set defaults.skills.rfinalize
 python -B .agents/scripts/rconfigrepo.py set lessons.recording false paths.prompts engineering/prompts
 ```
 
-With no request, summarize environment, roles, workflow, storage, lessons and optional features.
+Start the browser with current environment, roles, workflow, storage, lessons and optional features.
 During setup offer one choice to keep recommended/current settings, customize selected
 categories or review all. Ask only about unresolved decisions. Keeping defaults writes nothing.
 Never initialize, change project requirements, start execution or migrate historical files here.

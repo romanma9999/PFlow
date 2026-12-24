@@ -96,6 +96,19 @@ acceptance. Strict assurance additionally rotates the judge on required full re-
 
 ### Change preferences at any time
 
+In Codex CLI, enter `rinitrepo`, `rconfigrepo` or `rinitproject` to browse settings.
+The skill uses the client's choice picker when available. For a full screen with
+arrow keys and Enter, run one of these commands in your terminal from the repository root.
+
+```sh
+python -B .agents/scripts/rinitrepo.py menu
+python -B .agents/scripts/rconfigrepo.py menu
+python -B .agents/scripts/rinitproject.py menu
+```
+
+Use **S** to review, **Enter** to select and **Esc** to go back.
+Project answers are draft-only. See the [keyboard guide](docs/configuration.md#keyboard-menus).
+
 Initialization includes `rconfigrepo`. You can use it again without reinstalling.
 For example, to make `rfinalize --exec` direct while keeping `rplan` automatic:
 
@@ -237,7 +250,7 @@ existing dependency management or install from this checkout.
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-python -B .agents/scripts/rinitrepo.py wizard
+python -B .agents/scripts/rinitrepo.py menu
 python -B .agents/scripts/rinitrepo.py --validate
 python -B .agents/scripts/refresh_skill_discovery.py refresh
 python .agents/scripts/check_standalone.py
@@ -248,7 +261,7 @@ for `python`. Keep the virtual environment out of Git. Commit the installation
 and create an initial project commit before Git-based execution. Review
 configuration files and project commands before trusting them.
 
-The wizard previews changes before applying them. Ordinary setup creates no specification tree.
+The menu previews changes before applying them. Ordinary setup creates no specification tree.
 
 ## Execution and verification
 

@@ -1,13 +1,17 @@
 ---
 name: rinitproject
 description: Draft, review or amend the project's engineering definition, NASA TRL targets, deliverables, verification and approval policy. Use only on explicit rinitproject.
-argument-hint: "[project description, review request or amendment]"
+argument-hint: "[menu | project description, review request or amendment]"
 ---
 
 # Project initialization
 
+For a bare invocation or exact `menu` request use the interactive settings
+browser in `_rflow_shared/settings_menu.md`. Prefer the host's native picker
+when available. Keep direct requests and read-only operations separate.
+
 Follow Command Token Invocation in `_rflow_shared/prompt_definition_core.md`.
-Accept free text after the exact command. Reject unquoted options. Treat
+Reserve exact `menu` for the browser. Accept other free text after the exact command. Reject unquoted options. Treat
 quoted examples as data. Work read-only throughout, including for amendments.
 Never configure tools, write a definition, create deliverables, launch agents
 or infer authorization to implement from the request.

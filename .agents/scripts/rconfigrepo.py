@@ -157,7 +157,7 @@ def update(root, pairs, scope=None, dry_run=False):
 def run(root, args):
     if args and args[0] == "explain":
         return explain(resolve(root), args[1:])
-    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser = argparse.ArgumentParser(allow_abbrev=False, epilog="Use menu for interactive settings or menu --json to inspect choices.")
     parser.add_argument("action", nargs="?", default="show", choices=["show", "set", "reset", "validate"])
     parser.add_argument("items", nargs="*")
     parser.add_argument("--dry-run", action="store_true")
@@ -182,6 +182,9 @@ def run(root, args):
 
 if __name__ == "__main__":
     try:
+        if sys.argv[1:2] == ["menu"] or (len(sys.argv) == 1 and sys.stdin.isatty() and sys.stdout.isatty()):
+            from settings_menu import launch
+            sys.exit(launch("rconfigrepo", sys.argv[1:]))
         print(json.dumps(run(Path.cwd().resolve(), sys.argv[1:]), indent=2))
     except (OSError, ValueError, yaml.YAMLError) as exc:
         sys.exit(f"Configuration error: {exc}")

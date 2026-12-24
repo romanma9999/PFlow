@@ -52,7 +52,7 @@ def check_sources():
 def check_runtime(require_powershell):
     if sys.version_info < (3, 11):
         yield "Use Python 3.11 or later for the full suite."
-    for module in ("jsonschema", "referencing", "filelock", "yaml"):
+    for module in ("jsonschema", "referencing", "filelock", "yaml", "prompt_toolkit"):
         try:
             importlib.import_module(module)
         except ImportError as exc:

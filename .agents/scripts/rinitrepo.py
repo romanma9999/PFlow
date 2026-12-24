@@ -152,7 +152,7 @@ def setup(root, settings, project, info, patch, *, native=True):
     return changes
 
 
-def run(args):
+def run(args, *, managed_setup=False):
     root = args.root.resolve(strict=True)
     if args.command == "list":
         configs, profiles = catalog(root)
@@ -175,9 +175,13 @@ def run(args):
     selecting = args.command in ("use", "models", "wizard", "reset")
     if args.local_copilot and (args.patch or not (args.dry_run or args.update or args.validate)):
         raise ValueError("Use --local-copilot with --dry-run, --update or --validate and no shared patch")
+    if managed_setup and (project or not preview or args.command not in ("init", "use")):
+        raise ValueError("Use the library migration procedure for an existing installation.")
     if not project and preview and not args.local_copilot:
         project = {"version": 2 if selecting or args.command == "init" else 1, "features": {"benchmarks": False},
                    "paths": {"lessons": ".runtime/rflow/lessons"}}
+        if managed_setup:
+            project["library"] = {"mode": "managed", "provider": "speckit"}
         if info["rules"]:
             project["rules"] = info["rules"]
     if args.patch:
@@ -347,8 +351,8 @@ def run(args):
     return report
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser():
+    parser = argparse.ArgumentParser(description=__doc__, epilog="Use menu for interactive settings or menu --json to inspect choices.")
     parser.add_argument("command", nargs="?", choices=["wizard", "init", "list", "use", "models", "show",
                                                       "validate", "doctor", "update", "reset"])
     parser.add_argument("name", nargs="?", help="Configuration ID for use")
@@ -369,7 +373,15 @@ if __name__ == "__main__":
     parser.add_argument("--available-effort", action="append")
     parser.add_argument("--observed", default="{}", help="Verified host capabilities as JSON")
     parser.add_argument("--patch", help="Explicit project settings as a JSON mapping")
+    return parser
+
+
+if __name__ == "__main__":
+    parser = argument_parser()
     try:
+        if sys.argv[1:2] == ["menu"] or (len(sys.argv) == 1 and sys.stdin.isatty() and sys.stdout.isatty()):
+            from settings_menu import launch
+            sys.exit(launch("rinitrepo", sys.argv[1:]))
         args = parser.parse_args()
         if not args.command and sys.stdin.isatty() and not any((
                 args.update, args.validate, args.show_config, args.dry_run, args.local_copilot, args.patch)):

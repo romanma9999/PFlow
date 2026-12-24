@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-24T11:35:37+00:00",
+  "generated_at_utc": "2026-12-24T12:07:12+00:00",
   "skill_count": 22,
   "skills": [
     {
@@ -27,12 +27,12 @@
       "size_bytes": 7526
     },
     {
-      "argument_hint": "[show [category] | explain <flag or invocation> | set <key> <value> ... | reset [key] | validate | request] [--local | --project] [--dry-run]",
+      "argument_hint": "[menu | show [category] | explain <flag or invocation> | set <key> <value> ... | reset [key] | validate | request] [--local | --project] [--dry-run]",
       "description": "Inspect, explain or change RFlow workflow defaults, models, storage and lessons learned (pain files) during setup or later. Use for explicit rconfigrepo and setup delegation.",
       "name": "rconfigrepo",
       "path": ".agents/skills/rconfigrepo/SKILL.md",
-      "sha256": "aa40e5394e31d23b16a4d7fa462f54d084f8a2d9a5c4d94b1855c72e35167f26",
-      "size_bytes": 4474
+      "sha256": "8c3aac83a02bceae1b5ef5087e8c3b885f30243d9bfcdd6a5ae60b530c9ddf61",
+      "size_bytes": 4710
     },
     {
       "argument_hint": "[task description]",
@@ -99,20 +99,20 @@
       "size_bytes": 7322
     },
     {
-      "argument_hint": "[project description, review request or amendment]",
+      "argument_hint": "[menu | project description, review request or amendment]",
       "description": "Draft, review or amend the project's engineering definition, NASA TRL targets, deliverables, verification and approval policy. Use only on explicit rinitproject.",
       "name": "rinitproject",
       "path": ".agents/skills/rinitproject/SKILL.md",
-      "sha256": "158c4c08ff309272682e4089de996ba41a8fc7077f1a95f86b0ffb973a5da4fc",
-      "size_bytes": 2768
+      "sha256": "9ad20fe4d4edde7e1e21b95e7c6a204038c87ab4806e2454e8d15140136a9f37",
+      "size_bytes": 3044
     },
     {
-      "argument_hint": "[show | doctor | configuration request]",
+      "argument_hint": "[menu | show | doctor | configuration request]",
       "description": "Inspect, initialize or validate RFlow settings, host integrations and optional Spec Kit feature discovery.",
       "name": "rinitrepo",
       "path": ".agents/skills/rinitrepo/SKILL.md",
-      "sha256": "ea37cab77d4eb24d73e048e710eb5f1929fc536d0aa794a7ee1e1c78a970fd67",
-      "size_bytes": 4364
+      "sha256": "31d9b284bc8a1feabb734a2f8a4c4e639ce2d234dc9fc5bc01a863a46e90fd7c",
+      "size_bytes": 4596
     },
     {
       "argument_hint": "[--dry-run|--no-dry-run] [--exec|--no-exec] [--route <route>] [--assurance <level>] [--model <worker-alias>] [--effort <effort>] [--fix-cycles <N|auto>] [--max-concurrency <N>] [--plan-group <subpath>] [--plan-prefix <slug>] [notes]",

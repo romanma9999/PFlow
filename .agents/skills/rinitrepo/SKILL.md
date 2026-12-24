@@ -1,10 +1,14 @@
 ---
 name: rinitrepo
 description: Inspect, initialize or validate RFlow settings, host integrations and optional Spec Kit feature discovery.
-argument-hint: "[show | doctor | configuration request]"
+argument-hint: "[menu | show | doctor | configuration request]"
 ---
 
 # rinitrepo
+
+For a bare invocation or exact `menu` request use the interactive settings
+browser in `_rflow_shared/settings_menu.md`. Prefer the host's native picker
+when available. Keep direct requests and read-only operations separate.
 
 Use this skill to inspect, initialize or update RFlow and its optional spec integration.
 Read `_rflow_shared/portable.md` for the host boundary.
