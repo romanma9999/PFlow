@@ -590,6 +590,8 @@ def _safe_scope_paths(repo_root: Path, paths: Sequence[str]) -> list[str]:
             raise DirectExecutionValidationError("Task-owned paths must be non-empty strings")
         item = value.strip().replace("\\", "/")
         path = Path(item)
+        if item.startswith(":") or any(c in item for c in "*?[") or value != value.strip():
+            raise DirectExecutionValidationError(f"Use literal task-owned paths without patterns: {value}")
         if path.is_absolute() or re.match(r"^[A-Za-z]:", item):
             raise DirectExecutionValidationError(f"Task-owned path must be repository-relative: {value}")
         if any(part in {"", ".", ".."} for part in item.split("/")):
@@ -699,7 +701,13 @@ def materialize_exact_candidate(
         environment = os.environ.copy()
         environment["GIT_INDEX_FILE"] = str(temporary_index)
         _git(root, "read-tree", head_before, env=environment)
-        _git(root, "add", "-A", "--", *paths, env=environment)
+        _git(root, "--literal-pathspecs", "add", "-A", "--", *paths, env=environment)
+        # Compare the actual index delta, including both sides of renames.
+        changed = _git(root, "diff", "--cached", "--no-renames", "--name-only", "-z",
+                       head_before, "--", env=environment).stdout
+        for name in changed.split("\0"):
+            if name and not any(name == path or name.startswith(path + "/") for path in paths):
+                raise DirectExecutionValidationError(f"Candidate includes an unowned path: {name!r}")
         tree = _git(root, "write-tree", env=environment).stdout.strip()
         if tree == _git(root, "rev-parse", f"{head_before}^{{tree}}").stdout.strip():
             candidate_commit = head_before

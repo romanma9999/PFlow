@@ -724,6 +724,16 @@ class DirectExecutionFlowTests(unittest.TestCase):
             self.skipTest("Executable bit unavailable")
         self.assertNotEqual(before, workspace_fingerprint(repo.root, ["tracked.txt"]))
 
+    def test_candidate_rejects_git_pathspec_expansion(self):
+        repo = self.fresh_repo()
+        (repo.root / "other.txt").write_text("unrelated")
+        for value in ("*.txt", ":(glob)**/*.txt", ":!tracked.txt", "tracked.tx?", "[ot]*"):
+            with self.subTest(value=value), self.assertRaisesRegex(DirectExecutionValidationError, "literal"):
+                materialize_exact_candidate(repo.root, base_commit=repo.base, task_owned_paths=[value],
+                                            run_id="literal-test")
+        self.assertEqual("unrelated", (repo.root / "other.txt").read_text())
+        self.assertEqual("", git(repo.root, "diff", "--cached", "--name-only"))
+
     def test_exact_candidate_materialization_preserves_head_index_and_unrelated_work(self) -> None:
         repo = self.fresh_repo()
         (repo.root / ".git/info/exclude").write_text(".runtime/\nprompts/\n", encoding="utf-8")
