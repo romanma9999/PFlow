@@ -52,6 +52,8 @@ def _diary_path(run_id: str) -> Path:
 
 @contextmanager
 def _locked(run_id: str, timeout_seconds: float = 5.0) -> Iterator[None]:
+    if DIARY_ROOT.resolve() != DIARY_ROOT:
+        raise BenchError("Unsafe diary root")
     DIARY_ROOT.mkdir(parents=True, exist_ok=True)
     DIARY_LOCK_ROOT.mkdir(parents=True, exist_ok=True)
     lock = FileLock(str(DIARY_LOCK_ROOT / f"{run_id}.lock"), timeout=timeout_seconds)

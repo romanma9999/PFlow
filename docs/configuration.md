@@ -205,7 +205,7 @@ assignments or publish private settings to isolated reviewers.
 | rules | Relative files containing relevant project conventions. Existing higher-priority host instructions still apply. |
 | verification | Proportional or full check selection. Commands are named argument lists. Review and authorize each applicable command before execution. Required independent review blocks a self-review fallback. |
 | specifications | Shared Spec Kit source selection, constitution and task policy. See the [migration guide](speckit.md). |
-| features | Specifications, benchmarks and lessons_learned. Disable activation without deleting existing records. |
+| features | Specifications, benchmarks and lessons_learned. Lessons default to false. Set features.lessons_learned to true for optional owner recording. Write failures only produce warnings. Existing records and mandatory benchmark diaries are preserved. |
 
 ## Version 1 models and integrations
 

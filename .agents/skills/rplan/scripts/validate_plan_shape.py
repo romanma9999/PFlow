@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import sys
@@ -18,13 +17,13 @@ SCHEMA_ROOT = REPO_ROOT / ".agents/skills/_rflow_shared/schemas"
 if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
 
-import jsonschema
-
-from json_schema_registry import SchemaRegistryError, build_validator
+from rflow_runtime.criteria import (
+    PLACEHOLDER_VALUE_RE, LEVEL_2_HEADING_RE, CRITERIA_LEDGER_SECTION,
+    extract_section, parse_criteria_ledger, assignment_projection, validate_criteria_ledger_semantics,
+)
 
 
 CHECKBOX_RE = re.compile(r"(?m)^\s*-\s+\[\s\]")
-LEVEL_2_HEADING_RE = re.compile(r"(?m)^##\s+")
 LIFECYCLE_ACTION_RE = re.compile(
     r"\b(?:replac(?:e|es|ed|ing|ement)|remov(?:e|es|ed|ing|al)|"
     r"cut[\s-]?over|deprecat(?:e|es|ed|ing|ion)|no longer)\b",
@@ -40,10 +39,6 @@ EXCLUSIVE_LIFECYCLE_RE = re.compile(
     r"\b(?:single source of truth|single supported path)\b|"
     r"\bonly\b[^.\n]*(?:path|route|entrypoint|source of truth|supported behavior)|"
     r"\bmust not\b[^.\n]*(?:reach|route|dispatch|invoke|use|fall back|retain|remain)",
-    re.IGNORECASE,
-)
-PLACEHOLDER_VALUE_RE = re.compile(
-    r"^(?:tbd|todo|unknown|n/?a|none|not yet|<[^>]+>)$",
     re.IGNORECASE,
 )
 POSITIVE_SCOPE_RE = re.compile(
@@ -72,11 +67,6 @@ AUTHORITATIVE_SECTIONS = (
 )
 LIFECYCLE_SECTION = "Lifecycle Proof Obligations"
 CONTEXT_PROFILE_SECTION = "Context Profile"
-CRITERIA_LEDGER_SECTION = "Criteria Ledger"
-JSON_FENCE_RE = re.compile(
-    r"\A\s*```json\s*\r?\n(?P<body>.*?)\r?\n```\s*\Z",
-    re.DOTALL,
-)
 REQUIRED_LIFECYCLE_FIELDS = (
     "criterion/source",
     "public entrypoint",
@@ -95,14 +85,6 @@ def read_text(path: Path) -> str:
         return path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
         return path.read_text()
-
-
-def extract_section(text: str, heading: str) -> str:
-    match = re.search(rf"(?mi)^##\s+{re.escape(heading)}\s*$", text)
-    if not match:
-        return ""
-    next_match = LEVEL_2_HEADING_RE.search(text, match.end())
-    return text[match.end() : next_match.start() if next_match else len(text)].strip()
 
 
 def authoritative_text(text: str) -> str:
@@ -274,178 +256,6 @@ def validate_context_profile(text: str, label: str) -> list[str]:
             f"unexpected fields: {sorted(unexpected_fields)}"
         )
     return errors
-
-
-def parse_criteria_ledger(
-    text: str,
-    label: str,
-) -> tuple[dict[str, Any] | None, list[str]]:
-    section = extract_section(text, CRITERIA_LEDGER_SECTION)
-    if not section:
-        return None, [f"{label}: missing '## {CRITERIA_LEDGER_SECTION}'"]
-    match = JSON_FENCE_RE.fullmatch(section)
-    if not match:
-        return None, [
-            f"{label}: '{CRITERIA_LEDGER_SECTION}' must contain exactly one "
-            "fenced JSON object"
-        ]
-    try:
-        ledger = json.loads(match.group("body"))
-    except json.JSONDecodeError as exc:
-        return None, [f"{label}: invalid criteria ledger JSON: {exc}"]
-    if not isinstance(ledger, dict):
-        return None, [f"{label}: criteria ledger must be a JSON object"]
-    try:
-        validator = build_validator(
-            SCHEMA_ROOT / "criteria_ledger.schema.json",
-            format_checker=jsonschema.FormatChecker(),
-        )
-    except SchemaRegistryError as exc:
-        return None, [f"{label}: {exc}"]
-    schema_errors = sorted(
-        validator.iter_errors(ledger),
-        key=lambda item: list(item.path),
-    )
-    if schema_errors:
-        error = schema_errors[0]
-        location = "$" + "".join(f"[{part!r}]" for part in error.path)
-        return None, [
-            f"{label}: criteria ledger schema failed at {location}: {error.message}"
-        ]
-    return ledger, validate_criteria_ledger_semantics(ledger, label)
-
-
-def validate_criteria_ledger_semantics(
-    ledger: dict[str, Any],
-    label: str,
-) -> list[str]:
-    errors: list[str] = []
-    criteria = ledger["criteria"]
-    checks = ledger["checks"]
-    criterion_ids = [item["criterion_id"] for item in criteria]
-    check_ids = [item["check_id"] for item in checks]
-    if len(criterion_ids) != len(set(criterion_ids)):
-        errors.append(f"{label}: criteria ledger contains duplicate criterion_id values")
-    if len(check_ids) != len(set(check_ids)):
-        errors.append(f"{label}: criteria ledger contains duplicate check_id values")
-
-    check_by_id = {item["check_id"]: item for item in checks}
-    referenced: set[str] = set()
-    for criterion in criteria:
-        criterion_id = criterion["criterion_id"]
-        missing = [
-            check_id
-            for check_id in criterion["check_ids"]
-            if check_id not in check_by_id
-        ]
-        if missing:
-            errors.append(
-                f"{label}: criterion {criterion_id!r} references unknown checks: "
-                + ", ".join(missing)
-            )
-            continue
-        referenced.update(criterion["check_ids"])
-        direct_checks = [
-            check_by_id[check_id]
-            for check_id in criterion["check_ids"]
-            if check_by_id[check_id]["evidence_class"] == "direct"
-        ]
-        if not direct_checks:
-            errors.append(f"{label}: criterion {criterion_id!r} requires at least one direct check")
-            continue
-        if (
-            criterion["verification_horizon"] == "regression"
-            and all(item["lifecycle"] == "run_scoped" for item in direct_checks)
-        ):
-            errors.append(
-                f"{label}: regression criterion {criterion_id!r} requires direct "
-                "protection that survives run-scoped cleanup"
-            )
-        if all(item["stage"] == "ci" for item in direct_checks):
-            errors.append(
-                f"{label}: criterion {criterion_id!r} requires direct evidence before "
-                "the deferred CI gate"
-            )
-
-    orphaned = sorted(set(check_ids) - referenced)
-    if orphaned:
-        errors.append(
-            f"{label}: criteria ledger contains checks not referenced by any criterion: "
-            + ", ".join(orphaned)
-        )
-
-    for check in checks:
-        if check["kind"] == "inspection" and check["lifecycle"] != "none":
-            errors.append(
-                f"{label}: inspection check {check['check_id']!r} must use lifecycle 'none'"
-            )
-        if check["stage"] == "ci" and check["lifecycle"] != "retained":
-            errors.append(
-                f"{label}: CI check {check['check_id']!r} must use lifecycle 'retained'"
-            )
-
-    for item_kind, items, fields in (
-        (
-            "criterion",
-            criteria,
-            ("source", "condition", "failure_action"),
-        ),
-        (
-            "check",
-            checks,
-            ("procedure", "expected_observation", "failure_action"),
-        ),
-    ):
-        id_field = "criterion_id" if item_kind == "criterion" else "check_id"
-        for item in items:
-            for field in fields:
-                if PLACEHOLDER_VALUE_RE.fullmatch(str(item[field]).strip()):
-                    errors.append(
-                        f"{label}: {item_kind} {item[id_field]!r} field "
-                        f"{field!r} is unresolved"
-                    )
-    return errors
-
-
-def assignment_projection(ledger: dict[str, Any]) -> dict[str, Any]:
-    canonical = json.dumps(
-        ledger,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    ).encode("utf-8")
-    return {
-        "criteria_ledger_sha256": hashlib.sha256(canonical).hexdigest(),
-        "acceptance_criteria": [
-            {
-                "id": item["criterion_id"],
-                "source": item["source"],
-                "text": item["condition"],
-                "verification_horizon": item["verification_horizon"],
-                "check_ids": item["check_ids"],
-                "failure_action": item["failure_action"],
-            }
-            for item in ledger["criteria"]
-        ],
-        "required_checks": [
-            {
-                "id": item["check_id"],
-                "kind": item["kind"],
-                "procedure": item["procedure"],
-                "expected_observation": item["expected_observation"],
-                "evidence_class": item["evidence_class"],
-                "stage": item["stage"],
-                "lifecycle": item["lifecycle"],
-                "failure_action": item["failure_action"],
-            }
-            for item in ledger["checks"]
-        ],
-        "run_scoped_check_ids": [
-            item["check_id"]
-            for item in ledger["checks"]
-            if item["lifecycle"] == "run_scoped"
-        ],
-    }
 
 
 def main(argv: list[str] | None = None) -> int:

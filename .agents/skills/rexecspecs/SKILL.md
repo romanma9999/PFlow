@@ -22,8 +22,7 @@ dependencies inside a batch, or weaken wave independence.
 
 Load `_rflow_shared/flowspec_role_prelude.md`,
 `_rflow_shared/flowspec_contract.md`, `_rflow_shared/specexec_contract.md`,
-`_rflow_shared/independence_contract.md`, and
-`_rflow_shared/pain_store_contract.md`.
+and `_rflow_shared/independence_contract.md`.
 
 ## Procedure
 
@@ -58,8 +57,7 @@ Load `_rflow_shared/flowspec_role_prelude.md`,
 
 4. For a one-child wave, invoke `rexecplan <copied-plan-path>`.
 5. Never execute child plans directly from the SpecExec orchestrator.
-6. Preserve the same explicit canonical pain-store path across wave handoffs
-   outside runtime JSON.
+6. Preserve source feature and case IDs in the wave ledger and execution evidence.
 7. Ingest only structured terminal evidence, update coverage, and stop later
    dependent waves after failure/blocking/independence invalidation.
 8. Produce archive-readiness only after all selected waves pass.

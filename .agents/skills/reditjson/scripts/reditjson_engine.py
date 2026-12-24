@@ -28,6 +28,7 @@ from execution_runtime import (  # noqa: E402
     file_digest,
     read_json,
     validate_document,
+    validate_transition,
 )
 
 
@@ -278,6 +279,15 @@ def replace_document(
             f"Digest precondition failed: expected {expected_digest}, observed {current_digest}",
             code="precondition",
         )
+    operation = None
+    if classification.protected and document.get("kind") in ("execution_run", "batch_run"):
+        try:
+            previous = read_json(path.absolute) if current_digest != "absent" else None
+            if previous:
+                schema_store.validate(previous, document["kind"])
+            operation = validate_transition(previous, document, repo_root)
+        except ExecutionValidationError as exc:
+            raise ReditjsonError(str(exc), code="transition") from exc
     _atomic_write(path.absolute, document, request_id)
     if file_digest(path.absolute) != desired_digest:
         raise ReditjsonError("Atomic replacement digest verification failed", code="publication")
@@ -288,6 +298,7 @@ def replace_document(
         "sha256": desired_digest,
         "request_id": request_id,
         "replayed": False,
+        **({"authorized": operation} if operation else {}),
     }
 
 

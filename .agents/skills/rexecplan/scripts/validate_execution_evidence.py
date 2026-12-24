@@ -197,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise EvidenceError("acceptance requires run.json")
             run = read_json(Path(args.paths[0]))
             validate_execution_run(run, repo_root=root)
-            if not acceptance_authorized(run, root):
+            if run.get("state_version") != 3 or not acceptance_authorized(run, root):
                 raise EvidenceError("Run acceptance is not authorized")
             return _success({"acceptance": "authorized"})
         if args.mode == "candidate-git":

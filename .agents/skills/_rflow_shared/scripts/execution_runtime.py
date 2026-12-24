@@ -57,6 +57,7 @@ from rflow_runtime.lessons import (
     PAIN_STORE_RELATIVE,
     PainStoreWriteError,
     create_pain_record,
+    record_lesson,
     current_invocation_pain_paths,
     invocation_pain_baseline,
     mirror_material_events,
@@ -87,6 +88,9 @@ from rflow_runtime.roles import (
     worker_runtime_config,
     worker_spawn_parameters,
 )
+from rflow_runtime.transitions import next_action, validate_transition
+from rflow_runtime.criteria import freeze_source
+from rflow_runtime.ownership import integration_digest
 from rflow_runtime.runs import validate_batch_run, validate_execution_run
 from rflow_runtime.verdicts import acceptance_authorized, validate_judge_exchange
 

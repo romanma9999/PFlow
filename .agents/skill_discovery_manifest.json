@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-23T21:22:21+00:00",
+  "generated_at_utc": "2026-12-24T09:45:08+00:00",
   "skill_count": 21,
   "skills": [
     {
@@ -39,8 +39,8 @@
       "description": "Compose and validate one flat concurrent batch from prepared cohesive child plans and structured independence evidence.",
       "name": "rcreatebatch",
       "path": ".agents/skills/rcreatebatch/SKILL.md",
-      "sha256": "61b9eefd96566becf632f90b559e44a81c98a794998ef27beda4f11598466aef",
-      "size_bytes": 2205
+      "sha256": "640c366fb341795190d58ab760f5788ff5641064aa7a7007fcf1ad08e3f04fe8",
+      "size_bytes": 2350
     },
     {
       "argument_hint": "classify|get|exists|init|set|append|patch|validate|format|batch [options]",
@@ -55,32 +55,32 @@
       "description": "Trust and execute a finalized rfinalize prompt, direct handoff, or cohesive plan with bounded fresh review cycles and optional terminal verification. Repair bounded defects under unchanged specifications.",
       "name": "rexec",
       "path": ".agents/skills/rexec/SKILL.md",
-      "sha256": "1d085054eef02beb6ad44214b6ad9425dd795d2a2880f17b7f080dbb36f55242",
-      "size_bytes": 5993
+      "sha256": "810705632b71bfe0d0a84000dec52a11b8265f13b17dbf03761bbd269628581d",
+      "size_bytes": 5560
     },
     {
       "argument_hint": "<batch-index> | resume <run.json> [--max-concurrency <positive-int>] [--strict-judge] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]",
       "description": "Schedule a validated independent batch as resident-role cohesive child runs, integrate exact commits, and require a separate integrated audit.",
       "name": "rexecbatch",
       "path": ".agents/skills/rexecbatch/SKILL.md",
-      "sha256": "c4d97edbcd3e5a6627453d4af3144424ec80d0656725eb9d79c14f43b7b05ee3",
-      "size_bytes": 3262
+      "sha256": "5dcc4add5d5dea243a8e92e57af615c6636825041d3bb0a782c1f61277321133",
+      "size_bytes": 3373
     },
     {
       "argument_hint": "<cohesive-plan-path> | resume <run.json> [--strict-judge] [--model <worker-alias>] [--effort <low|medium|high|xhigh|max|ultra>]",
       "description": "Execute one cohesive plan through resident worker/judge repair cycles, exact Git candidates, and durable owner-scoped acceptance.",
       "name": "rexecplan",
       "path": ".agents/skills/rexecplan/SKILL.md",
-      "sha256": "57cf1e07895842b90e2a565692eb36059559e2230f76496578c317cc4dbebb99",
-      "size_bytes": 5377
+      "sha256": "5619e39e07f959a5b9d9ee875b5a999a4eb717d7ccadb42ff5d79a81b33a09bf",
+      "size_bytes": 4183
     },
     {
       "argument_hint": "<feature-id>... [--dry-run] | <stage-path> [--dry-run] | resume <feature-id-or-run-path> | wave <wave-id> <feature-id-or-stage-path> [--dry-run] | chunk <chunk-id> <feature-id-or-stage-path> [--dry-run]",
       "description": "Execute a staged SpecExec plan wave by wave, delegating each independent multi-child wave through rcreatebatch and rexecbatch.",
       "name": "rexecspecs",
       "path": ".agents/skills/rexecspecs/SKILL.md",
-      "sha256": "39133389ed602d5320cb6585517c26783743c2ba08f57b4ae5a0bb7ed675b8cc",
-      "size_bytes": 3907
+      "sha256": "41991189f7089a977bb2f4353f97a906b23d35621f17fb7a2e3e1920bdd3d923",
+      "size_bytes": 3848
     },
     {
       "argument_hint": "[--save | --direct | --plan | --plan-exec | --spec] [finalization instructions]",
@@ -111,8 +111,8 @@
       "description": "Consume a successful rfinalize task definition, then select direct execution, one cohesive plan, or a validator-backed independent batch from repository evidence without redefining the task.",
       "name": "rplan",
       "path": ".agents/skills/rplan/SKILL.md",
-      "sha256": "2754952064d96b17a7f5a39677d06b5ba07c8b37f7c6695065106eda19e19b59",
-      "size_bytes": 13152
+      "sha256": "d989df1c931ee2541625b950e7f4604823c419766c2df3e5484103af543928b8",
+      "size_bytes": 13345
     },
     {
       "argument_hint": "<feature-id>... [--dry-run | --exec]",

@@ -162,7 +162,7 @@
         "properties": {
           "audit_type": { "const": "required_full" },
           "strict_judge": { "const": true },
-          "role_session": { "const": "initial_spawn" },
+          "role_session": { "enum": ["initial_spawn", "reconstructed"] },
           "history_inherited": { "const": false },
           "fork_turns": { "const": "none" }
         }

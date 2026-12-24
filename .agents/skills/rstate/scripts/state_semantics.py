@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -13,11 +12,11 @@ SHARED_SCRIPTS = Path(__file__).resolve().parents[2] / "_rflow_shared" / "script
 if str(SHARED_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SHARED_SCRIPTS))
 
+from rflow_runtime.roles import WORKER_MODEL_ALIASES
 from execution_runtime import (  # noqa: E402
     ExecutionValidationError,
     effective_strict_judge,
-    effective_worker_runtime,
-    parse_timestamp,
+    next_action,
     read_json_snapshot,
     repository_root,
     validate_batch_run,
@@ -46,9 +45,9 @@ def _resolve_state_path(raw: str, repo_root: Path) -> Path:
 def validate_state_document(document: dict[str, Any], *, repo_root: Path | None = None) -> str:
     kind = document.get("kind")
     if kind == "execution_run":
-        validate_execution_run(document, repo_root=repo_root)
+        validate_execution_run(document, repo_root=repo_root, historical=True, verify_live_worktrees=False)
     elif kind == "batch_run":
-        validate_batch_run(document, repo_root=repo_root)
+        validate_batch_run(document, repo_root=repo_root, historical=True, reconcile=True)
     else:
         raise StateSemanticsError("State kind must be execution_run or batch_run")
     return str(kind)
@@ -73,6 +72,7 @@ def summarize_state(document: dict[str, Any]) -> dict[str, Any]:
     if document["kind"] == "execution_run":
         active = document["active_dispatch"]
         lifecycle = document.get("lifecycle")
+        model = document.get("worker_model", "sol")
         return {
             "kind": "execution_run_summary",
             "run_id": document["run_id"],
@@ -83,7 +83,11 @@ def summarize_state(document: dict[str, Any]) -> dict[str, Any]:
             "candidate_attempt": document["candidate_attempt"],
             "retry_accounting": document["retry_accounting"],
             "strict_judge": effective_strict_judge(document),
-            "worker_runtime": effective_worker_runtime(document),
+            "worker_runtime": {
+                "worker_model": model,
+                "worker_runtime_model": WORKER_MODEL_ALIASES.get(model, model),
+                "worker_effort": document.get("worker_effort", "medium"),
+            },
             "candidate": _candidate_projection(document["candidate"]),
             "active_role": active["role"] if isinstance(active, dict) else None,
             "active_dispatch_id": active["dispatch_id"] if isinstance(active, dict) else None,
@@ -130,52 +134,11 @@ def summarize_state(document: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def resume_point_state(
-    document: dict[str, Any], *, now: datetime | None = None
-) -> dict[str, Any]:
+def resume_point_state(document, *, now=None, root=None):
+    step = next_action(document, now=now, root=root)
+    owner = "batch_orchestrator" if document["kind"] == "batch_run" else "plan_orchestrator"
     if document["phase"] == "terminal":
-        action = "finish_cleanup" if document["cleanup"] in {"pending", "in_progress"} else "none"
-        owner = "orchestrator" if action != "none" else None
-    elif document["kind"] == "batch_run":
-        if document["phase"] == "judging":
-            action = (
-                "ingest_integrated_judge_result"
-                if isinstance(document["active_dispatch"], dict)
-                else "dispatch_fresh_integrated_judge"
-            )
-            owner = "batch_orchestrator"
-        else:
-            action, owner = "schedule_or_ingest_children", "batch_orchestrator"
-    else:
-        active = document["active_dispatch"]
-        if isinstance(active, dict):
-            action = f"ingest_{active['role']}_result"
-        else:
-            lifecycle = document.get("lifecycle")
-            deadline = lifecycle.get("deadline_at") if isinstance(lifecycle, dict) else None
-            current_time = now or datetime.now(timezone.utc)
-            if deadline is not None and current_time >= parse_timestamp(deadline):
-                action = "publish_deadline_termination"
-            else:
-                verdict = lifecycle.get("verdict") if isinstance(lifecycle, dict) else None
-                decision = verdict.get("decision") if isinstance(verdict, dict) else None
-                if decision == "ACCEPT":
-                    action = "publish_candidate_acceptance"
-                elif decision == "TERMINAL_FAIL":
-                    action = "publish_terminal_failure"
-                elif decision == "REPAIR_REQUIRED":
-                    action = "reactivate_resident_worker_for_repair"
-                elif decision == "FULL_AUDIT_REQUIRED":
-                    action = (
-                        "replace_with_fresh_required_full_judge"
-                        if effective_strict_judge(document)
-                        else "reactivate_resident_judge_for_required_full"
-                    )
-                elif document["phase"] == "judging":
-                    action = "reactivate_resident_judge"
-                else:
-                    action = "reactivate_resident_worker"
-        owner = "plan_orchestrator"
+        owner = None if step["action"] == "none" else "orchestrator"
     return {
         "kind": "resume_point",
         "state_kind": document["kind"],
@@ -183,7 +146,7 @@ def resume_point_state(
         "outcome": document["outcome"],
         "cleanup": document["cleanup"],
         "owner": owner,
-        "action": action,
+        **step,
     }
 
 
@@ -215,7 +178,7 @@ def main(argv: Any = None) -> int:
         elif args.command == "summarize":
             projection = summarize_state(document)
         else:
-            projection = resume_point_state(document)
+            projection = resume_point_state(document, root=root)
         envelope = _projection_envelope(path, data, kind, projection)
     except (ExecutionValidationError, StateSemanticsError) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}) if args.json else f"ERROR: {exc}")

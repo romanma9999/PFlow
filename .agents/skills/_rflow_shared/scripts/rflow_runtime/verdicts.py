@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from .assignments import _require_unique_ids, _validate_judge_assignment
+from .criteria import check_source
 from .candidates import candidate_key, validate_candidate_git
 from .documents import ExecutionValidationError, file_digest, judge_verdict_payload, read_json
 from .evidence import _resolve_artifact, reuse_ineligibility
@@ -212,7 +213,14 @@ def acceptance_authorized(run: dict[str, Any], repo_root: Path) -> bool:
         return False
     assignment = read_json(assignment_path)
     result = read_json(result_path)
-    if assignment.get("run_id") != run.get("run_id"):
+    if run.get("state_version") == 3:
+        check_source(assignment, run)
+        verdict = run["lifecycle"]["verdict"]
+        if (not verdict or verdict["sha256"] != acceptance["judge_result_digest"]
+                or verdict["artifact_ref"] != acceptance["judge_result_ref"]
+                or assignment["audit_type"] == "integrated_full"):
+            return False
+    if assignment.get("run_id") != run.get("run_id") or assignment.get("run_folder") != run["run_folder"]:
         return False
     validate_judge_exchange(assignment, result, repo_root=repo_root)
     if not _authoritative_judge_is_recorded(

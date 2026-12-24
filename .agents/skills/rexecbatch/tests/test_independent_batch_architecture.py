@@ -193,6 +193,143 @@ class IndependentBatchArchitectureTests(unittest.TestCase):
     def _accepted_state(self) -> dict:
         return copy.deepcopy(self.pure_accepted_batch)
 
+    def test_duplicate_execution_alias_and_wrong_kind_are_rejected(self):
+        batch = self._accepted_batch()
+        child = batch["children"][0]
+        for ref in (child["run_ref"], child["run_ref"].replace("/runs/", "/./runs/"),
+                    str(self.child_path), "prompts/children/runs/child-b/run.json"):
+            bad = copy.deepcopy(batch)
+            bad["children"].append(dict(child, child_id="child-b", run_ref=ref))
+            bad["source_order"].append("child-b")
+            bad["integration"]["source_order"].append("child-b")
+            with self.subTest(ref=ref), self.assertRaises(ExecutionValidationError):
+                validate_batch_run(bad, repo_root=self.root)
+        write_document(self.child_path, dict(self.child_run, execution_kind="plan"))
+        with self.assertRaises(ExecutionValidationError):
+            validate_batch_run(batch, repo_root=self.root)
+
+    def test_current_children_share_git_outcome_but_never_execution_evidence(self):
+        import json
+        from execution_runtime import freeze_source, integration_digest, next_action, file_digest
+        from rflow_runtime.criteria import projection_ledger
+
+        batch = self._accepted_batch()
+        assignment = json.loads((self.root / batch["integration"]["judge_assignment_ref"]).read_bytes())
+        body = ("\n## Task Prompt\n" + assignment["task"] + "\n## Criteria Ledger\n```json\n"
+                + json.dumps(projection_ledger(assignment)) + "\n```\n")
+        ids = ["child-a", "child-b"]
+        index = self.root / "batch.md"
+        index.write_text("---\nindependence_assessment_path: proof.yml\nbatch_safe_max_concurrency: 2\n"
+                         "children:\n  - plan_id: child-a\n    plan_path: child-a.md\n"
+                         "  - plan_id: child-b\n    plan_path: child-b.md\n---\n" + body)
+        (self.root / "proof.yml").write_text(json.dumps({"children": [
+            dict(plan_id=key, acceptance_refs=["AC-01"], verification_refs=["check-1"]) for key in ids]}))
+        batch.update(state_version=3, settings=execution_settings(CONFIG), source_order=ids,
+                     base_commit=self.candidate["base_commit"], scheduled=ids, deadline_at=None,
+                     assessment_sha256=file_digest(self.root / "proof.yml"),
+                     source=freeze_source(index, self.root, assignment["artifact_obligations"]))
+        parent = batch["run_folder"] + "/run.json"
+        template = batch["children"].pop()
+        for key in ids:
+            plan = self.root / (key + ".md")
+            plan.write_text("# " + key + body)
+            run, path = accepted_run(self.root, self.candidate, key, group="children")
+            run.update(state_version=3, settings=batch["settings"],
+                       parent_batch=dict(child_id=key, run_ref=parent),
+                       source=freeze_source(plan, self.root, assignment["artifact_obligations"]))
+            write_document(path, run)
+            batch["children"].append(dict(template, child_id=key, run_ref=run["run_folder"] + "/run.json",
+                                          plan_sha256=file_digest(plan)))
+        batch["integration"].update(source_order=ids, inputs_sha256=integration_digest(batch))
+        batch["integrating"] = integration_digest(batch)
+        batch["role_history"][0]["decision"] = "ACCEPT"
+        write_document(self.root / parent, batch)
+        validate_batch_run(batch, repo_root=self.root)
+        for field in ("child_id", "run_ref"):
+            bad = json.loads(path.read_bytes())
+            bad["parent_batch"][field] = "foreign"
+            original = path.read_bytes()
+            write_document(path, bad)
+            with self.assertRaises(ExecutionValidationError):
+                validate_batch_run(batch, repo_root=self.root)
+            path.write_bytes(original)
+        for field in ("plan_sha256", "run_ref", "child_id"):
+            bad = copy.deepcopy(batch)
+            bad["children"][1][field] = bad["children"][0][field]
+            bad["integration"]["inputs_sha256"] = integration_digest(bad)
+            with self.assertRaises(ExecutionValidationError):
+                validate_batch_run(bad, repo_root=self.root)
+        batch["integration"]["inputs_sha256"] = "0" * 64
+        with self.assertRaises(ExecutionValidationError):
+            validate_batch_run(batch, repo_root=self.root)
+        batch.update(phase="working", outcome="running", cleanup="pending", acceptance=None,
+                     integration=None, role_history=[], scheduled=[])
+        batch.pop("integrating")
+        for child in batch["children"]:
+            child.update(outcome="running", candidate_identity=None, cleanup="pending")
+        self.assertEqual(ids, next_action(batch)["eligible"])
+        batch["concurrency"]["planned"] = 1
+        self.assertEqual(ids[:1], next_action(batch)["eligible"])
+        batch["scheduled"] = ids[:1]
+        self.assertEqual("reconcile_children", next_action(batch)["action"])
+        batch["children"][0]["outcome"] = "failed"
+        self.assertEqual("publish_terminal_failure", next_action(batch)["action"])
+
+    def test_version_three_reserves_only_independently_proven_children(self):
+        import json
+        import shutil
+        from execution_runtime import freeze_source, validate_transition, next_action, file_digest
+        from rflow_runtime.criteria import parse_criteria_ledger
+        from batch_rules import read_batch_index
+
+        folder = Path(".agents/skills/rexecbatch/tests/fixtures/valid-basic")
+        for rel in (folder, ".agents/skills/rplan/scripts", ".agents/skills/_rflow_shared/scripts",
+                    ".agents/skills/_rflow_shared/schemas", ".agents/config"):
+            shutil.copytree(REPO_ROOT / rel, self.root / rel, ignore=shutil.ignore_patterns("__pycache__"))
+        config = ".agents/skills/_rflow_shared/config.schema.json"
+        shutil.copy(REPO_ROOT / config, self.root / config)
+        path = self.root / folder / "batch-index.md"
+        index = read_batch_index(path)
+        batch = self._accepted_batch()
+        children = []
+        combined = dict(criteria=[], checks=[])
+        for spec in index["children"]:
+            key = spec["plan_id"]
+            plan = self.root / spec["plan_path"]
+            ledger, errors = parse_criteria_ledger(plan.read_text(), key)
+            self.assertFalse(errors)
+            for name in combined:
+                combined[name].extend(ledger[name])
+            children.append(dict(child_id=key, run_ref=f"prompts/children/runs/{key}/run.json",
+                                 strict_judge=False, outcome="running", cleanup="pending",
+                                 plan_sha256=file_digest(plan), candidate_identity=None))
+        path.write_text(path.read_text() + "\n## Task Prompt\nValidate both children.\n## Criteria Ledger\n```json\n"
+                        + json.dumps(combined) + "\n```\n")
+        proof = self.root / index["independence_assessment_path"]
+        batch.update(state_version=3, settings=execution_settings(CONFIG), phase="working", outcome="running",
+                     cleanup="pending", source=freeze_source(path, self.root), assessment_sha256=file_digest(proof),
+                     base_commit=self.candidate["base_commit"], children=children, source_order=["alpha", "beta"],
+                     integration=None, acceptance=None, deadline_at=None, role_history=[], artifact_refs=[], scheduled=[])
+        batch["concurrency"].update(user_cap=2, degraded=False, achieved=0, reason="capacity_available")
+        validate_batch_run(batch, repo_root=self.root)
+        validate_transition(None, batch, self.root)
+        self.assertEqual(["alpha", "beta"], next_action(batch, root=self.root)["eligible"])
+        waiting = copy.deepcopy(batch)
+        waiting["concurrency"].update(planned=0, available_slots=0, degraded=True,
+                                      reason="spawn_capacity_blocked", wave_count=2)
+        validate_batch_run(waiting, repo_root=self.root)
+        validate_transition(batch, waiting, self.root)
+        self.assertEqual("wait_for_capacity", next_action(waiting)["action"])
+        with self.assertRaises(ExecutionValidationError):
+            validate_transition(waiting, dict(waiting, scheduled=["alpha"]), self.root)
+        reserved = dict(batch, scheduled=["alpha"])
+        validate_transition(batch, reserved, self.root)
+        self.assertEqual(["beta"], next_action(reserved, root=self.root)["eligible"])
+        with self.assertRaises(ExecutionValidationError):
+            validate_transition(reserved, batch, self.root)
+        proof.write_text("invalid")
+        self.assertEqual("blocked", next_action(reserved, root=self.root)["action"])
+
     def test_effective_concurrency_uses_all_three_caps(self) -> None:
         self.assertEqual(2, effective_concurrency(4, 2, 3))
         self.assertEqual(1, effective_concurrency(1, 8, 8))
@@ -286,20 +423,22 @@ class IndependentBatchArchitectureTests(unittest.TestCase):
 
     def test_integrated_acceptance_requires_fresh_exact_pass_and_child_runs(self) -> None:
         batch = self._accepted_batch()
-        validate_batch_run(batch, repo_root=self.root)
+        with self.assertRaisesRegex(ExecutionValidationError, "Legacy batch"):
+            validate_batch_run(batch, repo_root=self.root)
+        validate_batch_run(batch, repo_root=self.root, historical=True)
         self.assertTrue(integrated_candidate_matches_acceptance(batch))
         stale = copy.deepcopy(batch)
         stale["integration"]["candidate_identity"]["candidate_tree"] = "f" * 40
         with self.assertRaises(ExecutionValidationError):
-            validate_batch_run(stale, repo_root=self.root)
+            validate_batch_run(stale, repo_root=self.root, historical=True)
         mismatched_child = copy.deepcopy(batch)
         mismatched_child["children"][0]["candidate_identity"]["candidate_commit"] = "e" * 40
         with self.assertRaises(ExecutionValidationError):
-            validate_batch_run(mismatched_child, repo_root=self.root)
+            validate_batch_run(mismatched_child, repo_root=self.root, historical=True)
         stale_history = copy.deepcopy(batch)
         stale_history["role_history"][-1]["status"] = "lost"
         with self.assertRaises(ExecutionValidationError):
-            validate_batch_run(stale_history, repo_root=self.root)
+            validate_batch_run(stale_history, repo_root=self.root, historical=True)
 
         unrelated_path = self.root / "prompts/.rflow/wt/0000000000000000/int"
         git(
@@ -327,7 +466,7 @@ class IndependentBatchArchitectureTests(unittest.TestCase):
         missing_child["integration"]["candidate_identity"] = unrelated
         missing_child["acceptance"]["candidate_identity"] = unrelated
         with self.assertRaises(ExecutionValidationError):
-            validate_batch_run(missing_child, repo_root=self.root)
+            validate_batch_run(missing_child, repo_root=self.root, historical=True)
 
     def test_integrated_judge_uses_shared_staged_relative_carrier(self) -> None:
         batch = self._accepted_batch()
@@ -409,7 +548,7 @@ class IndependentBatchArchitectureTests(unittest.TestCase):
         child_run["worker_model"] = parsed.worker_model
         child_run["worker_effort"] = parsed.worker_effort
         write_document(self.child_path, child_run)
-        validate_batch_run(batch, repo_root=self.root)
+        validate_batch_run(batch, repo_root=self.root, historical=True)
 
         resumed = parse_worker_runtime_invocation(
             ["resume", "run.json"], resume_state=batch

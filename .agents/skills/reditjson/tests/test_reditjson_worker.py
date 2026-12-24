@@ -315,9 +315,19 @@ class ResidentWorkerTests(unittest.TestCase):
         head = subprocess.check_output(["git", "-C", str(repo_root), "rev-parse", "HEAD"], text=True).strip()
         tree = subprocess.check_output(["git", "-C", str(repo_root), "rev-parse", "HEAD^{tree}"], text=True).strip()
         short_id = self._short(run_id)
+        from rflow_runtime.criteria import freeze_source, projection_ledger
+        from rflow_config import execution_settings
+        from rflow_project import CONFIG
+        assignment = self.worker_assignment(run_id, "worker-active", repo_root=repo_root)
+        plan = run_folder / "plan.md"
+        plan.parent.mkdir(parents=True, exist_ok=True)
+        plan.write_text("## Task Prompt\n" + assignment["task"] + "\n## Criteria Ledger\n```json\n"
+                        + json.dumps(projection_ledger(assignment)) + "\n```\n", encoding="utf-8")
         return {
             "kind": "execution_run",
-            "state_version": 2,
+            "state_version": 3,
+            "settings": execution_settings(CONFIG),
+            "source": freeze_source(plan, repo_root),
             "strict_judge": False,
             "worker_model": "sol",
             "worker_effort": "medium",
@@ -649,6 +659,10 @@ class ResidentWorkerTests(unittest.TestCase):
         state["artifact_refs"] = [
             {"kind": "assignment", "path": assignment_ref, "sha256": published_assignment["sha256"]}
         ]
+        subprocess.run(["git", "worktree", "add", "-b", state["implementation"]["branch"],
+                        state["implementation"]["path"], state["base_commit"]], cwd=REPO_ROOT, check=True)
+        self.addCleanup(subprocess.run, ["git", "branch", "-D", state["implementation"]["branch"]], cwd=REPO_ROOT)
+        self.addCleanup(subprocess.run, ["git", "worktree", "remove", state["implementation"]["path"]], cwd=REPO_ROOT)
         published_state = self.request(
             endpoint,
             token,

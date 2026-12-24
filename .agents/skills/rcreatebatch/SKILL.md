@@ -40,6 +40,9 @@ python .agents/skills/rexecbatch/scripts/validate_batch_shape.py <batch-index> -
 
 `--dry-run` performs every read and validation but writes nothing.
 
+Preserve rplan's integrated Task Prompt and Criteria Ledger in the index body.
+Never derive weaker integrated criteria from child-local checks.
+
 Success reports the batch index, source order, independence assessment, child
 count, safe maximum, and the executable command:
 

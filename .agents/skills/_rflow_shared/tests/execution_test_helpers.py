@@ -569,7 +569,7 @@ def accepted_run(repo: Path, candidate: dict[str, Any], run_id: str, *, group: s
             "candidate_tree",
         )
     }
-    assignment = judge_assignment(candidate, run_id, short_id, base_tree=base_tree)
+    assignment = judge_assignment(candidate, run_id, short_id, base_tree=base_tree, group=group)
     result = judge_result(assignment)
     run_path = repo / f"prompts/{group}/runs/{run_id}/run.json"
     assignment_ref = f"prompts/{group}/runs/{run_id}/assignments/judge-1.json"

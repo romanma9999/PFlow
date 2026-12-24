@@ -19,15 +19,4 @@ to PASS. A successful `PASS`/`ACCEPT` supplies independent terminal review of
 the final repairs, but it does not become `rexec`-authored acceptance or durable
 `rexecplan` state.
 
-Always append exactly one current-invocation section, including on failed or
-blocked execution:
-
-```text
-Pain files created: None
-```
-
-or `Pain files created:` followed by sorted, unique repository-relative paths,
-one per line. Aggregate only direct-owner creation events and validated
-`rexec_review_cycle_result.material_events`; never scan or read the canonical
-store. Pain paths are operational reporting only and never criterion, check,
-artifact, candidate, or semantic-verdict evidence.
+Report useful operational observations or warnings only when present.

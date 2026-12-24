@@ -30,7 +30,8 @@
   ],
   "properties": {
     "kind": { "const": "execution_run" },
-    "state_version": { "const": 2 },
+    "state_version": { "enum": [2, 3] },
+    "source": { "$ref": "urn:rflow:schema:common#/$defs/execution_source" },
     "strict_judge": { "type": "boolean", "default": false },
     "settings": { "type": "object", "required": ["settings_sha256", "roles"], "additionalProperties": false, "properties": {
       "settings_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "roles": {"type": "object"}
@@ -38,6 +39,11 @@
     "worker_model": { "type": "string", "minLength": 1, "default": "sol" },
     "worker_effort": { "enum": ["low", "medium", "high", "xhigh", "max", "ultra", "inherit"], "default": "medium" },
     "run_id": { "$ref": "#/$defs/id" },
+    "parent_batch": {
+      "type": "object", "additionalProperties": false,
+      "required": ["run_ref", "child_id"],
+      "properties": {"run_ref": {"type": "string"}, "child_id": {"$ref": "#/$defs/id"}}
+    },
     "execution_kind": { "enum": ["plan", "child_plan", "direct"] },
     "repository_id": { "type": "string", "minLength": 1 },
     "base_commit": { "$ref": "#/$defs/object_id" },
@@ -94,8 +100,12 @@
   },
   "allOf": [
     {
-      "if": { "required": ["state_version"] },
+      "if": { "required": ["state_version"], "properties": {"state_version": {"const": 2}} },
       "then": { "required": ["strict_judge", "lifecycle", "material_events"] }
+    },
+    {
+      "if": { "required": ["state_version"], "properties": {"state_version": {"const": 3}} },
+      "then": { "required": ["source", "settings", "strict_judge", "lifecycle", "worker_model", "worker_effort"] }
     },
     {
       "if": { "properties": { "outcome": { "const": "running" } } },

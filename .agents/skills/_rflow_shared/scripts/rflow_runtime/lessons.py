@@ -101,21 +101,22 @@ def render_pain_files_created(paths: Iterable[str]) -> str:
             raise ExecutionValidationError("Pain summary contains an unsafe path")
     normalized = sorted(set(observed))
     if not normalized:
-        return "Pain files created: None"
+        return ""
     return "Pain files created:\n" + "\n".join(normalized)
 
 
-def resolve_pain_store_path(main_workspace: Path) -> Path:
+def resolve_pain_store_path(main_workspace: Path) -> Path | None:
     """Resolve the invoking workspace store once; callers keep it transient."""
+    if not CONFIG["features"]["lessons_learned"]:
+        return None
     workspace = Path(main_workspace).resolve()
     if repository_root(workspace) != workspace:
         raise ExecutionValidationError("Pain store must be resolved from the main workspace root")
     contract = workspace / ".agents/skills/_rflow_shared/pain_store_contract.md"
     if not contract.is_file():
         raise ExecutionValidationError("The canonical pain-store contract is unavailable")
-    expected_parent = (workspace / PAIN_STORE_RELATIVE).parent
     store = (workspace / PAIN_STORE_RELATIVE).resolve()
-    if store.parent != expected_parent:
+    if store != workspace / PAIN_STORE_RELATIVE:
         raise ExecutionValidationError("Canonical pain store escapes the main workspace")
     return store
 
@@ -123,19 +124,14 @@ def resolve_pain_store_path(main_workspace: Path) -> Path:
 def pain_store_launch_context(
     role: str, pain_store_path: Path | None = None
 ) -> dict[str, str]:
-    """Build executor-only out-of-band launch context; judges receive nothing."""
+    """Compatibility boundary. No role receives main-workspace access."""
     if role in JUDGE_PAIN_ROLES:
         if pain_store_path is not None:
             raise ExecutionValidationError("Judge dispatch must omit PAIN_STORE_PATH")
         return {}
     if role not in EXECUTOR_PAIN_ROLES:
         raise ExecutionValidationError(f"Unsupported pain-store launch role: {role}")
-    if not CONFIG["features"]["lessons_learned"]:
-        return {}
-    if pain_store_path is None:
-        raise ExecutionValidationError("Executor dispatch requires PAIN_STORE_PATH")
-    store = _validated_pain_store_path(pain_store_path)
-    return {"PAIN_STORE_PATH": str(store)}
+    return {}
 
 
 def _validated_pain_store_path(pain_store_path: Path) -> Path:
@@ -164,6 +160,17 @@ def _pain_line(value: str, label: str, *, limit: int = 500) -> str:
     return normalized
 
 
+def record_lesson(main_workspace: Path, **observation):
+    """Owner-only optional side effect. Return a path event or a safe warning."""
+    if not CONFIG["features"]["lessons_learned"]:
+        return None
+    try:
+        store = resolve_pain_store_path(main_workspace)
+        return create_pain_record(store, **observation)
+    except Exception as exc:
+        return {"warning": f"Lesson skipped ({type(exc).__name__})."}
+
+
 def create_pain_record(
     pain_store_path: Path,
     *,
@@ -179,11 +186,13 @@ def create_pain_record(
     evidence: str | None = None,
     now: datetime | None = None,
     nonce_factory: Callable[[], str] | None = None,
-) -> dict[str, Any]:
+) -> dict[str, Any] | None:
     """Create one final exclusive pain file and return its path-only event."""
-    store = _validated_pain_store_path(pain_store_path)
     if not CONFIG["features"]["lessons_learned"]:
-        raise PainStoreWriteError("Lessons are disabled")
+        return None
+    if role in JUDGE_PAIN_ROLES:
+        raise ExecutionValidationError("Judges cannot record lessons")
+    store = _validated_pain_store_path(pain_store_path)
     if status not in {"solved", "unresolved"}:
         raise ExecutionValidationError("Pain status must be solved or unresolved")
     title_line = _pain_line(title, "Pain title", limit=120)
@@ -237,14 +246,17 @@ def create_pain_record(
             f"{timestamp}-{role_component}-{run_component}-{slug_component}-{nonce}.md"
         )
         target = store / filename
+        created = False
         try:
             with target.open("x", encoding="utf-8", newline="\n") as handle:
+                created = True
                 handle.write(payload)
         except FileExistsError:
             continue
         except OSError as exc:
             try:
-                target.unlink(missing_ok=True)
+                if created:
+                    target.unlink(missing_ok=True)
             except OSError:
                 pass
             raise PainStoreWriteError("Cannot create the canonical pain file") from exc

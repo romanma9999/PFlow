@@ -92,7 +92,7 @@ def _dispatch_event_matches(
 def _validate_current_lifecycle(
     run: dict[str, Any], *, repo_root: Path | None = None
 ) -> None:
-    if run.get("state_version") != 2:
+    if run.get("state_version") not in (2, 3):
         return
     strict_judge = effective_strict_judge(run)
     lifecycle = run["lifecycle"]
@@ -283,7 +283,8 @@ def _validate_current_lifecycle(
                 "Role history lacks its exact durable dispatch transition"
             )
         if (
-            role["reconstruction_count"] == 1
+            run["state_version"] == 2
+            and role["reconstruction_count"] == 1
             and event["role_instance_id"] == role["current_instance_id"]
             and event["status"] in {"failed", "blocked", "lost"}
             and run["outcome"] == "running"
@@ -291,6 +292,21 @@ def _validate_current_lifecycle(
             raise ExecutionValidationError(
                 f"Reconstructed resident {event['role']} failed again; the run must terminate"
             )
+    if run["state_version"] == 3:
+        issued = [e["dispatch_id"] for e in events if e["event_type"] == "dispatch_published"]
+        observed = [h["dispatch_id"] for h in run["role_history"]]
+        if active:
+            observed.append(active["dispatch_id"])
+        if len(issued) != len(set(issued)) or (issued != observed and not (
+                run["outcome"] in ("blocked", "failed") and issued[:-1] == observed)):
+            raise ExecutionValidationError("Missing, repeated or out-of-order dispatch")
+        if {i["instance_id"] for i in worker["instances"]} & {i["instance_id"] for i in judge["instances"]}:
+            raise ExecutionValidationError("Worker and judge identities must be independent")
+        for label, role in (("worker", worker), ("judge", judge)):
+            if run["phase"] != "terminal":
+                expected = "active" if active and active["role"] == label else "parked"
+                if role["state"] != expected:
+                    raise ExecutionValidationError("Resident activity contradicts dispatch")
     transition = lifecycle["candidate_transition"]
     if run["retry_accounting"]["semantic_repairs"]:
         if transition is None or run["candidate"] is None:

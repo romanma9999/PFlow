@@ -7,7 +7,7 @@
     "current_paths": [
       ".agents/skills/_rflow_env/20260801-worker-old-friction-11111111.md"
     ],
-    "expected": "Pain files created: None"
+    "expected": ""
   },
   {
     "name": "filter baseline and render new paths sorted unique",

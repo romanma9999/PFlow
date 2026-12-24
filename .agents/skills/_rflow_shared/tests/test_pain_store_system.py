@@ -26,11 +26,15 @@ from execution_runtime import (  # noqa: E402
     resolve_pain_store_path,
     validate_material_events,
 )
+from unittest.mock import patch
+from rflow_project import CONFIG
+from execution_runtime import record_lesson
 from execution_test_helpers import remove_test_path  # noqa: E402
 
 
 class PainStoreSystemTests(unittest.TestCase):
     def setUp(self) -> None:
+        self.enterContext(patch.dict(CONFIG["features"], lessons_learned=True))
         self.scratch = SCRATCH / uuid.uuid4().hex
         self.store = self.scratch / ".agents/skills/_rflow_env"
         self.scratch.mkdir(parents=True)
@@ -64,6 +68,30 @@ class PainStoreSystemTests(unittest.TestCase):
             (REPO_ROOT / ".agents/skills/_rflow_env").resolve(),
             resolve_pain_store_path(REPO_ROOT),
         )
+
+    def test_disabled_skips_resolution_and_enabled_failure_is_a_warning(self):
+        with patch("rflow_runtime.lessons.resolve_pain_store_path", side_effect=PermissionError) as resolve:
+            with patch.dict(CONFIG["features"], lessons_learned=False):
+                self.assertIsNone(record_lesson(self.scratch))
+                resolve.assert_not_called()
+            self.assertIn("warning", record_lesson(self.scratch))
+            resolve.assert_called_once()
+        self.assertIn("warning", record_lesson(self.scratch))
+
+    def test_owner_store_failure_never_requires_worker_access(self):
+        from execution_runtime import pain_store_launch_context
+        observation = dict(role="worker", run_id="run", slug="slow", title="Tool outage",
+                           pain="Build tool unavailable", impact="Lost a build", status="unresolved")
+        with patch("rflow_runtime.lessons.resolve_pain_store_path", return_value=self.store):
+            created = record_lesson(self.scratch, **observation)
+            self.assertTrue((self.scratch / created["refs"][0]).is_file())
+            with patch.object(Path, "open", side_effect=PermissionError):
+                warning = record_lesson(self.scratch, **observation)
+                self.assertIn("warning", warning)
+            self.assertEqual({}, pain_store_launch_context("worker"))
+            self.assertEqual({}, pain_store_launch_context("judge"))
+            self.assertIn("warning", record_lesson(self.scratch, **dict(observation, role="judge")))
+        self.assertEqual(1, len(list(self.store.glob("*.md"))))
 
     def test_create_new_collision_allocates_a_nonce_without_overwrite(self) -> None:
         moment = datetime(2026, 8, 8, 12, 34, 56, 789000, tzinfo=timezone.utc)
